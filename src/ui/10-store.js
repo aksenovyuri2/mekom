@@ -21,13 +21,16 @@ const cloud = {
     try {
       const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return;
       const id = await user.id(); if (!id) return;
-      this.ref = k => db.doc(`data/users/${id}/${k}`);
-      const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
-      if (blend(p)) this.dirty.profile = true;
-      ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k); if (g && !(G && slot(G) === k) && (g.at || 0) > (mine?.at || 0)) mem.put(k, g); else if (mine && (mine.at || 0) > (g?.at || 0)) this.dirty[k] = true; });
-      for (const k in this.dirty) this.flush(k); if (!E('home').hidden) home();
+      this.ref = k => db.doc(`data/users/${id}/${k}`); await this.pull();
     } catch { /* без аккаунта играем с памятью браузера */ }
-  }
+  },
+  async pull() { // забираем то, что новее нашего: на другом устройстве могли доиграть, бросить или начать
+    const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
+    if (blend(p)) this.dirty.profile = true;
+    ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b) { mem.put(k, g); sync(k, g); } else if (b > a) this.dirty[k] = true; });
+    this.flushAll(); if (!E('home').hidden) home();
+  },
+  flushAll() { for (const k in this.dirty) this.flush(k); }
 };
 
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
@@ -75,4 +78,17 @@ function unpack(o) {
   } catch { return null; } // испорченную запись не открываем
 }
 const last = () => G.hist[G.hist.length - 1];
+
+// Слот k записали в другой вкладке или на другом устройстве. Черновик того же хода не трогаем, иначе показываем то, что записано
+function sync(k, o) {
+  if (!G || slot(G) !== k || o && o.id === G.id && o.kind === G.kind && o.moves?.length === G.moves.length && !o.done === !G.done) return;
+  hush(); wait = false; G = o && o.id === G.id ? unpack(o) : null;
+  if (G) { show(G.done ? 'final' : 'game'); think(); } else show('home');
+}
+addEventListener('storage', e => {
+  const k = (e.key || '').replace('mekometr.', '');
+  if (k === 'profile') blend(mem.get(k)); else if (k === 'game' || k === 'daily') sync(k, mem.get(k)); else return;
+  if (!E('home').hidden) home();
+});
+addEventListener('visibilitychange', () => { if (!cloud.ref) return; if (document.hidden) cloud.flushAll(); else cloud.pull().catch(() => {}); });
 

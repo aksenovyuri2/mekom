@@ -8,20 +8,18 @@
   if (f.name) E('firm').value = f.name; if (f.hints === false) E('hints').checked = false;
 }
 const form = () => { const d = new FormData(E('form')); return { table: +d.get('table'), scen: d.get('scen'), T: +d.get('T'), timer: +d.get('timer'), hints: E('hints').checked, name: E('firm').value.trim() || 'Моя фирма' }; };
-E('form').onsubmit = e => { e.preventDefault(); const f = form(); fresh(() => { begin(f); }); };
+E('form').onsubmit = e => { e.preventDefault(); const f = form(); fresh('game', () => begin(f)); };
 E('form').onchange = () => mem.set('form', form());
-E('cup').onclick = () => fresh(() => cupGame(PROF.cup));
-E('cont').onclick = () => { G = unpack(mem.get('game')); if (G) { show(G.done ? 'final' : 'game'); think(); } };
-function fresh(go) { const s = unpack(mem.get('game')); if (s && !s.done && s.moves.length) ask('Начать новую партию?', `Незаконченная партия (период ${s.moves.length + 1} из ${s.T}) пропадёт.`, 'Начать новую', () => { G = null; go(); }); else { G = null; go(); } }
-function ask(h, p, y, f) { E('dh').textContent = h; E('dp').textContent = p; E('dy').textContent = y; E('dy').onclick = () => { E('dlg').close(); f(); }; E('dn').onclick = () => E('dlg').close(); E('dlg').showModal(); }
+E('cup').onclick = () => fresh('game', () => cupGame(PROF.cup));
+E('cont').onclick = () => resume('game');
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 function home() {
-  const g = unpack(mem.get('game')); E('resume').hidden = !g;
+  const g = held('game'); E('resume').hidden = !g;
   if (g) { const pl = ranks(g.hist[g.hist.length - 1]).p[ME], w = `${TABLES[g.table].n}, «${g.sc.s.name}»`; E('rs1').textContent = g.done ? `Последняя партия: ${pl}-е место` : `Партия не закончена: период ${g.S.t + 1} из ${g.T}`; E('rs2').textContent = g.done ? w : w + (g.S.t ? `, сейчас ${pl}-е место` : ''); E('cont').textContent = g.done ? 'Открыть разбор' : 'Продолжить'; E('cont').className = g.done ? 'alt' : 'go'; }
   E('cup').textContent = PROF.cup ? 'Кубок: ' + CUP[PROF.cup].n.toLowerCase() : 'Играть кубок';
   E('cupnote').textContent = PROF.cup ? `Вы прошли дальше. ${CUP[PROF.cup].n}: ${PROF.cup === 2 ? 'медали за первые три места' : 'нужно место не ниже ' + CUP[PROF.cup].pass}.` : 'Кубок: отборочный тур, полуфинал и финал, столы всё сильнее. В отборе нужно место не ниже 4.';
   const L = PROF.games, md = ['золото', 'серебро', 'бронза'], m = PROF.medals.map(x => md[x.pl - 1]);
-  E('past').innerHTML = `<div class="row" style="gap:28px"><div><div class="big">${PROF.rating}</div>ваш рейтинг</div>${L.length ? `<div><div class="big">${L.length}</div>${plu(L.length, 'партия', 'партии', 'партий')}</div><div><div class="big">${L.filter(x => x.pl === 1).length}</div>${plu(L.filter(x => x.pl === 1).length, 'победа', 'победы', 'побед')}</div>` : '<p class="mut">Стартовый, как у новой команды на турнирах. Меняется после каждой партии: важно, скольких соперников вы обошли и насколько они сильны.</p>'}</div>${m.length ? `<p style="margin-top:12px">Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table style="margin-top:14px"><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td>${TABLES[x.table].n}<br><small>«${(Scenario.LIST.find(s => s.id === x.scen) || {}).name}», ${x.T} ${plu(x.T, 'период', 'периода', 'периодов')}${x.hints ? '' : ', без подсказок'}</small></td><td>${x.pl}</td><td>${x.rif}</td><td>${sgn(x.delta)}</td></tr>`).join('')}</tbody></table>` : ''}<p class="mut" style="margin-top:22px;font-size:15px">Неофициальный тренажёр по модели МЭКОМ и MESE. Формулы и отличия от оригинала есть в игре, во вкладке «Правила».</p>`;
+  E('past').innerHTML = `<div class="row" style="gap:28px"><div><div class="big">${PROF.rating}</div>ваш рейтинг</div>${L.length ? `<div><div class="big">${L.length}</div>${plu(L.length, 'партия', 'партии', 'партий')}</div><div><div class="big">${L.filter(x => x.pl === 1).length}</div>${plu(L.filter(x => x.pl === 1).length, 'победа', 'победы', 'побед')}</div>` : '<p class="mut">Стартовый, как у новой команды на турнирах. Меняется после каждой партии: важно, скольких соперников вы обошли и насколько они сильны.</p>'}</div>${m.length ? `<p style="margin-top:12px">Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table style="margin-top:14px"><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td>${TABLES[x.table].n}<br><small>«${(Scenario.LIST.find(s => s.id === x.scen) || {}).name}», ${x.T} ${plu(x.T, 'период', 'периода', 'периодов')}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif ?? '—'}</td><td>${sgn(x.delta)}</td></tr>`).join('')}</tbody></table>` : ''}<p class="mut" style="margin-top:22px;font-size:15px">Неофициальный тренажёр по модели МЭКОМ и MESE. Формулы и отличия от оригинала есть в игре, во вкладке «Правила».</p>`;
 }
 // Прибор на обложке
 {
