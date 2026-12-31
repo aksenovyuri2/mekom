@@ -35,12 +35,12 @@ function seasonSum(s) {
 }
 // Карточка сезона на начальном экране: единственная чёрная кнопка ведёт в сезон
 let grid = false; // раскрыта таблица
-function seasonCard() {
+function seasonCard(call) { // call: чёрная кнопка занята вызовом
   const s = PROF.league, box = E('season'); box.hidden = !s; E('leagueline').hidden = !!s; if (!s) return false;
   const k = League.cur(s), g = held('league'), on = g && !g.done && g.kind === 'league', end = k === League.GAMES, t = on ? g.S.t : 0, pl = on && ranks(g.hist[t]).p[ME];
   const [h, p] = end ? seasonEnd(s) : [`Сезон ${s.no}, партия ${k + 1} из ${League.GAMES}`, on ? `Период ${t + 1} из ${g.T}${t ? `, вы ${nth(pl, 'й')}, это ${pts(League.PTS[pl - 1])}` : ''}. <span id="lcl">${g.timer ? left(g) : t >= 2 && pl >= 7 ? 'Отсюда в тройку выходят редко. Можно доиграть без себя и сразу увидеть разбор.' : 'Подождёт сколько нужно.'}</span>` : `${TABLES[s.table].n}, рынок «${market(s.mk[k])}». ${stand(s)}`];
   E('lt').textContent = h; E('lp').innerHTML = p; seasonCard.tick = on && g.timer ? () => { E('lcl').textContent = left(g); } : null;
-  E('lgo').textContent = end ? `Начать сезон ${s.no + 1}` : on ? 'Продолжить' : `Играть партию ${k + 1}`; E('lgo').onclick = () => { if (end) { newSeason(); grid = true; home(); } else if (on) resume('league'); else playSeason(); };
+  E('lgo').className = call ? 'alt' : 'go'; E('lgo').textContent = end ? `Начать сезон ${s.no + 1}` : on ? 'Продолжить' : `Играть партию ${k + 1}`; E('lgo').onclick = () => { if (end) { newSeason(); grid = true; home(); } else if (on) resume('league'); else playSeason(); };
   E('lauto').hidden = !(on && t); E('lauto').onclick = () => askAlone('league');
   E('ltab').textContent = grid ? 'Свернуть таблицу' : 'Таблица сезона'; E('ltab').setAttribute('aria-expanded', grid); E('ltab').onclick = () => { grid = !grid; home(); };
   E('ltable').hidden = !grid; E('ltable').innerHTML = grid ? standings(s) : ''; return true;

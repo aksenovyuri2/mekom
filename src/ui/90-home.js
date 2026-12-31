@@ -23,7 +23,7 @@ E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); };
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 const left = g => { const s = Math.ceil((g.till - Date.now()) / 1000); return s > 0 ? `Время хода идёт, осталось ${mmss(s)}.` : 'Время хода вышло, период закроется с вашими последними решениями.'; };
 function home() {
-  const side = seasonCard(), g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
+  const call = callCard(), season = seasonCard(call), side = call || season, g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
   E('score').hidden = !n; E('score').textContent = `Рейтинг ${num(PROF.rating)} · ${n} ${plu(n, 'партия', 'партии', 'партий')}, ${w} ${plu(w, 'победа', 'победы', 'побед')}`;
   for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
@@ -43,7 +43,7 @@ function home() {
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${nth(c.pass, 'го')}.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
-  const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
+  const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', dared = String(x.id)[0] === 'c', name = dared ? 'Вызов от друга' : day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || dared || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
   E('where').textContent = cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : holds ? 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.' : 'Браузер не хранит данные: закроете страницу, и партии пропадут.';
   E('cCopy').hidden = !n && !PROF.league; ready();
   E('past').innerHTML = `${m.map(([n, a]) => `<p>Медали ${n}: ${a.join(', ')}</p>`).join('')}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
@@ -61,5 +61,5 @@ function home() {
 }
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
 const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show(G.auto ? 'final' : 'game'); if (!G.auto) think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
-hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
+catchCall(); hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
 addEventListener('pagehide', () => { if (G && !G.done && saveT) save(); });

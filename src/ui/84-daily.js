@@ -3,11 +3,11 @@ const SITE = 'https://aksenovyuri2.github.io/mekom/'; // в тексте для 
 const today = () => Scenario.daily(Date.now()), dayOf = g => +String(g.id).slice(1);
 const brag = x => `МЭКОМ против ботов, партия дня №${x.no}\n${x.pl}-е место из ${N}, РИФ ${x.rif}\nПо периодам: ${x.pos.join(' ')}\n${SITE}`;
 // Писать в буфер браузер даёт только из нажатия. Не дал: показываем текст, чтобы скопировать руками
-async function copy(b, x) {
+async function copy(b, text, stay) { // stay: подпись, с которой кнопка остаётся
   const was = b.dataset.was = b.dataset.was || b.textContent, box = b.closest('.line, .podium');
-  try { await navigator.clipboard.writeText(brag(x)); b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = was; }, 3000); } catch {
-    if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Результат партии дня"></textarea></div>');
-    const t = Q('textarea', box); t.value = brag(x); t.focus(); t.select();
+  try { await navigator.clipboard.writeText(text); b.textContent = stay || 'Скопировано'; if (!stay) setTimeout(() => { b.textContent = was; }, 3000); } catch {
+    if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Текст для друга"></textarea></div>');
+    const t = Q('textarea', box); t.value = text; t.focus(); t.select();
   }
 }
 const until = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return [h ? h + ' ч' : '', m % 60 ? m % 60 + ' мин' : ''].filter(Boolean).join(' '); };
@@ -21,7 +21,7 @@ function dayLine() {
     : x ? [`Партия дня №${x.no}: ${nth(x.pl)} место, РИФ ${num(x.rif)}`, `Следующая в полночь по Москве, через <span id="dayleft">${until(d.left)}</span>.${mine && g.done ? link('dayOpen', 'Открыть разбор') : mine && live ? link('dayOpen', `Продолжить повтор, период ${t + 1} из ${g.T}`) : ''}`, 'Скопировать результат']
     : [`Партия дня №${d.no}`, `${plan} Рынок и соперники сегодня у всех одни.`, 'Сыграть'];
   box.innerHTML = `<div><b>${h}</b><p>${p}</p></div><button class="alt" type="button" id="dayGo">${b}</button>`;
-  E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, x) : playDay();
+  E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, brag(x)) : playDay();
   if (E('dayNew')) E('dayNew').onclick = playDay; if (E('dayOpen')) E('dayOpen').onclick = () => resume('daily');
 }
 // Раз в секунду на начальном экране: в полночь номер сменится сам

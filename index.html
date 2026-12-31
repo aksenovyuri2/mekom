@@ -55,7 +55,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 .setup input[type=text]{border:2px solid var(--line);border-radius:10px;background:none;height:48px;padding:0 14px;width:min(100%,260px)}
 .chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:56ch;margin-bottom:24px}.chk input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink);flex:none}
 #score{margin-bottom:14px;font-size:18px}
-#form,#season{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp,#lp{margin-top:6px;font-size:18px;line-height:1.35}
+#call,#form,#season{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp,#lp,#callp{margin-top:6px;font-size:18px;line-height:1.35}
 /* Идёт сезон: карточка его, а быстрая партия стоит строкой, как кубок */
 #form.side{background:none;border-radius:0;border-top:1px solid var(--line);margin-top:18px;padding:16px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center}.side #ct{font:700 19px/1.4 var(--body)}.side #cp{margin-top:1px;font-size:17px;color:var(--mut)}.side .start{grid-column:2;grid-row:1/3;margin:0;padding:0;flex-direction:row-reverse}#form.side.open{display:block}.side.open .start{padding:12px 0;flex-direction:row}
 #ltable{margin:6px -8px 8px}.season .pos{letter-spacing:.12em;white-space:nowrap}.season td small{display:block;line-height:1.3;color:inherit;opacity:.8}.season .cut td{border-top:2px solid var(--ink);padding:4px 8px 8px;font-size:15px;text-align:left}.season~p{margin:10px 8px 0}#season{--mut:light-dark(#5d5c58,#bfbdb5)}#season .me td{background:light-dark(#fff8,#0004)}#cont{margin-top:14px}#opts{margin-top:24px}#opts fieldset p{margin:-2px 0 12px}
@@ -125,7 +125,7 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
 @media(min-width:941px){.dec label,#cash:not(.two),#say:not(.no),.rest span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.guess .rest{display:flex;gap:.3em}.rest .link{flex:none}}
 @media(min-width:941px) and (max-height:859px){.top{padding-block:7px}#desk{padding-top:0}.dec:first-child{margin-top:2px}#dock{order:1}#facts,#spend{order:2}#spend{margin-bottom:16px}}
 @media(min-width:641px) and (max-width:940px){.scale .x{display:none}}@media(min-width:641px) and (max-width:940px),(max-width:385px){.dec small i{display:none}}@media(max-width:940px) and (max-height:759px),(max-width:640px){#brief{display:block}#say:not(.no,.cut){display:none}}
-@media(max-width:640px){body{font-size:16px}#flash{display:block;flex:1 1 100%;font-weight:750;background:#fff;color:#1a1a1a;border-radius:8px;padding:5px 12px;margin-bottom:4px}.event p{font-size:16px}.cover{padding-top:16px}.cover p{font-size:17px}.cover svg{width:200px;margin:12px auto -168px}#form,#season{padding:16px 16px 6px}#form.side{display:block;padding:16px 0 0}#form.side.open{padding:16px 0 0}.side .start{flex-direction:column;margin-top:12px}#cp,#lp,#score,.side #cp{font-size:16px}#score{margin-bottom:10px}.setup{padding-top:14px}.start{flex-direction:column;align-items:stretch}.open .start{margin-inline:-16px;padding:10px 16px 4px;gap:0}#cont{width:100%}.line{display:block}.line .alt{width:100%;margin-top:12px}#desk{display:flex;flex-direction:column;align-items:stretch}.fact{grid-template-columns:minmax(0,1fr)}.fact p{font-size:16px;padding:0 4px 4px}#facts{order:3}#spend{order:4}#act{order:5}#say:not(.cut){display:none}#say.cut{font-size:14px;letter-spacing:-.01em}.top h2{font-size:25px}.steps li{width:22px;height:22px;font-size:13.5px}.steps{gap:3px}.top{gap:6px 14px}.wide{display:none}.only{display:block}.guess dd{font-size:25px}#facts{grid-template-columns:repeat(4,auto);align-self:stretch;margin-top:14px;gap:4px 8px}#facts dt{font-size:13px}#facts dd{font-size:20px}.guess small{font-size:14px;margin-top:5px}
+@media(max-width:640px){body{font-size:16px}#flash{display:block;flex:1 1 100%;font-weight:750;background:#fff;color:#1a1a1a;border-radius:8px;padding:5px 12px;margin-bottom:4px}.event p{font-size:16px}.cover{padding-top:16px}.cover p{font-size:17px}.cover svg{width:200px;margin:12px auto -168px}#call,#form,#season{padding:16px 16px 6px}#form.side{display:block;padding:16px 0 0}#form.side.open{padding:16px 0 0}.side .start{flex-direction:column;margin-top:12px}#cp,#lp,#callp,#score,.side #cp{font-size:16px}#score{margin-bottom:10px}.setup{padding-top:14px}.start{flex-direction:column;align-items:stretch}.open .start{margin-inline:-16px;padding:10px 16px 4px;gap:0}#cont{width:100%}.line{display:block}.line .alt{width:100%;margin-top:12px}#desk{display:flex;flex-direction:column;align-items:stretch}.fact{grid-template-columns:minmax(0,1fr)}.fact p{font-size:16px;padding:0 4px 4px}#facts{order:3}#spend{order:4}#act{order:5}#say:not(.cut){display:none}#say.cut{font-size:14px;letter-spacing:-.01em}.top h2{font-size:25px}.steps li{width:22px;height:22px;font-size:13.5px}.steps{gap:3px}.top{gap:6px 14px}.wide{display:none}.only{display:block}.guess dd{font-size:25px}#facts{grid-template-columns:repeat(4,auto);align-self:stretch;margin-top:14px;gap:4px 8px}#facts dt{font-size:13px}#facts dd{font-size:20px}.guess small{font-size:14px;margin-top:5px}
 .scroll .name{position:sticky;left:0;background:var(--card);z-index:1}.scroll .me .name{background:var(--mine)}
 .stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:first-child{font-weight:750}.stack td:first-child::before{content:none}
 .bars>div{grid-template-columns:2ch minmax(70px,92px) minmax(0,1fr) 4ch;gap:8px}.go{width:100%}.row .alt{flex:1 1 auto}}
@@ -140,6 +140,11 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
   </div>
   <div class="setup">
     <p id="score" hidden></p>
+    <section id="call" hidden>
+      <h2 id="callh"></h2>
+      <p id="callp"></p>
+      <div class="start"><button class="go" id="callgo" type="button"></button><button class="link" id="callno" type="button"></button></div>
+    </section>
     <section id="season" hidden>
       <h2 id="lt"></h2>
       <p id="lp"></p>
@@ -892,6 +897,19 @@ const Game = (() => {
     return { D: out };
   }
 
+  // Партия на начало периода k из записи законченной: поля, которые меняются в записи, чтобы играть дальше. Память соперников (minds)
+  // после финала стёрта, поэтому они думают заново по тем же отчётам, а ход на период k берём из записи. draft - прежний ход игрока
+  function* backSteps({ scen, T, seed, e, bots, table, moves, k }) {
+    if (!(k >= 1 && k <= moves.length)) throw new Error('Нет периода ' + k);
+    const sc = C.build(scen, T, seed, e), { S, R } = M.start(bots.length); let prev = R, minds = null;
+    for (let t = 1; t <= k; t++) {
+      const g = B.steps({ S, prev, path: sc.seen(t), T, bots, seed, minds }); let r; while (!(r = g.next()).done) yield (t - 1 + r.value) / k;
+      minds = r.value.minds; if (t < k) prev = M.step(S, moves[t - 1], sc.real[t]); yield t / k;
+    }
+    const sealed = [null, ...moves[k - 1].slice(1)];
+    return { moves: moves.slice(0, k - 1), sealed, minds, survey: survey({ S, D: sealed, table, seed }), draft: { ...moves[k - 1][ME] } };
+  }
+
   // Реплики после периода t: лидер и тот, кто на место выше игрока. Лидер вы: второй и третий, вы второй: первый и третий.
   // Только факты из отчётов t и t - 1, первое подошедшее. «Склад полон» и «не хватило» те же, что в разборе: 15% и 4% товара
   function says(hist, t) {
@@ -908,7 +926,7 @@ const Game = (() => {
       return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
     });
   }
-  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
+  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, backSteps, says };
 })();
 
 // ---------------------------------------------------------------------------
@@ -980,6 +998,52 @@ const League = (() => {
     return { ...a, d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
   }
   return { GAMES, T, PTS, UP, DOWN, MEDALS, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
+})();
+
+// ---------------------------------------------------------------------------
+// Вызов другу: партия и её итог одним кодом для ссылки. В коде только числа, чужого текста нет: рынок, стол и фирмы
+// берём по номерам. Код такой: v, номер движка, условия, зерно, РИФ, в партии лиги ещё рассадка (из зерна она
+// не выводится), в конце сумма, которая ловит порчу любого знака.
+// ---------------------------------------------------------------------------
+const Call = (() => {
+  const B = Brain;
+  const C = Scenario;
+  const G = Game;
+  const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', LONG = [6, 8, 10, 12], RIVALS = 7, LOW = -50000, HIGH = 180000, LIM = 2147483648;
+  const put = (x, n) => { let s = ''; for (; n--; x = Math.floor(x / 62)) s = ABC[x % 62] + s; return s; };
+  const get = s => { let x = 0; for (const c of s) x = x * 62 + ABC.indexOf(c); return x; };
+  // Несколько малых чисел в одном, base - сколько значений у каждого. Обратно: null, если число больше возможного
+  const join = (xs, base) => xs.reduceRight((a, x, i) => a * base[i] + x, 0);
+  const split = (x, base) => { const out = base.map(b => { const r = x % b; x = Math.floor(x / b); return r; }); return x ? null : out; };
+  const sum = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return put((h >>> 0) % 916132832, 5); };
+  const terms = () => [C.LIST.length, B.POWER.length, LONG.length, 2, 8], all = (n, x) => Array(n).fill(x), levels = a => a.map(b => b.lv).sort().join();
+
+  // Код партии g: запись после финала (e, id, seed, scen, table, T, hints, names, bots, result). pool - все имена фирм, порядок в нём не менять.
+  // null: по коду такую партию не собрать (прежняя версия, партия дня)
+  function pack(g, pool) {
+    const seated = String(g.id)[0] === 'l', { pl, rif } = g.result || {}, who = seated ? g.names.map(x => pool.indexOf(x)) : [];
+    const cond = [C.LIST.findIndex(x => x.id === g.scen), g.table, LONG.indexOf(g.T), g.hints ? 1 : 0, pl - 1];
+    if (g.e !== G.E || !seated && g.id !== g.seed || !(g.seed >= 0 && g.seed < LIM) || ![...cond, ...who].every(x => Number.isInteger(x) && x >= 0) || !Number.isFinite(rif)) return null;
+    const a = 'v' + put(g.e, 1) + put(join(cond, terms()), 2) + put(g.seed, 6) + put(Math.round(Math.min(HIGH, Math.max(LOW, rif))) - LOW, 3)
+      + (seated ? put(join(g.bots.slice(1).map(b => b.lv + 4 * b.style), all(RIVALS, 16)), 5) + put(join(who, all(RIVALS, pool.length)), 5) : ''), code = a + sum(a);
+    return read(code, pool).err ? null : code;
+  }
+  // Обратно: { game: { id, seed, scen, table, T, names?, bots? }, was: { pl, rif, hints } }. game годится для begin(), was - итог друга.
+  // Или { err }: 'bad' код неполный или испорчен, 'old' партия прежней версии, 'next' партия более новой
+  function read(text, pool) {
+    const bad = { err: 'bad' }, code = (/^#?(v[0-9A-Za-z]{6,59})(?![0-9A-Za-z])/.exec(typeof text === 'string' ? text : '') || [])[1]; if (!code) return bad;
+    const a = code.slice(0, -5); if (sum(a) !== code.slice(-5)) return bad;
+    const e = get(a[1]); if (e !== G.E) return { err: e < G.E ? 'old' : 'next' };
+    if (a.length !== 13 && a.length !== 23) return bad;
+    const x = split(get(a.slice(2, 4)), terms()), seed = get(a.slice(4, 10)), rif = get(a.slice(10, 13)) + LOW; if (!x || seed >= LIM || rif > HIGH) return bad;
+    const [i, table, t, hints, pl] = x, game = { id: seed, seed, scen: C.LIST[i].id, table, T: LONG[t] }, was = { pl: pl + 1, rif, hints: !!hints };
+    if (a.length === 13) return { game, was };
+    // Рассадка лиги. Уровни соперников должны быть те же, что всегда сидят за этим столом
+    const bots = split(get(a.slice(13, 18)), all(RIVALS, 16)), who = split(get(a.slice(18)), all(RIVALS, pool.length)); if (!bots || !who || new Set(who).size < RIVALS || game.T !== 8) return bad;
+    const seats = bots.map(b => ({ lv: b % 4, style: Math.floor(b / 4) })); if (levels(seats) !== levels(B.seats(table, 1).slice(1))) return bad;
+    return { game: { ...game, id: 'l' + seed, names: who.map(k => pool[k]), bots: [null, ...seats] }, was };
+  }
+  return { pack, read };
 })();
 
 // ---------------------------------------------------------------------------
@@ -1127,14 +1191,14 @@ const Review = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// Фоновый счёт: ходы соперников, доигрывание без игрока и разбор партии. Считаем в Worker, а если его нет,
+// Фоновый счёт: ходы соперников, доигрывание без игрока, партия с выбранного периода и разбор. Считаем в Worker, а если его нет,
 // на странице маленькими порциями.
 // ---------------------------------------------------------------------------
 const Jobs = (() => {
   const B = Brain;
   const G = Game;
   const R = Review;
-  const STEPS = { decide: x => B.steps(x), auto: x => G.autoSteps(x), review: x => R.steps(x) };
+  const STEPS = { decide: x => B.steps(x), auto: x => G.autoSteps(x), back: x => G.backSteps(x), review: x => R.steps(x) };
 
   // Крутит внутри Worker: { x } доля готового, { out } ответ, { err } ошибка счёта
   function serve({ kind, data }, post) {
@@ -1271,7 +1335,7 @@ const known = id => Scenario.LIST.some(s => s.id === id), nums = (a, n, lim) => 
 const lgOf = x => Array.isArray(x) && int(x[0], 1, 1e4) && int(x[1], 1, League.GAMES) ? { lg: [x[0], x[1]] } : {};
 function played(x) { // строка списка партий
   if (!x || !when(x.d) || !int(x.table, 0, 3) || !known(x.scen) || !int(x.T, 2, 12) || !int(x.pl, 1, N) || !int(x.delta, -99, 99)) return null;
-  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[dlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
+  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[cdlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
   return { id, d: x.d, e: int(x.e, 1, 99) ? x.e : 1, seed: int(x.seed, -(2 ** 31), 2 ** 32) ? x.seed : 0, table: x.table, scen: x.scen, T: x.T, hints: x.hints !== false, cup: int(x.cup, 0, 2) ? x.cup : null, ...lgOf(x.lg), pl: x.pl, rif: Number.isFinite(x.rif) && Math.abs(x.rif) < 1e6 ? Math.round(x.rif) : null, delta: x.delta, ...(x.left ? { left: true } : {}) };
 }
 function season(s) {
@@ -1311,7 +1375,7 @@ function note(g, x, f) {
 }
 
 let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = '', saveT = 0; // shut: когда закрыли период, late: что отправили часы, saveT: черновик ещё не записан
-const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'from', 'done', 'result', 'review'];
+const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'from', 'call', 'done', 'result', 'review'];
 const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
 const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); };
 // Та же попытка той же партии (born: когда её начали), но сыгранная дальше
@@ -1408,7 +1472,7 @@ function sealed(r) {
 function begin(o) {
   const seed = o.seed ?? (Math.random() * 2 ** 31) | 0, R = Brain.rng(seed + 77), pool = [...NAMES], { p, q, m, c, r } = M.REF;
   G = unpack({ v: 2, e: Game.E, id: o.id ?? seed, born: Date.now(), kind: o.kind || (o.cup != null ? 'cup' : 'free'), seed, table: o.table, scen: o.scen, T: o.T, timer: o.timer, till: Date.now() + o.timer * 6e4, hints: o.hints, cup: o.cup ?? null, lg: o.lg,
-    name: o.name || 'Моя фирма', names: o.names || Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: o.bots || Brain.seats(o.table, seed), moves: o.moves || [], minds: o.minds, draft: { p, q, m, c, r }, fc: o.fc || [], script: o.script, was: o.was, from: o.from, done: false });
+    name: o.name || 'Моя фирма', names: o.names || Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: o.bots || Brain.seats(o.table, seed), moves: o.moves || [], minds: o.minds, sealed: o.sealed, survey: o.hints ? o.survey : null, as: o.hints && o.survey ? { ...o.survey } : null, draft: { p, q, m, c, r }, fc: o.fc || [], script: o.script, was: o.was, from: o.from, call: o.call, done: false });
   if (G.script) G.draft = replay();
   const old = mem.get(slot(G)); if (old?.v > 2) mem.put(slot(G) + '.v' + old.v, old); // запись более новой игры не затираем
   tab = 'sum'; view = null; wait = false; late = ''; tuned = 0; save(); show('game'); think();
@@ -1569,7 +1633,7 @@ low.addEventListener('change', seat); slim.addEventListener('change', seat); sea
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга'); clock();
+  E('mode').textContent = (G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'call' ? ', вызов' : G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга'); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
@@ -1737,10 +1801,11 @@ function headline(pl, me) {
     const over = n === League.GAMES && k === n - 1, up = over && League.move(League.gap(s).place, s.table) > 0, [eh, ep] = over ? seasonEnd(s) : [], tail = `РИФ ${num(me.rif)}, рейтинг ${rating}.${res.capped && !up ? ' Выше за этим столом не подняться.' : ''}`;
     return over ? { h: eh, p: `${ep} В последней партии ${nth(pl)} место, ${tail}`, ...turn, over } : { h: `${nth(pl)} место, ${pts(League.PTS[pl - 1])}`, p: `${k < 0 ? `Сезон ${G.lg[0]}, партия ${G.lg[1]}.` : stand(s, after(n))} ${tail}`, ...turn };
   }
+  if (G.kind === 'call') { const { h, p } = duel(pl, res.rif, G.hints, G.call), can = G.e === Game.E; return { h, p: `${p} Рейтинг ${rating}.`, ...(can ? { b: 'Скопировать ответ', go: e => copy(e.target, reply(G, pl, res.rif)) } : plain) }; }
   const medal = G.cup === 2 && pl <= 3 ? ['Золото кубка', 'Серебро кубка', 'Бронза кубка'][pl - 1] : '', o1 = { name: G.name, timer: G.timer, hints: G.hints };
   const cupT = !c ? '' : G.cup === 2 ? (medal ? medal + '. ' : 'До медали не хватило места в тройке. ') : pass ? `${c.n} пройден, дальше ${CUP[G.cup + 1].n.toLowerCase()}. ` : `${c.n} не пройден: нужно было место не ниже ${nth(c.pass, 'го')}. `;
   return { h, p: `${cupT}РИФ ${num(me.rif)}, прибыль за партию ${usd(me.ret - G.hist[0].firms[ME].ret)}. Рейтинг ${rating}. ${res.capped ? `Выше за этим столом не подняться, пробуйте «${TABLES[G.table + 1].n}». ` : ''}${G.kind === 'daily' ? `Партия дня №${dayOf(G)}, стол` : 'Стол'} «${TABLES[G.table].n}», рынок «${G.sc.s.name}».`,
-    ...(day ? { b: 'Скопировать результат', go: e => copy(e.target, day) } : c ? { b: pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : 'Кубок заново', go: () => fresh('game', () => cupGame(pass ? G.cup + 1 : 0, o1)) } : plain) };
+    ...(day ? { b: 'Скопировать результат', go: e => copy(e.target, brag(day)) } : c ? { b: pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : 'Кубок заново', go: () => fresh('game', () => cupGame(pass ? G.cup + 1 : 0, o1)) } : plain) };
 }
 // В скольких периодах не хватило товара (nl) и сколько раз осталось лишнее (ov)
 const missed = H => ({ nl: H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov: H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length });
@@ -1754,13 +1819,13 @@ function final() {
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
   const mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx * .98).toFixed(1)}%"></b><i style="width:${(100 * b / mx * .98).toFixed(1)}%"></i>`; };
   const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`, { h, p: text, b, go, over } = headline(pl, me), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0;
-  E('final').innerHTML = `<div class="podium house"><h1>${h}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${b}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div></div>
+  E('final').innerHTML = `<div class="podium house"><h1>${h}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${b}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div>${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="link" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}</div>
   <section id="outcome" ${over ? '' : 'hidden'}></section>
   <section id="rev"></section>
   ${mine ? `<h2>Таблица сезона</h2><div class="box" id="ftable" style="margin-top:12px">${standings(s)}</div>` : ''}
   <h2>Итоговая таблица${mine ? ' партии' : ''}</h2><div class="box" style="margin-top:12px"><div class="key"><span>накопленная прибыль</span><span class="o">остальные пять показателей</span></div><div class="bars">${o.map((i, k) => `<div class="${i === ME ? 'me' : ''}"><span>${k + 1}</span><b>${esc(nameOf(i))}</b><div class="tr">${bar(R.firms[i])}</div><em>${num(R.firms[i].rif)}</em></div>`).join('')}</div></div>${W.length ? `<ul class="why">${W.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
   ${fold('dP', 'Лучшая цена и выпуск при ваших вложениях')}${fold('dC', 'Графики партии')}${fold('dD', 'Решения всех фирм')}`;
-  if (over) outcome(); E('fH').onclick = () => { calm(); G = null; show('home'); }; E('fN').onclick = go; if (E('fA')) E('fA').onclick = again;
+  if (over) outcome(); E('fH').onclick = () => { calm(); G = null; show('home'); }; E('fN').onclick = go; if (E('fA')) E('fA').onclick = again; if (E('fC')) { const g = G; E('fC').onclick = e => copy(e.target, invite(g, pl, g.result.rif), 'Вызов скопирован, отправьте его другу'); }
   let fv = G.T; const all = () => { const D = Q('div', E('dD')), H = G.hist[fv]; D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === fv}">${i + 1}</button>`).join('')}</div><div class="box scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`; };
   const fill1 = { dP: D => { D.innerHTML = `<div class="box">${byPeriod()}</div>`; }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: all };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
@@ -1838,18 +1903,10 @@ function stairs(svg, V, sel, worst, name, ref, choose) {
 // was это всегда первая, зачётная игра, сколько бы раз партию ни переигрывали
 const encore = g => ({ seed: g.seed, id: g.id, kind: 'repeat', lg: g.lg, names: g.names, bots: g.bots, name: g.name, table: g.table, scen: g.scen, T: g.T, timer: 0, hints: g.hints, script: g.moves.map(D => D[ME]), was: g.was || { pl: ranks(last()).p[ME], rif: Math.round(last().firms[ME].rif) } });
 function again() { calm(); begin(encore(G)); }
-// Периоды до k закрыты как были. Память ботов к его началу в записи не лежит: они ещё раз думают над теми же периодами и приходят к тем же ходам
-async function recall(g, k, tick) {
-  const z = M.start(N); let prev = z.R, minds = null;
-  for (let t = 1; t < k; t++) {
-    const r = await Jobs.run('decide', { S: z.S, prev, path: g.sc.seen(t), T: g.T, bots: g.bots, seed: g.seed, minds }, x => tick((t - 1 + x) / (k - 1))).promise;
-    minds = r.minds; prev = M.step(z.S, g.moves[t - 1], g.sc.real[t]); tick(t / (k - 1));
-  }
-  return minds;
-}
+// Периоды до k закрыты как были, соперники вспоминают, что думали к его началу, и сдают тот же ход. Дальше отвечают на новые решения
 function back(k) {
   const g = G; calm(); scrollTo(0, 0);
-  recall(g, k, waiting(() => `Расставляем фирмы на период ${k}`)).then(minds => { if (G === g && !E('final').hidden) begin({ ...encore(g), from: k, moves: g.moves.slice(0, k - 1), fc: g.fc.slice(0, k - 1), minds }); }, e => { console.error(e); if (G === g) final(); });
+  Jobs.run('back', { ...pack(), k }, waiting(() => `Расставляем фирмы на период ${k}`)).promise.then(r => { if (G === g && !E('final').hidden) begin({ ...encore(g), ...r, from: k, fc: g.fc.slice(0, k - 1) }); }, e => { console.error(e); if (G === g) final(); });
 }
 // Пока игрок ничего не менял, на шкалах прежние числа. После первой правки фабрика другая, и они уже не подходят:
 // держим прежнюю загрузку, а цену ставим по прогнозу. Замер на 40 партиях с одним исправленным периодом: с прежними числами итог падал в 29, так растёт во всех
@@ -1869,11 +1926,11 @@ const SITE = 'https://aksenovyuri2.github.io/mekom/'; // в тексте для 
 const today = () => Scenario.daily(Date.now()), dayOf = g => +String(g.id).slice(1);
 const brag = x => `МЭКОМ против ботов, партия дня №${x.no}\n${x.pl}-е место из ${N}, РИФ ${x.rif}\nПо периодам: ${x.pos.join(' ')}\n${SITE}`;
 // Писать в буфер браузер даёт только из нажатия. Не дал: показываем текст, чтобы скопировать руками
-async function copy(b, x) {
+async function copy(b, text, stay) { // stay: подпись, с которой кнопка остаётся
   const was = b.dataset.was = b.dataset.was || b.textContent, box = b.closest('.line, .podium');
-  try { await navigator.clipboard.writeText(brag(x)); b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = was; }, 3000); } catch {
-    if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Результат партии дня"></textarea></div>');
-    const t = Q('textarea', box); t.value = brag(x); t.focus(); t.select();
+  try { await navigator.clipboard.writeText(text); b.textContent = stay || 'Скопировано'; if (!stay) setTimeout(() => { b.textContent = was; }, 3000); } catch {
+    if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Текст для друга"></textarea></div>');
+    const t = Q('textarea', box); t.value = text; t.focus(); t.select();
   }
 }
 const until = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return [h ? h + ' ч' : '', m % 60 ? m % 60 + ' мин' : ''].filter(Boolean).join(' '); };
@@ -1887,7 +1944,7 @@ function dayLine() {
     : x ? [`Партия дня №${x.no}: ${nth(x.pl)} место, РИФ ${num(x.rif)}`, `Следующая в полночь по Москве, через <span id="dayleft">${until(d.left)}</span>.${mine && g.done ? link('dayOpen', 'Открыть разбор') : mine && live ? link('dayOpen', `Продолжить повтор, период ${t + 1} из ${g.T}`) : ''}`, 'Скопировать результат']
     : [`Партия дня №${d.no}`, `${plan} Рынок и соперники сегодня у всех одни.`, 'Сыграть'];
   box.innerHTML = `<div><b>${h}</b><p>${p}</p></div><button class="alt" type="button" id="dayGo">${b}</button>`;
-  E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, x) : playDay();
+  E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, brag(x)) : playDay();
   if (E('dayNew')) E('dayNew').onclick = playDay; if (E('dayOpen')) E('dayOpen').onclick = () => resume('daily');
 }
 // Раз в секунду на начальном экране: в полночь номер сменится сам
@@ -1930,12 +1987,12 @@ function seasonSum(s) {
 }
 // Карточка сезона на начальном экране: единственная чёрная кнопка ведёт в сезон
 let grid = false; // раскрыта таблица
-function seasonCard() {
+function seasonCard(call) { // call: чёрная кнопка занята вызовом
   const s = PROF.league, box = E('season'); box.hidden = !s; E('leagueline').hidden = !!s; if (!s) return false;
   const k = League.cur(s), g = held('league'), on = g && !g.done && g.kind === 'league', end = k === League.GAMES, t = on ? g.S.t : 0, pl = on && ranks(g.hist[t]).p[ME];
   const [h, p] = end ? seasonEnd(s) : [`Сезон ${s.no}, партия ${k + 1} из ${League.GAMES}`, on ? `Период ${t + 1} из ${g.T}${t ? `, вы ${nth(pl, 'й')}, это ${pts(League.PTS[pl - 1])}` : ''}. <span id="lcl">${g.timer ? left(g) : t >= 2 && pl >= 7 ? 'Отсюда в тройку выходят редко. Можно доиграть без себя и сразу увидеть разбор.' : 'Подождёт сколько нужно.'}</span>` : `${TABLES[s.table].n}, рынок «${market(s.mk[k])}». ${stand(s)}`];
   E('lt').textContent = h; E('lp').innerHTML = p; seasonCard.tick = on && g.timer ? () => { E('lcl').textContent = left(g); } : null;
-  E('lgo').textContent = end ? `Начать сезон ${s.no + 1}` : on ? 'Продолжить' : `Играть партию ${k + 1}`; E('lgo').onclick = () => { if (end) { newSeason(); grid = true; home(); } else if (on) resume('league'); else playSeason(); };
+  E('lgo').className = call ? 'alt' : 'go'; E('lgo').textContent = end ? `Начать сезон ${s.no + 1}` : on ? 'Продолжить' : `Играть партию ${k + 1}`; E('lgo').onclick = () => { if (end) { newSeason(); grid = true; home(); } else if (on) resume('league'); else playSeason(); };
   E('lauto').hidden = !(on && t); E('lauto').onclick = () => askAlone('league');
   E('ltab').textContent = grid ? 'Свернуть таблицу' : 'Таблица сезона'; E('ltab').setAttribute('aria-expanded', grid); E('ltab').onclick = () => { grid = !grid; home(); };
   E('ltable').hidden = !grid; E('ltable').innerHTML = grid ? standings(s) : ''; return true;
@@ -1960,6 +2017,45 @@ function hint(x) {
 function lesson(x = G.hints && G.sealed && guess()) { const s = teach() ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; }
 E('untutor').onclick = () => tutor(false);
 
+// --- Вызов другу: та же партия и итог одной ссылкой ------------------------------------------
+// В ссылке только числа, их разбирает Call.read. Текст из чужой ссылки на страницу не попадает.
+// Пойманный код лежит в браузере, пока вызов не приняли или не закрыли. Партия вызова: id с буквы c, поэтому сезон и чужие слоты целы
+const LOST = { bad: 'Ссылка неполная. Попросите друга скопировать её ещё раз.', old: 'Вызов сделан в другой версии игры, такую партию уже не собрать. Попросите новую ссылку.' };
+let oops = ''; // сообщение вместо карточки: ссылка не читается или своя же
+const game3 = g => `${TABLES[g.table].n}, «${market(g.scen)}», ${pers1(g.T)}`, bare = (n, e = 'е') => `${n}-${e}`; // в текст для друга идёт обычный дефис
+const dare = (g, pl, rif) => { const code = Call.pack({ ...g, id: g.kind !== 'call' ? g.id : g.call.seat ? 'l' + g.seed : g.seed, result: { pl, rif } }, NAMES); return code && SITE + '#' + code; };
+const callId = x => 'c' + x.game.seed, waits = () => { const c = mem.get('call'), x = c && Call.read(c.code, NAMES); return x && !x.err ? x : null; }, forget = () => { mem.put('call', null); oops = ''; };
+const mine = x => PROF.games.find(y => y.seed === x.game.seed && y.scen === x.game.scen && y.table === x.game.table && y.T === x.game.T);
+// Ссылка из адреса. Код сразу убираем: перезагрузка не должна приносить закрытый вызов снова
+function catchCall() {
+  const h = location.hash; if (!/^#v/.test(h)) return false;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
+  const x = Call.read(h, NAMES), g = held('game'); forget();
+  if (x.err) oops = LOST[x.err] || LOST.old; else if (!(g && !g.done && g.id === callId(x))) mem.put('call', { code: h.slice(1) }); // уже играем её: карточка не нужна
+  return true;
+}
+const accept = x => fresh('game', () => { const f = form(); forget(); begin({ ...x.game, id: callId(x), kind: 'call', call: { ...x.was, seat: !!x.game.names }, name: f.name, timer: f.timer, hints: f.hints }); });
+const rematch = (x, y) => fresh('game', () => { const f = form(); forget(); begin({ ...x.game, id: callId(x), kind: 'repeat', was: { pl: y.pl, rif: y.rif }, name: f.name, timer: 0, hints: f.hints }); });
+// Что показать на начальном экране: { h, p, go: [подпись, действие], no: подпись } или null
+function callView() {
+  const x = waits(), y = x && mine(x), shut = { no: 'Закрыть' }; if (!x) return oops ? { h: 'Вызов не открылся', p: oops, ...shut } : null;
+  if (!y) return { h: 'Вызов от друга', p: `${game3(x.game)}. Рынок, новости и соперники те же. У друга ${nth(x.was.pl)} место, РИФ ${num(x.was.rif)}.`, go: ['Принять вызов', () => accept(x)], no: 'Не сейчас' };
+  if (y.pl === x.was.pl && y.rif === x.was.rif) return { h: 'Это ваш вызов', p: 'Отправьте ссылку другу: он сыграет ту же партию и пришлёт ответ.', ...shut };
+  return { h: String(y.id)[0] === 'c' ? 'Этот вызов вы уже сыграли' : 'Ответ на ваш вызов', p: `У друга ${nth(x.was.pl)} место, РИФ ${num(x.was.rif)}. У вас было ${nth(y.pl)}, РИФ ${num(y.rif)}.`, go: ['Сыграть ещё раз', () => rematch(x, y)], ...shut };
+}
+function callCard() { // true: чёрная кнопка экрана здесь
+  const v = callView(), box = E('call'); box.hidden = !v; if (!v) return false;
+  E('callh').textContent = v.h; E('callp').textContent = v.p; E('callgo').hidden = !v.go; if (v.go) { E('callgo').textContent = v.go[0]; E('callgo').onclick = v.go[1]; }
+  E('callno').textContent = v.no; E('callno').onclick = () => { forget(); home(); }; return !!v.go;
+}
+// Финал партии вызова
+function duel(pl, rif, hints, c) {
+  const d = rif - c.rif; return { h: pl === c.pl ? `${nth(pl)} место, как у друга` : `${nth(pl)} место, друг был ${nth(c.pl, 'м')}`,
+    p: (pl !== c.pl ? `У вас РИФ ${num(rif)}, у друга ${num(c.rif)}.` : d ? `РИФ у вас ${d > 0 ? 'больше' : 'меньше'} на ${num(Math.abs(d))}.` : 'И РИФ одинаковый.') + (hints === c.hints ? '' : ` Друг играл ${c.hints ? 'с прогнозом' : 'без прогноза'}.`) };
+}
+const invite = (g, pl, rif) => `Сыграй мою партию в МЭКОМ против ботов: ${game3(g)}.\nУ меня ${bare(pl)} место, РИФ ${rif}. Рынок, новости и соперники те же.\n${dare(g, pl, rif)}`;
+const reply = (g, pl, rif) => `Вызов принят: у меня ${bare(pl)} место, РИФ ${rif}. У тебя было ${bare(g.call.pl)}, РИФ ${g.call.rif}.\nПопробуй обогнать:\n${dare(g, pl, rif)}`;
+addEventListener('hashchange', () => { if (!catchCall()) return; if (G && !G.done) save(); hush(); calm(); G = null; wait = false; show('home'); });
 // --- Начальный экран -------------------------------------------------------------------
 {
   const rad = (name, v, html) => `<label><input type="radio" name="${name}" value="${v}">${html}</label>`;
@@ -1985,7 +2081,7 @@ E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); };
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 const left = g => { const s = Math.ceil((g.till - Date.now()) / 1000); return s > 0 ? `Время хода идёт, осталось ${mmss(s)}.` : 'Время хода вышло, период закроется с вашими последними решениями.'; };
 function home() {
-  const side = seasonCard(), g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
+  const call = callCard(), season = seasonCard(call), side = call || season, g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
   E('score').hidden = !n; E('score').textContent = `Рейтинг ${num(PROF.rating)} · ${n} ${plu(n, 'партия', 'партии', 'партий')}, ${w} ${plu(w, 'победа', 'победы', 'побед')}`;
   for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
@@ -2005,7 +2101,7 @@ function home() {
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${nth(c.pass, 'го')}.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
-  const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
+  const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', dared = String(x.id)[0] === 'c', name = dared ? 'Вызов от друга' : day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || dared || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
   E('where').textContent = cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : holds ? 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.' : 'Браузер не хранит данные: закроете страницу, и партии пропадут.';
   E('cCopy').hidden = !n && !PROF.league; ready();
   E('past').innerHTML = `${m.map(([n, a]) => `<p>Медали ${n}: ${a.join(', ')}</p>`).join('')}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
@@ -2023,7 +2119,7 @@ function home() {
 }
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
 const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show(G.auto ? 'final' : 'game'); if (!G.auto) think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
-hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
+catchCall(); hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
 addEventListener('pagehide', () => { if (G && !G.done && saveT) save(); });
 }
 </script>

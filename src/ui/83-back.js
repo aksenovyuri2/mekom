@@ -2,18 +2,10 @@
 // was это всегда первая, зачётная игра, сколько бы раз партию ни переигрывали
 const encore = g => ({ seed: g.seed, id: g.id, kind: 'repeat', lg: g.lg, names: g.names, bots: g.bots, name: g.name, table: g.table, scen: g.scen, T: g.T, timer: 0, hints: g.hints, script: g.moves.map(D => D[ME]), was: g.was || { pl: ranks(last()).p[ME], rif: Math.round(last().firms[ME].rif) } });
 function again() { calm(); begin(encore(G)); }
-// Периоды до k закрыты как были. Память ботов к его началу в записи не лежит: они ещё раз думают над теми же периодами и приходят к тем же ходам
-async function recall(g, k, tick) {
-  const z = M.start(N); let prev = z.R, minds = null;
-  for (let t = 1; t < k; t++) {
-    const r = await Jobs.run('decide', { S: z.S, prev, path: g.sc.seen(t), T: g.T, bots: g.bots, seed: g.seed, minds }, x => tick((t - 1 + x) / (k - 1))).promise;
-    minds = r.minds; prev = M.step(z.S, g.moves[t - 1], g.sc.real[t]); tick(t / (k - 1));
-  }
-  return minds;
-}
+// Периоды до k закрыты как были, соперники вспоминают, что думали к его началу, и сдают тот же ход. Дальше отвечают на новые решения
 function back(k) {
   const g = G; calm(); scrollTo(0, 0);
-  recall(g, k, waiting(() => `Расставляем фирмы на период ${k}`)).then(minds => { if (G === g && !E('final').hidden) begin({ ...encore(g), from: k, moves: g.moves.slice(0, k - 1), fc: g.fc.slice(0, k - 1), minds }); }, e => { console.error(e); if (G === g) final(); });
+  Jobs.run('back', { ...pack(), k }, waiting(() => `Расставляем фирмы на период ${k}`)).promise.then(r => { if (G === g && !E('final').hidden) begin({ ...encore(g), ...r, from: k, fc: g.fc.slice(0, k - 1) }); }, e => { console.error(e); if (G === g) final(); });
 }
 // Пока игрок ничего не менял, на шкалах прежние числа. После первой правки фабрика другая, и они уже не подходят:
 // держим прежнюю загрузку, а цену ставим по прогнозу. Замер на 40 партиях с одним исправленным периодом: с прежними числами итог падал в 29, так растёт во всех

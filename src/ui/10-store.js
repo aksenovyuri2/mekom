@@ -56,7 +56,7 @@ const known = id => Scenario.LIST.some(s => s.id === id), nums = (a, n, lim) => 
 const lgOf = x => Array.isArray(x) && int(x[0], 1, 1e4) && int(x[1], 1, League.GAMES) ? { lg: [x[0], x[1]] } : {};
 function played(x) { // строка списка партий
   if (!x || !when(x.d) || !int(x.table, 0, 3) || !known(x.scen) || !int(x.T, 2, 12) || !int(x.pl, 1, N) || !int(x.delta, -99, 99)) return null;
-  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[dlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
+  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[cdlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
   return { id, d: x.d, e: int(x.e, 1, 99) ? x.e : 1, seed: int(x.seed, -(2 ** 31), 2 ** 32) ? x.seed : 0, table: x.table, scen: x.scen, T: x.T, hints: x.hints !== false, cup: int(x.cup, 0, 2) ? x.cup : null, ...lgOf(x.lg), pl: x.pl, rif: Number.isFinite(x.rif) && Math.abs(x.rif) < 1e6 ? Math.round(x.rif) : null, delta: x.delta, ...(x.left ? { left: true } : {}) };
 }
 function season(s) {
@@ -96,7 +96,7 @@ function note(g, x, f) {
 }
 
 let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = '', saveT = 0; // shut: когда закрыли период, late: что отправили часы, saveT: черновик ещё не записан
-const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'from', 'done', 'result', 'review'];
+const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'from', 'call', 'done', 'result', 'review'];
 const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
 const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); };
 // Та же попытка той же партии (born: когда её начали), но сыгранная дальше
