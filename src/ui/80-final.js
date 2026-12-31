@@ -63,7 +63,7 @@ function final() {
     <header class="top"><b class="logo">МЭКОМ</b><span class="mode">${text.includes(G.sc.s.name) ? '' : placeView()}</span><button class="lamp" type="button" data-lamp></button></header>
     <div class="ttl"><h1>${h}</h1><p>${text}</p></div>
     <div class="vw"><div class="view" aria-hidden="true"></div><p id="fcap" hidden>Контур: лучший ход</p><ol class="eight" id="f8"></ol></div>
-    <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Проиграть партию</button></div>
+    <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Смотреть с начала</button></div>
     <div class="rule" style="--n:${n + 1}"><i>Место</i><ol id="rP">${stop(k => k > G.T ? final.pts.pl[ME] : k ? ranks(G.hist[k]).p[ME] : '')}</ol><i>Период</i><ol id="rT">${stop(k => k > G.T ? 'сезон' : k || 'старт')}</ol><div><input type="range" id="fR" min="0" max="${n}" step="1" aria-label="Период партии на макете"></div></div>
   </div>
   <div class="tale">
@@ -119,7 +119,7 @@ function reel(v, by, close) { // close: ход выбрали в разборе
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
   if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
-// Проиграть до отметки n. Без макета и в режиме «меньше движения» сразу конец
+// Показать партию от старта до отметки n. Без макета и в режиме «меньше движения» сразу конец
 function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
 E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });
