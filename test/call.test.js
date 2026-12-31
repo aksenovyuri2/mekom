@@ -13,7 +13,7 @@ ok(!bad && !back, `код туда и обратно: ${F.length} обычных
 ok([-1e6, 1e6, -.4].every(rif => !read(Call.pack({ ...F[0], result: { pl: 8, rif } }, POOL)).err) && same(read('#' + codes[0]), read(codes[0])) && same(read(codes[0] + '. Обгонишь?'), read(codes[0])), 'РИФ вне пределов прижимаем к краю; решётка впереди и точка после кода не мешают');
 ok([{ ...F[0], e: G.E - 1 }, { ...F[0], id: 'd12' }, { ...F[0], result: null }, { ...F[0], seed: -5, id: -5 }, { ...F[0], scen: 'mars' }, { ...K[0], names: K[0].names.map(() => 'Чужой') }].every(g => Call.pack(g, POOL) === null), 'нет кода у партии прежней версии, партии дня и записи с негодными полями');
 
-{ const lv = { 1: [0, 1, 0, 1, 1, 0, 1], 2: [2, 1, 2, 2, 1, 2, 2] }, n = [1, 2].filter(table => { const g = K.find(x => x.table === table), old = { ...g, bots: [null, ...g.bots.slice(1).map((b, i) => ({ ...b, lv: lv[table][i] }))] }, x = read(Call.pack(old, POOL)); return !x.err && same(x.game.bots, old.bots); }).length; ok(n === 2, 'сезон, начатый во втором выпуске прежним составом стола, ссылку даёт'); }
+{ const lv = { 1: [0, 1, 0, 1, 1, 0, 1], 2: [2, 1, 2, 2, 1, 2, 2], 3: [3, 3, 3, 3, 3, 3, 3] }, n = [1, 2, 3].filter(table => { const g = K.find(x => x.table === table), old = { ...g, bots: [null, ...g.bots.slice(1).map((b, i) => ({ ...b, lv: lv[table][i] }))] }, x = read(Call.pack(old, POOL)); return !x.err && same(x.game.bots, old.bots); }).length; ok(n === 3, 'сезон, начатый во втором выпуске прежним составом стола, ссылку даёт'); }
 
 // Порча: каждый знак по очереди, обрыв, перестановка, мусор
 { let pass = 0, n = 0, threw = 0; const t = x => { n++; try { pass += !read(x).err; } catch { threw++; } };
