@@ -1,11 +1,11 @@
 // --- Финал --------------------------------------------------------------------------
 function finish() {
-  const R = G.hist[G.T], pl = ranks(R).p[ME], rb = Math.min(1600, TABLES[G.table].r + (G.hints ? 0 : 60)); let s = 0;
-  for (let j = 1; j < N; j++) s += (R.firms[ME].rif > R.firms[j].rif ? 1 : 0) - 1 / (1 + 10 ** ((rb - PROF.rating) / 400));
-  const delta = Math.round(70 * s / 7); G.done = true; G.result = { pl, delta, rating: PROF.rating + delta };
-  PROF.rating += delta; PROF.games = [{ d: Date.now(), table: G.table, scen: G.scen, T: G.T, pl, rif: Math.round(R.firms[ME].rif), delta, hints: G.hints, cup: G.cup }, ...PROF.games].slice(0, 40);
-  if (G.cup != null) { const c = CUP[G.cup]; if (G.cup === 2) { if (pl <= 3) PROF.medals = [...PROF.medals, { pl, d: Date.now() }]; PROF.cup = 0; } else PROF.cup = pl <= c.pass ? G.cup + 1 : 0; }
-  mem.set('profile', PROF); PROF = mem.get('profile'); save(); show('final');
+  const pl = ranks(last()).p[ME], rif = Math.round(last().firms[ME].rif), { delta, capped } = Game.rate({ rating: PROF.rating, table: G.table, hints: G.hints, pl });
+  G.done = true; G.minds = null;
+  const first = note(G, { pl, rif, delta }, () => { // проход тура, медаль или кубок сначала
+    if (G.cup === 2) { if (pl <= 3) PROF.medals = [...PROF.medals, { pl, d: Date.now() }]; PROF.cup = 0; } else if (G.cup != null) PROF.cup = pl <= CUP[G.cup].pass ? G.cup + 1 : 0;
+  });
+  G.result = { pl, rif, delta: first ? delta : 0, capped, rating: PROF.rating }; save(); show('final');
 }
 // Лучший ход периода при тех же инвестициях и НИОКР, когда чужие решения уже известны
 function bestMove(t) {

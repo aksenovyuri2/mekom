@@ -7,7 +7,7 @@ function face(max, W, cy, r, a0, extra = '') {
 }
 let dialMax = 0;
 function dial() {
-  const R = G.hist[G.hist.length - 1], v = R.firms.map(f => f.rif), top = Math.max(...v, 150), max = [200, 300, 400, 600, 800, 1200, 1600, 2500, 5000].find(x => x >= top * 1.04) || 9000, a0 = 50 * Math.PI / 180;
+  const R = last(), v = R.firms.map(f => f.rif), top = Math.max(...v, 150), max = [200, 300, 400, 600, 800, 1200, 1600, 2500, 5000].find(x => x >= top * 1.04) || 9000, a0 = 50 * Math.PI / 180;
   const ang = x => cl(-50 + 100 * x / max, -53, 53), { o, p } = ranks(R), svg = E('dial');
   let s = ''; [...o].reverse().forEach(i => { if (i === ME) return; const f = R.firms[i], a = ang(f.rif) * Math.PI / 180, x = 200 + 177 * Math.sin(a), y = 204 - 177 * Math.cos(a), l = o[0] === i; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${l ? 6 : 4.5}" fill="${l ? '#1a1a1a' : '#8d8b84'}" stroke="#fff" stroke-width="1.5"><title>${esc(nameOf(i))}: ${Math.round(f.rif)}</title></circle>`; });
   const old = Q('.needle', svg), from = old && dialMax === max ? old.style.transform : 'rotate(-50deg)';

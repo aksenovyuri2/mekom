@@ -7,9 +7,9 @@ function steps() {
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); c.classList.toggle('hot', s < 31); } }
 setInterval(() => { if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
-  const t = G.S.t + 1, P = G.sc.plan[t], W = G.hist[G.hist.length - 1].P, was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
+  const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
-  E('news').innerHTML = `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${Math.round(P.wP * 100)}%, маркетинг ${Math.round(P.wM * 100)}%, НИОКР ${Math.round(P.wR * 100)}%.`;
+  E('news').innerHTML = (N1 ? `<div class="event"><h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p></div>` : '') + `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз'], ['spy', 'Разведка']] : []), ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
@@ -58,23 +58,23 @@ function tSpy() {
 const ASS = [['p', 'Средняя цена соперников', v => '$' + v, .4, 1.8, 1], ['g', 'Их товар на продажу', pcs, .5, 1.6, 10], ['m', 'Их маркетинг, всего', usd, 0, 3, 500]];
 function tGuess() {
   if (!G.sealed) return '<p class="lead">Соперники ещё считают. Опрос рынка появится через секунду.</p>';
-  const s = G.survey, last = total(G.hist[G.hist.length - 1].firms);
+  const s = G.survey, was = Game.total(G.S, last().firms);
   return `<p class="lead">Опрос рынка: соперники поставят в среднем около $${s.p}, выставят ${pcs(s.g)} и потратят на маркетинг ${usd(s.m)}. Опрос ошибается: цена обычно в пределах ${['5', '6', '7', '8'][G.table]}%, маркетинг заметно сильнее. Сдвиньте шкалы, если не верите.</p>
-  <div class="box"><div class="ass">${ASS.map(([k, n, f, a, b, st]) => { const c = Math.max(s[k], last[k], k === 'm' ? 8000 : 1); return `<div><label for="a-${k}">${n}</label><output id="o-${k}" for="a-${k}"></output><input type="range" id="a-${k}" min="${Math.floor(Math.min(s[k], last[k]) * a / st) * st}" max="${Math.ceil(c * b / st) * st}" step="${st}" value="${G.as[k]}"></div>`; }).join('')}</div><div class="row" style="margin-top:10px"><button class="alt" type="button" id="aS">Как в опросе</button><button class="alt" type="button" id="aL">Как в прошлом периоде</button></div></div>
+  <div class="box"><div class="ass">${ASS.map(([k, n, f, a, b, st]) => { const c = Math.max(s[k], was[k], k === 'm' ? 8000 : 1); return `<div><label for="a-${k}">${n}</label><output id="o-${k}" for="a-${k}"></output><input type="range" id="a-${k}" min="${Math.floor(Math.min(s[k], was[k]) * a / st) * st}" max="${Math.ceil(c * b / st) * st}" step="${st}" value="${G.as[k]}"></div>`; }).join('')}</div><div class="row" style="margin-top:10px"><button class="alt" type="button" id="aS">Как в опросе</button><button class="alt" type="button" id="aL">Как в прошлом периоде</button></div></div>
   <div class="box ch"><h3>Прибыль при разной цене</h3><p class="mut" id="cn"></p><svg id="curve" role="img"></svg></div>`;
 }
 function guessBind() {
   if (!G.sealed) return;
   ASS.forEach(([k]) => { E('a-' + k).oninput = e => { G.as[k] = +e.target.value; desk(); guessLive(); }; });
   const put = o => { G.as = { p: Math.round(o.p), g: Math.round(o.g), m: Math.round(o.m) }; ASS.forEach(([k]) => { E('a-' + k).value = G.as[k]; }); desk(); guessLive(); };
-  E('aS').onclick = () => put(G.survey); E('aL').onclick = () => put(total(G.hist[G.hist.length - 1].firms)); guessLive(); ro.observe(E('curve'));
+  E('aS').onclick = () => put(G.survey); E('aL').onclick = () => put(Game.total(G.S, last().firms)); guessLive(); ro.observe(E('curve'));
 }
 function guessLive() {
   const svg = E('curve'); if (!svg || !G.sealed) return;
   ASS.forEach(([k, , f]) => { E('o-' + k).textContent = f(G.as[k]); });
   const W = svg.clientWidth || 600, H = 210, d = G.draft, lo = Math.max(5, Math.round(Math.min(d.p, G.as.p) * .55)), hi = Math.min(200, Math.round(Math.max(d.p, G.as.p) * 1.6)), pts = []; let best = null;
-  const st = Math.max(1, Math.round((hi - lo) / 60)); for (let p = lo; p <= hi; p += st) { const x = assume({ ...d, p }, G.as).firms[ME]; pts.push([p, x.profit]); if (!best || x.profit > best[1]) best = [p, x.profit]; }
-  const now = assume(d, G.as).firms[ME], ys = pts.map(q => q[1]).concat(0, now.profit), a = Math.min(...ys), b = Math.max(...ys, a + 1), X = p => 52 + (W - 74) * (p - lo) / (hi - lo), Y = v => H - 34 - (H - 62) * (v - a) / (b - a), tk = nice(lo, hi, W < 480 ? 4 : 7);
+  const st = Math.max(1, Math.round((hi - lo) / 60)); for (let p = lo; p <= hi; p += st) { const x = guess({ ...d, p }); pts.push([p, x.profit]); if (!best || x.profit > best[1]) best = [p, x.profit]; }
+  const now = guess(), ys = pts.map(q => q[1]).concat(0, now.profit), a = Math.min(...ys), b = Math.max(...ys, a + 1), X = p => 52 + (W - 74) * (p - lo) / (hi - lo), Y = v => H - 34 - (H - 62) * (v - a) / (b - a), tk = nice(lo, hi, W < 480 ? 4 : 7);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = nice(a, b, 4).map(v => `<path d="M52 ${Y(v)}H${W - 22}" stroke="var(--line)"/><text x="46" y="${Y(v) + 5}" text-anchor="end">${v / 1000 + (v ? 'к' : '')}</text>`).join('') + tk.map(p => `<text x="${X(p)}" y="${H - 12}" text-anchor="middle">$${p}</text>`).join('') + `<path d="M${pts.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${X(d.p)} 14V${H - 34}" stroke="var(--red)" stroke-width="2"/><circle cx="${X(d.p)}" cy="${Y(now.profit)}" r="5.5" fill="var(--red)" stroke="var(--card)" stroke-width="2"/><text class="t" x="${X(d.p) + (X(d.p) > W - 110 ? -8 : 8)}" y="22" text-anchor="${X(d.p) > W - 110 ? 'end' : 'start'}">ваша цена $${d.p}</text>`;
   E('cn').textContent = `При выпуске ${pcs(d.q)} и маркетинге ${usd(d.m)} больше всего даёт цена $${best[0]}: ${usd(best[1])}. Ваша даёт ${usd(now.profit)}.`; svg.setAttribute('aria-label', E('cn').textContent);
 }

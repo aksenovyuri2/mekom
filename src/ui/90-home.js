@@ -1,7 +1,7 @@
 // --- Начальный экран -------------------------------------------------------------------
 {
   const rad = (name, v, on, html) => `<label><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''}>${html}</label>`, f = mem.get('form') || {};
-  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, i === (f.table ?? 1), `<b>${t.n}</b><i>рейтинг ${t.r}</i><small>${t.d}</small>`)).join('');
+  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, i === (f.table ?? 1), `<b>${t.n}</b><i>${Game.CAP[i] ? 'потолок ' + num(Game.CAP[i]) : 'без потолка'}</i><small>${t.d}</small>`)).join('');
   E('scens').innerHTML = Scenario.LIST.map((s, i) => rad('scen', s.id, s.id === (f.scen || 'classic'), `<b>${s.name}</b><i></i><small>${s.about}</small>`)).join('');
   E('lens').innerHTML = [6, 8, 10, 12].map(n => rad('T', n, n === (f.T || 8), n)).join('');
   E('times').innerHTML = [[0, 'Без часов'], [10, '10 мин'], [5, '5 мин'], [3, '3 мин']].map(([v, l]) => rad('timer', v, v === (f.timer || 0), l)).join('');
@@ -12,9 +12,9 @@ E('form').onsubmit = e => { e.preventDefault(); const f = form(); fresh(() => { 
 E('form').onchange = () => mem.set('form', form());
 E('cup').onclick = () => fresh(() => cupGame(PROF.cup));
 E('cont').onclick = () => { G = unpack(mem.get('game')); if (G) { show(G.done ? 'final' : 'game'); think(); } };
-function fresh(go) { const s = mem.get('game'); if (s && !s.done && s.moves && s.moves.length) ask('Начать новую партию?', `Незаконченная партия (период ${s.moves.length + 1} из ${s.T}) пропадёт.`, 'Начать новую', () => { G = null; go(); }); else { G = null; go(); } }
+function fresh(go) { const s = unpack(mem.get('game')); if (s && !s.done && s.moves.length) ask('Начать новую партию?', `Незаконченная партия (период ${s.moves.length + 1} из ${s.T}) пропадёт.`, 'Начать новую', () => { G = null; go(); }); else { G = null; go(); } }
 function ask(h, p, y, f) { E('dh').textContent = h; E('dp').textContent = p; E('dy').textContent = y; E('dy').onclick = () => { E('dlg').close(); f(); }; E('dn').onclick = () => E('dlg').close(); E('dlg').showModal(); }
-E('quit').onclick = () => { save(); G = null; wait = false; job++; show('home'); };
+E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 function home() {
   const g = unpack(mem.get('game')); E('resume').hidden = !g;
   if (g) { const pl = ranks(g.hist[g.hist.length - 1]).p[ME], w = `${TABLES[g.table].n}, «${g.sc.s.name}»`; E('rs1').textContent = g.done ? `Последняя партия: ${pl}-е место` : `Партия не закончена: период ${g.S.t + 1} из ${g.T}`; E('rs2').textContent = g.done ? w : w + (g.S.t ? `, сейчас ${pl}-е место` : ''); E('cont').textContent = g.done ? 'Открыть разбор' : 'Продолжить'; E('cont').className = g.done ? 'alt' : 'go'; }
@@ -33,7 +33,7 @@ function home() {
   <circle cx="${cx + 7}" cy="${cy + 9}" r="90" fill="#262422"/><circle cx="${cx}" cy="${cy}" r="90" fill="#191817"/><path d="M${cx - 88} ${cy - 18}a90 90 0 0 1 176 0a92 100 0 0 0-176 0z" fill="#45423d"/><g transform="rotate(-45 ${cx} ${cy})"><rect x="${cx - 21}" y="${cy - 82}" width="42" height="164" rx="18" fill="#33302c"/><rect x="${cx - 21}" y="${cy - 82}" width="12" height="164" rx="6" fill="#57534c"/><path d="M${cx} ${cy - 76}v40" stroke="#d9230f" stroke-width="7" stroke-linecap="round"/></g>
   <circle cx="180" cy="650" r="30" fill="#1a1a1a"/><circle cx="180" cy="650" r="15" fill="#d9230f"/><path d="M180 650c-10 70-60 60-90 130" fill="none" stroke="#d9230f" stroke-width="15" stroke-linecap="round"/><circle cx="340" cy="650" r="30" fill="#1a1a1a"/><circle cx="340" cy="650" r="15" fill="#5b5852"/><path d="M340 650c10 70 60 60 90 130" fill="none" stroke="#0e0e0d" stroke-width="15" stroke-linecap="round"/>`;
 }
-const hot = window.claude?.hot; hot?.snapshot(() => ({ game: pack() }));
+const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
 const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show('game'); think(); return; } } G = null; show('home'); };
-hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.open();
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
 addEventListener('pagehide', () => { if (G && !G.done) save(); });

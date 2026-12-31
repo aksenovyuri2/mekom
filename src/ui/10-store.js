@@ -1,4 +1,4 @@
-// --- Память: партия и рейтинг пишутся в браузер сразу и в аккаунт следом ------
+// --- Память: партия, партия дня и рейтинг пишутся в браузер сразу и в аккаунт следом ------
 const kept = {}; // запас на случай, если браузер не даёт хранить данные
 const mem = {
   get(k) { try { return JSON.parse(localStorage.getItem('mekometr.' + k)) ?? kept[k] ?? null; } catch { return kept[k] ?? null; } },
@@ -6,40 +6,73 @@ const mem = {
   set(k, v) { v = { ...v, at: Date.now() }; this.put(k, v); if (k !== 'form') cloud.push(k); }
 };
 const cloud = {
-  ref: null, busy: {}, dirty: {}, timer: {},
-  push(k) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), k === 'game' ? 1200 : 0); },
+  ref: null, busy: {}, dirty: {}, timer: {}, wait: null, // wait: аккаунт прочитан или его нет
+  push(k) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), k === 'profile' ? 0 : 1200); },
+  async read(k) { const s = await this.ref(k).get(); try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; } },
   async flush(k) {
     if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false;
-    try { const v = mem.get(k); if (v) await this.ref(k).set({ at: v.at || 0, json: JSON.stringify(v) }); } catch { /* запись в браузере уже есть */ }
+    try {
+      if (k === 'profile') blend(await this.read(k)); // другое устройство могло сыграть своё
+      const v = mem.get(k); if (v) await this.ref(k).set({ at: v.at || 0, json: JSON.stringify(v) });
+    } catch { /* запись в браузере уже есть */ }
     this.busy[k] = false; if (this.dirty[k]) this.push(k);
   },
   async open() {
     try {
       const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return;
       const id = await user.id(); if (!id) return;
-      const ref = k => db.doc(`data/users/${id}/${k}`), got = await Promise.all(['profile', 'game'].map(k => ref(k).get()));
-      const [p, g] = got.map(s => { try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; } });
-      if (p && Array.isArray(p.games)) { // партии с двух устройств складываем, рейтинг берём из более свежей записи
-        const old = PROF, all = [...p.games, ...old.games].filter((x, i, a) => a.findIndex(y => y.d === x.d) === i).sort((a, b) => b.d - a.d).slice(0, 40), n = (p.at || 0) >= (old.at || 0) ? p : old;
-        PROF = { ...blank, ...n, games: all }; mem.put('profile', PROF); if (all.length > p.games.length) this.dirty.profile = true;
-      } else if (PROF.games.length) this.dirty.profile = true;
-      const mine = mem.get('game'); if (g && !G && (g.at || 0) > (mine?.at || 0)) mem.put('game', g); else if (mine && (mine.at || 0) > (g?.at || 0)) this.dirty.game = true;
-      this.ref = ref; for (const k in this.dirty) this.flush(k); if (!E('home').hidden) home();
+      this.ref = k => db.doc(`data/users/${id}/${k}`);
+      const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
+      if (blend(p)) this.dirty.profile = true;
+      ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k); if (g && !(G && slot(G) === k) && (g.at || 0) > (mine?.at || 0)) mem.put(k, g); else if (mine && (mine.at || 0) > (g?.at || 0)) this.dirty[k] = true; });
+      for (const k in this.dirty) this.flush(k); if (!E('home').hidden) home();
     } catch { /* без аккаунта играем с памятью браузера */ }
   }
 };
-const blank = { rating: 1000, games: [], cup: 0, medals: [] };
-let PROF = { ...blank, ...(mem.get('profile') || {}) };
-let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = ''; // shut: когда закрыли период, late: что отправили часы
 
-const pack = () => G && { v: 1, seed: G.seed, name: G.name, names: G.names, table: G.table, scen: G.scen, T: G.T, timer: G.timer, till: G.till, hints: G.hints, cup: G.cup, bots: G.bots, moves: G.moves, sealed: G.sealed, pub: G.pub, own: G.own, survey: G.survey, draft: G.draft, as: G.as, done: G.done, result: G.result };
-const save = () => { mem.set('game', pack()); };
-function unpack(o) {
-  if (!o || o.v !== 1 || !Array.isArray(o.moves)) return null;
-  const g = { ...o, sc: Scenario.build(o.scen, o.T, o.seed) }, z = M.start(N);
-  if (o.timer && o.till == null) g.till = Date.now() + (o.left ?? o.timer * 60) * 1000; // раньше хранился остаток
-  g.S = z.S; g.hist = [z.R]; g.snaps = [];
-  o.moves.forEach((D, i) => { g.snaps.push(clone(g.S)); g.hist.push(M.step(g.S, D, g.sc.real[i + 1])); });
-  return g;
+// Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
+// cut: до какого момента старые партии уже убраны из списка в base
+const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
+function profile(p) {
+  if (!p || !Array.isArray(p.games)) return { ...blank };
+  if (p.v === 2) return { ...blank, ...p };
+  const games = p.games.map(x => ({ id: 'o' + x.d, ...x })); // первая версия: рейтинг остаётся, номера партий по дате
+  return { ...blank, ...p, v: 2, games, base: p.rating - M.sum(games, x => x.delta), cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: 'off' };
 }
+function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
+function join(a, b) { // повторы по id, побеждает ранняя запись
+  const old = p => p.games.length ? p.games[p.games.length - 1].d : Infinity, n = (a.at || 0) >= (b.at || 0) ? a : b, m = a.cut !== b.cut ? (a.cut > b.cut ? a : b) : old(a) <= old(b) ? a : b;
+  const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
+  return trim({ ...n, base: m.base, cut: m.cut, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
+}
+let PROF = profile(mem.get('profile'));
+const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);
+function blend(p) { // сводим с записью из аккаунта или другой вкладки. true: у нас есть то, чего там нет
+  if (!p || !Array.isArray(p.games)) return PROF.games.length > 0;
+  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games);
+}
+const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
+// Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
+function note(g, x, f) {
+  blend(mem.get('profile')); if (counted(g)) return false;
+  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); trim(PROF);
+  mem.set('profile', PROF); PROF = mem.get('profile'); return true;
+}
+
+let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = ''; // shut: когда закрыли период, late: что отправили часы
+const KEYS = ['e', 'id', 'kind', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
+const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
+const slot = g => String(g.id)[0] === 'd' ? 'daily' : 'game'; // партия дня и её повтор лежат отдельно
+const save = () => mem.set(slot(G), pack());
+function unpack(o) {
+  if (o && o.v === 1) o = { ...o, v: 2, e: 1, id: o.seed, kind: o.cup != null ? 'cup' : 'free', minds: null, fc: [], till: o.timer ? Date.now() + (o.left ?? o.timer * 60) * 1000 : 0 };
+  if (!o || o.v !== 2 || !Array.isArray(o.moves)) return null;
+  try {
+    const g = { ...o, sc: Scenario.build(o.scen, o.T, o.seed, o.e) }, z = M.start(N);
+    g.S = z.S; g.hist = [z.R]; g.snaps = [];
+    o.moves.forEach((D, i) => { g.snaps.push(clone(g.S)); g.hist.push(M.step(g.S, D, g.sc.real[i + 1])); });
+    return g;
+  } catch { return null; } // испорченную запись не открываем
+}
+const last = () => G.hist[G.hist.length - 1];
 

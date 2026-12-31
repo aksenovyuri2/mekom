@@ -25,42 +25,37 @@ function fill() { DEC.forEach(d => { E('n-' + d.k).value = num(G.draft[d.k]); se
 let saveT = 0;
 function touched() { desk(); if (tab === 'guess') pane(true); clearTimeout(saveT); saveT = setTimeout(save, 400); }
 
-// Прогноз: соперники из предположений, рынок по ожидаемым параметрам
-function assume(d, as) {
-  const S = clone(G.S), t = S.t + 1, last = G.hist[G.hist.length - 1].firms, F = S.firms;
-  let sz = 0, mm = 0; for (let j = 1; j < N; j++) { sz += F[j].K; mm += last[j].m + 400; }
-  let a = 0, b = 0; const g = F.map((f, j) => j ? as.g * f.K / sz : 0); for (let j = 1; j < N; j++) { a += last[j].p * g[j]; b += g[j]; }
-  const k = b ? as.p / (a / b) : 1;
-  const D = F.map((f, j) => j ? { p: Math.max(1, last[j].p * k), q: Math.max(0, g[j] - f.inv), m: as.m * (last[j].m + 400) / mm, c: last[j].c, r: t === G.T ? 0 : t === 1 ? 6000 : last[j].r } : d);
-  return M.step(S, D, G.sc.plan[t]);
-}
-const guessNow = d => { if (!G.as) { const a = total(G.hist[G.hist.length - 1].firms); G.as = { p: Math.round(a.p), g: Math.round(a.g / 50) * 50, m: Math.round(a.m / 500) * 500 }; } return assume(d || G.draft, G.as).firms[ME]; };
+// Прогноз при ходе d: соперники из предположений G.as, рынок по условиям, которые знают все
+const guess = d => Game.guess({ S: G.S, prev: last(), path: G.sc.seen(G.S.t + 1), T: G.T, as: G.as, d: d || G.draft });
 
 function desk(full) {
-  if (full) fill();
-  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.plan[t], d = G.draft, sz = M.size(f.K), dep = P.dep * f.K;
+  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K);
   if (!P) return;
-  const cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, need = M.need(f, d, P), hard = P.limit + P.xlimit;
+  if (full) { // денежный тупик: остаётся только цена
+    const lock = Game.can(f, d, P).broke; if (lock) d.q = d.m = d.c = d.r = 0;
+    DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
+  }
+  const dep = P.dep * f.K, cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
   E('h-p').textContent = d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
   E('h-c').textContent = d.c < dep ? 'фабрика уменьшится' : ''; E('h-r').textContent = 'копится до конца';
   E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Следующая штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(f.K + d.c - dep))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
   const pc = cu * d.q, own = Math.max(0, f.net + dep), all = [['Выпуск', pc, '#1a1a1a'], ['Маркетинг', d.m, '#57534a'], ['Инвестиции', d.c, '#8a8475'], ['НИОКР', d.r, '#c9c2b0']], spend = pc + d.m + d.c + d.r, full100 = Math.max(own + (f.net + dep < 0 ? f.net + dep : 0) + hard, spend, 1), lim = Math.max(0, f.net + dep + P.limit);
-  E('cash').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)"></u></div><small class="${need > P.limit ? 'no' : ''}">${need <= 0 ? `Хватает своих денег, останется ${usd(f.net + dep - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит выше предела на ${usd(need - P.limit)}: эта часть под 99% годовых` : `Нужен кредит ${usd(need)}, банк даёт не больше ${usd(hard)}`}</small>`;
+  E('cash').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)"></u></div><small class="${need > P.limit ? 'no' : ''}">${broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : need <= 0 ? `Хватает своих денег, останется ${usd(f.net + dep - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит выше предела на ${usd(need - P.limit)}: эта часть под 99% годовых` : `Нужен кредит ${usd(need)}, банк даёт не больше ${usd(hard)}`}</small>`;
   const g = E('guess'); g.hidden = !G.hints;
   if (G.hints) {
     if (!G.sealed) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
-    else { const x = guessNow(), was = G.hist[G.hist.length - 1].firms[ME].rif; g.innerHTML = `<dl class="facts"><div><dt>Заказы</dt><dd class="${x.orders < x.goods * .85 ? 'bad' : ''}">${num(x.orders)}</dd></div><div><dt>Прибыль</dt><dd class="${x.profit < 0 ? 'bad' : ''}">${usd(x.profit)}</dd></div><div><dt>РИФ</dt><dd>${Math.round(x.rif)}</dd></div></dl><small>${x.orders > x.goods ? `Товара не хватит: заказов на ${pcs(x.orders - x.goods)} больше.` : x.inv > 0 ? `Останется на складе ${pcs(x.inv)}` : 'Всё распродастся.'} Это при средней цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>`; Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
+    else { const x = guess(); g.innerHTML = `<dl class="facts"><div><dt>Заказы</dt><dd class="${x.orders < x.goods * .85 ? 'bad' : ''}">${num(x.orders)}</dd></div><div><dt>Прибыль</dt><dd class="${x.profit < 0 ? 'bad' : ''}">${usd(x.profit)}</dd></div><div><dt>РИФ</dt><dd>${Math.round(x.firm.rif)}</dd></div></dl><small>${x.orders > x.goods ? `Товара не хватит: заказов на ${pcs(x.orders - x.goods)} больше.` : x.inv > 0 ? `Останется на складе ${pcs(x.inv)}` : 'Всё распродастся.'} Это при средней цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>`; Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
   }
-  const b = E('close'); b.disabled = need > hard || wait; b.textContent = wait ? 'Ждём соперников…' : t === G.T ? 'Закрыть последний период' : 'Закрыть период ' + t;
-  E('say').className = need > hard ? 'no' : ''; E('say').textContent = need > hard ? `Не хватает ${usd(need - hard)}: столько банк не даст. Уменьшите расходы.` : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Все семь соперников сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+  const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : t === G.T ? 'Закрыть последний период' : 'Закрыть период ' + t;
+  E('say').className = ok ? '' : 'no'; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}: столько банк не даст. Уменьшите расходы.` : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Все семь соперников сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
 }
 
 // Второе нажатие подряд и зажатый Enter период не закрывают
 E('close').onclick = e => { if (e.detail > 1 || Date.now() - shut < 1000) return; if (!G.sealed) { wait = true; desk(); } else close(); };
 E('close').onkeydown = e => { if (e.repeat) e.preventDefault(); };
 function close(force) {
-  const t = G.S.t + 1, P = G.sc.plan[t]; let d = { ...G.draft }; DEC.forEach(x => { d[x.k] = cl(Math.round(d[x.k]), x.min, x.max); });
-  const over = M.need(G.S.firms[ME], d, P) > P.limit + P.xlimit; if (over) { if (!force) return; d = Brain.fit(G.S, ME, d, P); }
+  const t = G.S.t + 1, P = G.sc.at(t); let d = { ...G.draft }; DEC.forEach(x => { d[x.k] = cl(Math.round(d[x.k]), x.min, x.max); });
+  const over = !Game.can(G.S.firms[ME], d, P).ok; if (over) { if (!force) return; d = Brain.fit(G.S, ME, d, P); }
   const D = [d, ...G.sealed.slice(1)], sz = sizeNow();
   G.moves.push(D); G.snaps.push(clone(G.S)); G.hist.push(M.step(G.S, D, G.sc.real[t]));
   G.sealed = null; G.survey = null; G.as = null; G.till = document.hidden ? 0 : Date.now() + G.timer * 6e4; shut = Date.now();
