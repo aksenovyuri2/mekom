@@ -12,11 +12,11 @@ const rule = v => ({ t, T, f, x, sc }) => {
   return { ...d, p };
 };
 // Партия целиком через договор функций. who(ход) → решение игрока. rivals: 'bots' или функция вместо ботов
-function play({ scen, T = 8, seed, e = 2, table = 1, who = rule(SIMPLE), rivals }) {
-  const sc = C.build(scen, T, seed, e), { S, R } = M.start(8), bots = B.seats(table, seed), g = { scen, T, seed, e, table, sc, bots, moves: [], hist: [R], snaps: [], as: [] }; let minds = null;
+function play({ scen, T = 8, seed, e = 2, table = 1, bots = B.seats(table, seed), who = rule(SIMPLE), rivals }) {
+  const sc = C.build(scen, T, seed, e), { S, R } = M.start(8), g = { scen, T, seed, e, table, sc, bots, moves: [], hist: [R], snaps: [], as: [], minds: [] }; let minds = null;
   for (let t = 1; t <= T; t++) {
     const prev = g.hist[t - 1], path = sc.seen(t), out = rivals ? { D: rivals(t, S), minds } : B.decide({ S, prev, path, T, bots, seed, minds });
-    const as = G.survey({ S, D: out.D, table, seed }), x = { S, prev, path, T, as }, d = who({ t, T, f: S.firms[0], x, sc, g }); minds = out.minds;
+    const as = G.survey({ S, D: out.D, table, seed }), x = { S, prev, path, T, as }, d = who({ t, T, f: S.firms[0], x, sc, g }); minds = out.minds; g.minds.push(minds);
     const D = [d, ...out.D.slice(1)]; g.snaps.push(clone(S)); g.moves.push(D); g.as.push(as); g.hist.push(M.step(S, D, sc.real[t]));
   }
   return g;
