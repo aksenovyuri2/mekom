@@ -22,13 +22,15 @@ const League = (() => {
     return { no, seed, table, up: UP, d, names: bots.map((_, i) => keep[i] ? keep[i][0] : fresh.shift()), bots: bots.map((b, i) => keep[i] ? keep[i][1] : b), mk: mix(C.LIST.map(x => x.id), R).slice(0, GAMES), res: Array(GAMES).fill(null) };
   }
   const seats = (table, seed) => B.seats(table, seed).slice(1).map(b => [b.lv, b.style]);
+  // Состав стола меняется вместе с выпуском. Раздаём нынешние уровни в прежнем порядке: слабый остаётся слабым, стиль у каждого свой
+  const level = (bots, table) => { const lv = [...B.TABLES[table]].sort((a, b) => a - b), out = []; bots.map((_, i) => i).sort((a, b) => bots[a][0] - bots[b][0] || a - b).forEach((i, k) => { out[i] = [lv[k], bots[i][1]]; }); return out; };
   const start = ({ seed, table, pool, d }) => build(1, seed, table, d, pool, {}, seats(table, seed));
   // Зерно следующего сезона зависит от итоговых мест: разные итоги на двух устройствах дают разные сезоны
   function next(s, pool, d) {
     const O = table(s), me = O.find(x => !x.i), go = move(me.place, s), at = s.table + go; let h = s.seed | 0; for (const x of O) h = Math.imul(h ^ (x.i + 1), 0x9E3779B1) ^ (h >>> 15);
     const seed = Math.floor(B.rng(h)() * 0x7fffffff), same = O.filter(x => x.i && move(x.place, s) === go).map(x => x.i - 1), keep = {}; let bots;
     if (!go) { // остались: свои места держат те, кто тоже никуда не ушёл. Освободившиеся перемешиваем между новыми
-      const gone = s.bots.map((_, i) => i).filter(i => !same.includes(i)), sh = mix(gone, B.rng(seed + 1)); bots = s.bots.slice(); gone.forEach((g, i) => { bots[g] = s.bots[sh[i]]; }); same.forEach(i => { keep[i] = [s.names[i], s.bots[i]]; });
+      const gone = s.bots.map((_, i) => i).filter(i => !same.includes(i)), sh = mix(gone, B.rng(seed + 1)), was = level(s.bots, at); bots = was.slice(); gone.forEach((g, i) => { bots[g] = was[sh[i]]; }); same.forEach(i => { keep[i] = [s.names[i], was[i]]; });
     } else { bots = seats(at, seed); const weak = bots.map((_, i) => i).sort((a, b) => bots[a][0] - bots[b][0] || a - b); same.forEach((i, k) => { keep[weak[k]] = [s.names[i], [bots[weak[k]][0], s.bots[i][1]]]; }); } // перешли вместе: самые слабые места, стиль прежний
     return build(s.no + 1, seed, at, d, pool, keep, bots, s.names);
   }

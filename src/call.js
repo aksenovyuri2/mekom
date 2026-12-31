@@ -15,7 +15,7 @@ const Call = (() => {
   const split = (x, base) => { const out = base.map(b => { const r = x % b; x = Math.floor(x / b); return r; }); return x ? null : out; };
   const sum = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return put((h >>> 0) % 916132832, 5); };
   const terms = () => [C.LIST.length, B.POWER.length, LONG.length, 2, 8], all = (n, x) => Array(n).fill(x), levels = a => a.map(b => b.lv).sort().join();
-  const WAS = { 1: '0,0,0,1,1,1,1', 2: '1,1,2,2,2,2,2' }; // состав столов во втором выпуске: начатый тогда сезон лиги доигрывают им
+  const WAS = { 1: '0,0,0,1,1,1,1', 2: '1,1,2,2,2,2,2', 3: '3,3,3,3,3,3,3' }; // состав столов во втором выпуске: начатый тогда сезон лиги доигрывают им
 
   // Код партии g: запись после финала (e, id, seed, scen, table, T, hints, names, bots, result). pool - все имена фирм, порядок в нём не менять.
   // null: по коду такую партию не собрать (прежняя версия, партия дня)
