@@ -12,8 +12,9 @@ const cloud = {
   async flush(k) {
     if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false;
     try {
-      if (k === 'profile') blend(await this.read(k)); // другое устройство могло сыграть своё
-      const v = mem.get(k); if (v) await this.ref(k).set({ at: v.at || 0, json: JSON.stringify(v) });
+      const c = await this.read(k), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
+      if (k === 'profile') blend(c);
+      if (k !== 'profile' && ahead(c, v)) { mem.put(k, c); sync(k, c); } else if (v) { const w = mem.get(k); await this.ref(k).set({ at: w.at || 0, json: JSON.stringify(w) }); }
     } catch { /* запись в браузере уже есть */ }
     this.busy[k] = false; if (this.dirty[k]) this.push(k);
   },
@@ -27,7 +28,7 @@ const cloud = {
   async pull() { // забираем то, что новее нашего: на другом устройстве могли доиграть, бросить или начать
     const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
     if (blend(p)) this.dirty.profile = true;
-    ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b) { mem.put(k, g); sync(k, g); } else if (b > a) this.dirty[k] = true; });
+    ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b && !ahead(mine, g) || ahead(g, mine)) { mem.put(k, g); sync(k, g); } else if (mine && (b > a || ahead(mine, g))) this.dirty[k] = true; });
     this.flushAll(); if (!E('home').hidden) home();
   },
   flushAll() { for (const k in this.dirty) this.flush(k); }
@@ -38,7 +39,7 @@ const cloud = {
 const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
 function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
-  if (p.v === 2) return { ...blank, ...p };
+  if (p.v >= 2) return { ...blank, ...p };
   const games = p.games.map(x => ({ id: 'o' + x.d, ...x })); // первая версия: рейтинг остаётся, номера партий по дате
   return { ...blank, ...p, v: 2, games, base: p.rating - M.sum(games, x => x.delta), cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: 'off' };
 }
@@ -62,11 +63,13 @@ function note(g, x, f) {
   mem.set('profile', PROF); PROF = mem.get('profile'); return true;
 }
 
-let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = ''; // shut: когда закрыли период, late: что отправили часы
-const KEYS = ['e', 'id', 'kind', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
+let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = '', saveT = 0; // shut: когда закрыли период, late: что отправили часы, saveT: черновик ещё не записан
+const KEYS = ['e', 'id', 'born', 'kind', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
 const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
 const slot = g => String(g.id)[0] === 'd' ? 'daily' : 'game'; // партия дня и её повтор лежат отдельно
-const save = () => mem.set(slot(G), pack());
+const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); };
+// Та же попытка той же партии (born: когда её начали), но сыгранная дальше
+const ahead = (a, b) => a && b && a.id === b.id && (a.born ?? 0) === (b.born ?? 0) && Array.isArray(a.moves) && Array.isArray(b.moves) && (a.moves.length > b.moves.length || !!a.done && !b.done);
 function unpack(o) {
   if (o && o.v === 1) o = { ...o, v: 2, e: 1, id: o.seed, kind: o.cup != null ? 'cup' : 'free', minds: null, fc: [], till: o.timer ? Date.now() + (o.left ?? o.timer * 60) * 1000 : 0 };
   if (!o || o.v !== 2 || !Array.isArray(o.moves)) return null;

@@ -56,4 +56,4 @@ function home() {
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
 const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show('game'); think(); return; } } G = null; show('home'); };
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
-addEventListener('pagehide', () => { if (G && !G.done) save(); });
+addEventListener('pagehide', () => { if (G && !G.done && saveT) save(); });
