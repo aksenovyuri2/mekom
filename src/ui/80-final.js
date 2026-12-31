@@ -94,8 +94,11 @@ function finalStage(d = 1.2) {
 const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
-  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
-  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div><div class="scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k], { o } = ranks(H), minus = x => x.profit < 0 ? 'neg' : '';
+  const table = (heads, cells) => `<table class="tight"><thead><tr><th>Фирма</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${o.map(i => `<tr class="${i === ME ? 'me' : ''}"><td><b>${esc(nameOf(i))}</b></td>${cells(H.firms[i]).join('')}</tr>`).join('')}</tbody></table>`, td = (v, c = '') => `<td class="${c}">${v}</td>`;
+  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div>
+  ${table(['Цена', 'Выпуск', 'Маркетинг', 'Инвестиции', 'НИОКР'], x => [td('$' + x.p), td(num(x.q)), td(usd(x.m)), td(usd(x.c)), td(usd(x.r))])}
+  ${table(['Заказы', 'Продано', 'Прибыль', 'РИФ'], x => [td(num(x.orders)), td(num(x.sold)), td(usd(x.profit), minus(x)), td(num(x.rif))])}`;
 }
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------

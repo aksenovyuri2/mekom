@@ -174,13 +174,15 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 @container(min-width:480px){.parts li{grid-template-columns:26px 11.5em minmax(0,1fr)}.parts i{grid-row:auto}}
 .stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 32px;padding:11px 0;border-top:1px solid var(--line)}.stack td{border:0;padding:0;display:flex;justify-content:space-between;gap:10px;text-align:right}.stack td:first-child{grid-column:1/-1;font-weight:500}.stack td[data-l]:not([data-l=""])::before{content:attr(data-l);color:var(--mut)}.stack td span{white-space:nowrap}@container(max-width:419px){.stack tr{grid-template-columns:minmax(0,1fr)}}
 
+.tight+.tight{margin-top:22px}.tight th,.tight td{white-space:nowrap}@container(max-width:499px){.tight th,.tight td{padding-left:7px;font-stretch:62%}.tight td:first-child{white-space:normal;padding-left:0}.tight th:first-child{padding-left:0}}
+
 /* Таблица сезона: места по партиям, очки, черты перехода */
 .season th{white-space:nowrap}.season .pos{white-space:nowrap;letter-spacing:0;font-size:0;width:1%}.season .pos span{display:inline-block;width:24px;text-align:center;font-size:17px}.season .rif{font-size:20px;font-weight:450;width:1%}.season td>small{display:block;line-height:1.3;margin-top:1px}.season .cut td{border-top:2px solid var(--ink);font-size:15px;color:var(--mut);padding:5px 0 9px}.season .cut+tr td{border-top:0}.season~p{margin-top:12px;font-size:15px}
 @container(max-width:349px){.duel td:first-child{font-stretch:66%}.duel td small{display:block;line-height:1.1}}
 @container(max-width:419px){.season .pos span{width:18px;font-size:16px}.season td>small{font-stretch:64%}.season td:not(:first-child),.season th:not(:first-child){padding-left:10px}}
 
 /* Выноски «Как читать макет»: видны, пока открыты «Правила» */
-.marks{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) .marks:not(.off){opacity:1;visibility:visible}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) .tags{opacity:0}
+.marks{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) .marks:not(.off){opacity:1;visibility:visible}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) :is(.tags,.names){opacity:0}
 .marks svg{position:absolute;inset:0;width:100%;height:100%}.marks path{stroke:var(--ink);stroke-width:1.25}.marks circle{fill:var(--ink)}.marks span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--bg);padding:2px 9px 3px;border-radius:3px;font-size:16px;line-height:1.3;font-weight:500}.marks b{font-weight:500;color:var(--me);margin-right:7px}.marks em{font-style:normal}.marks.tiny em{display:none}.marks.tiny b{margin:0}.marks.tiny span{padding:1px 6px}
 
 /* Раскрытая таблица сезона на главном: макет остаётся в пределах первого экрана */
@@ -2465,8 +2467,11 @@ function finalStage(d = 1.2) {
 const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
-  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
-  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div><div class="scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k], { o } = ranks(H), minus = x => x.profit < 0 ? 'neg' : '';
+  const table = (heads, cells) => `<table class="tight"><thead><tr><th>Фирма</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${o.map(i => `<tr class="${i === ME ? 'me' : ''}"><td><b>${esc(nameOf(i))}</b></td>${cells(H.firms[i]).join('')}</tr>`).join('')}</tbody></table>`, td = (v, c = '') => `<td class="${c}">${v}</td>`;
+  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div>
+  ${table(['Цена', 'Выпуск', 'Маркетинг', 'Инвестиции', 'НИОКР'], x => [td('$' + x.p), td(num(x.q)), td(usd(x.m)), td(usd(x.c)), td(usd(x.r))])}
+  ${table(['Заказы', 'Продано', 'Прибыль', 'РИФ'], x => [td(num(x.orders)), td(num(x.sold)), td(usd(x.profit), minus(x)), td(num(x.rif))])}`;
 }
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------
