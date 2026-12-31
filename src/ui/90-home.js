@@ -29,7 +29,7 @@ function home() {
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
   const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
   E('ct').textContent = on ? 'Партия не закончена' : rookie() && !side ? 'Первая партия' : 'Быстрая партия';
-  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${nth(pl, 'м')} месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
+  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${nth(pl, 'м')} месте` : ''}. ${g.kind !== 'repeat' ? '' : g.from ? `С периода ${g.from}, без рейтинга: ` : 'Повтор без рейтинга: '}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
     : rookie() && !side ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') + (teach() ? ' По ходу будут подсказки.' : '') : what;
   home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
   E('go').textContent = on && !open ? 'Продолжить' : side ? 'Начать' : rookie() && !on ? 'Начать первую партию' : 'Начать партию'; E('go').className = side ? 'alt' : 'go';

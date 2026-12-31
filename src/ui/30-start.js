@@ -3,7 +3,7 @@
 function begin(o) {
   const seed = o.seed ?? (Math.random() * 2 ** 31) | 0, R = Brain.rng(seed + 77), pool = [...NAMES], { p, q, m, c, r } = M.REF;
   G = unpack({ v: 2, e: Game.E, id: o.id ?? seed, born: Date.now(), kind: o.kind || (o.cup != null ? 'cup' : 'free'), seed, table: o.table, scen: o.scen, T: o.T, timer: o.timer, till: Date.now() + o.timer * 6e4, hints: o.hints, cup: o.cup ?? null, lg: o.lg,
-    name: o.name || 'Моя фирма', names: o.names || Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: o.bots || Brain.seats(o.table, seed), moves: [], draft: { p, q, m, c, r }, fc: [], script: o.script, was: o.was, done: false });
+    name: o.name || 'Моя фирма', names: o.names || Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: o.bots || Brain.seats(o.table, seed), moves: o.moves || [], minds: o.minds, draft: { p, q, m, c, r }, fc: o.fc || [], script: o.script, was: o.was, from: o.from, done: false });
   if (G.script) G.draft = replay();
   const old = mem.get(slot(G)); if (old?.v > 2) mem.put(slot(G) + '.v' + old.v, old); // запись более новой игры не затираем
   tab = 'sum'; view = null; wait = false; late = ''; tuned = 0; save(); show('game'); think();

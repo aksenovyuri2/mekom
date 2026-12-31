@@ -43,8 +43,8 @@ function verdict() {
   const svg = E('stairs'), draw = () => stairs(svg, V, pick || worst, worst, nameOf(rival), F[rival].rif, k => { pick = k; draw(); move(); });
   const move = () => {
     const k = pick || worst, me = G.moves[k - 1][ME], x = G.review.best[k - 1], [why, act] = advice(k, !pick && two ? `В периоде ${k}` : undefined), row = (n, f, key) => `<tr><td>${n}</td><td>${f(me[key])}</td><td>${Math.abs(x[key] - me[key]) > (key === 'p' ? 1 : .1 * Math.max(me[key], x[key], 500)) ? `<b>${f(x[key])}</b>` : f(x[key])}</td></tr>`;
-    E('move').innerHTML = `<h3>Период ${k}: ваш ход и лучший</h3><p><b>${why}</b> ${act}${!pick && two ? ' ' + advice(two, `В периоде ${two}`)[1] : ''}</p><table class="kv"><thead><tr><th>Решение</th><th>Вы</th><th>Лучший ход</th></tr></thead><tbody>${row('Цена', v => '$' + v, 'p')}${row('Выпуск', pcs, 'q')}${row('Маркетинг', usd, 'm')}${row('Инвестиции', usd, 'c')}${row('НИОКР', usd, 'r')}</tbody></table>${G.e === Game.E ? '<button class="alt" type="button">Повторить эту партию</button>' : ''}`;
-    const b = Q('button', E('move')); if (b) b.onclick = again;
+    E('move').innerHTML = `<h3>Период ${k}: ваш ход и лучший</h3><p><b>${why}</b> ${act}${!pick && two ? ' ' + advice(two, `В периоде ${two}`)[1] : ''}</p><table class="kv"><thead><tr><th>Решение</th><th>Вы</th><th>Лучший ход</th></tr></thead><tbody>${row('Цена', v => '$' + v, 'p')}${row('Выпуск', pcs, 'q')}${row('Маркетинг', usd, 'm')}${row('Инвестиции', usd, 'c')}${row('НИОКР', usd, 'r')}</tbody></table>${G.e === Game.E ? `<button class="alt" type="button">${k > 1 ? 'Переиграть с периода ' + k : 'Повторить эту партию'}</button>` : ''}`;
+    const b = Q('button', E('move')); if (b) b.onclick = () => k > 1 ? back(k) : again();
   };
   svg._d = draw; draw(); move(); ro.observe(svg);
 }
@@ -63,22 +63,3 @@ function stairs(svg, V, sel, worst, name, ref, choose) {
   const go = e => { const r = e.target.closest?.('.hit'); if (!r) return; choose(+r.dataset.k); Q(`[data-k="${r.dataset.k}"]`, svg)?.focus(); };
   svg.onpointermove = tip; svg.onpointerleave = () => Q('.tip', box)?.remove(); svg.onclick = e => { go(e); tip(e); }; svg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } };
 }
-
-// --- Повтор: тот же рынок и соперники, на шкалах прошлые решения. В рейтинг не идёт -------
-function again() {
-  const g = G; calm();
-  begin({ seed: g.seed, id: g.id, kind: 'repeat', lg: g.lg, names: g.names, bots: g.bots, name: g.name, table: g.table, scen: g.scen, T: g.T, timer: 0, hints: g.hints, script: g.moves.map(D => D[ME]), was: { pl: ranks(last()).p[ME], rif: Math.round(last().firms[ME].rif) } });
-}
-// Пока игрок ничего не менял, на шкалах прежние числа. После первой правки фабрика другая, и они уже не подходят:
-// держим прежнюю загрузку, а цену ставим по прогнозу. Замер на 40 партиях с одним исправленным периодом: с прежними числами итог падал в 29, так растёт во всех
-const strayed = () => G.moves.some((D, i) => DEC.some(({ k }) => D[ME][k] !== G.script[i][k]));
-function tune() { let b = G.draft.p, v = -Infinity; for (let p = 5; p <= 200; p++) { const x = guess({ ...G.draft, p }).profit; if (x > v) { v = x; b = p; } } G.draft.p = b; tuned = b; }
-// Прошлое решение периода. На него может не хватить денег или мощности, тогда режем инвестиции, потом остальное
-function replay() {
-  const f = G.S.firms[ME], P = G.sc.at(G.S.t + 1), d = { ...G.script[G.S.t] };
-  if (strayed()) { let K = M.REF.K; for (let i = 0; i < G.S.t; i++) K += G.script[i].c - P.dep * K; d.q = Math.round(d.q / K * f.K); }
-  d.q = Math.min(d.q, Math.floor(M.size(f.K)));
-  const { ok, need, hard } = Game.can(f, d, P); if (ok) return d;
-  const x = { ...d, c: Math.max(0, Math.floor(d.c - need + hard)) }; return lessen(d, Game.can(f, x, P).ok ? x : Brain.fit(G.S, ME, x, P));
-}
-

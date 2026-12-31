@@ -96,7 +96,7 @@ function note(g, x, f) {
 }
 
 let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = '', saveT = 0; // shut: когда закрыли период, late: что отправили часы, saveT: черновик ещё не записан
-const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
+const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'from', 'done', 'result', 'review'];
 const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
 const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); };
 // Та же попытка той же партии (born: когда её начали), но сыгранная дальше
