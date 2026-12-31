@@ -48,7 +48,7 @@ function desk(full) {
   else g.innerHTML = '<p class="mut">Соперники думают. Прогноз появится, когда все семь фирм сдадут решения.</p>';
   // Одна строка под числами
   const [a, b] = x ? x.stock.split(/ (?=[\d+−])/) : [];
-  E('cash').className = v.cash.bad ? 'no' : ''; E('cash').innerHTML = parts(v.cash.bad ? [v.cash.text] : !G.hints ? [`К продаже <b>${pcs(goods)}</b>${f.inv ? `, из них на складе ${num(f.inv)}` : ''}`] : x ? [b ? `${a} <b>${b}</b> из ${num(x.goods)}` : a, `при цене соперников $${x.rivals}, <button class="link in" id="tog" type="button">поменять</button>`] : []); if (E('tog')) E('tog').onclick = () => openSheet('guess');
+  E('cash').className = v.cash.long ? 'no long' : v.cash.bad ? 'no' : ''; E('cash').innerHTML = parts(v.cash.bad ? [v.cash.text] : !G.hints ? [`К продаже <b>${pcs(goods)}</b>${f.inv ? `, из них на складе ${num(f.inv)}` : ''}`] : x ? [b ? `${a} <b>${b}</b> из ${num(x.goods)}` : a, `при цене соперников $${x.rivals}, <button class="link in" id="tog" type="button">поменять</button>`] : []); if (E('tog')) E('tog').onclick = () => openSheet('guess');
   lesson(x && x.raw); E('brief').innerHTML = v.brief.map(y => `<span>${y.loan ? y.loan + (y.of || '') : y}</span>`).join(' · ');
   E('close').disabled = v.close.off; E('close').textContent = v.close.text; E('say').className = v.say.kind; E('say').textContent = v.say.kind || !v.sealed ? v.say.text : ''; E('game').dataset.ready = v.sealed ? 1 : 0;
 }

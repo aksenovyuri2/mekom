@@ -31,7 +31,9 @@ function home() {
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
   E('ct').textContent = v.title; E('cp').innerHTML = v.text + rest(v, 'cl'); home.tick = v.clock ? () => { E('cl').textContent = left(v.clock); } : null;
   E('go').textContent = v.go; E('go').className = side ? 'alt' : 'go'; E('more').textContent = v.more; E('more').setAttribute('aria-expanded', open);
-  E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('home').className = [open && 'setup', all && 'list', side && 'busy'].filter(Boolean).join(' '); E('cont').hidden = !(v.on && open);
+  // место главного действия занято вызовом или сезоном: быстрая партия уходит в нижний ряд, к остальным режимам
+  { const F = E('form'), low = side && !open, a = document.activeElement; if (low !== (F.parentNode === E('strip'))) { if (low) E('strip').prepend(F); else E('season').after(F); if (F.contains(a)) a.focus({ preventScroll: true }); } }
+  E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('home').className = [open && 'setup', all && 'list', side && 'busy', call && season && 'both'].filter(Boolean).join(' '); E('cont').hidden = !(v.on && open);
   const x = lastView(); E('lastgame').hidden = !x; if (x) { E('lastgame').innerHTML = `${x.text} <button class="link in" type="button">${x.link}</button>`; Q('button', E('lastgame')).onclick = () => resume(x.slot); }
   dayLine(); const c = cupView(); E('cupn').textContent = c.title; E('cupnote').textContent = c.text; E('cup').textContent = c.go;
   E('where').textContent = whereView(); E('cCopy').hidden = !total1() && !PROF.league; ready();
@@ -44,8 +46,8 @@ function home() {
 // Макет на главном: итог последней партии, у новичка старт. В настройках его меняет выбранный рынок
 function homeStage() {
   const pick = open ? form().scen : '', g = SLOTS.map(k => [k, held(k)]).filter(x => x[1]?.hist.length > 1).sort((a, b) => (mem.get(b[0]).at || 0) - (mem.get(a[0]).at || 0))[0]?.[1], R = g ? g.hist[g.S.t] : M.start(N).R;
-  const all8 = pick === 'brands' ? R.firms.map((x, i) => ({ mkt: 24e3 + 3500 * (i * 5 % 8) })) : pick === 'tech' ? R.firms.map((x, i) => ({ lab: 24e3 + 6e3 * (i * 3 % 8) })) : null;
-  Stage.names(null); Stage.note(null); Stage.best(null); Stage.show(R, { lost: 0, ...(all8 ? { all: all8 } : {}) }, .35); Stage.signs('price'); Stage.mood({ fog: pick === 'fog' ? .95 : 0, scen: pick }); Stage.face(0); Stage.shot('home', Q('#home .view'), 1.5); seasonStage(); if (!open && !grid) Stage.after(1.6, () => { if (!E('home').hidden) Stage.idle(); });
+  const all8 = pick === 'brands' ? R.firms.map((x, i) => ({ mkt: 24e3 + 3500 * (i * 5 % 8) })) : pick === 'tech' ? R.firms.map((x, i) => ({ lab: 24e3 + 6e3 * (i * 3 % 8) })) : pick === 'boom' ? R.firms.map((x, i) => ({ sold: 900 + 110 * (i * 3 % 8) })) : null;
+  Stage.names(null); Stage.note(null); Stage.best(null); Stage.show(R, { lost: 0, ...(all8 ? { all: all8 } : {}) }, .35); Stage.signs('price'); Stage.mood({ fog: pick === 'fog' ? .95 : 0, scen: pick }); Stage.face(0); Stage.shot(open ? 'setup' : 'home', Q('#home .view'), 1.2); seasonStage(); if (!open && !grid) Stage.after(1.6, () => { if (!E('home').hidden) Stage.idle(); });
 }
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
 const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show(G.auto ? 'final' : 'game'); if (!G.auto) think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
