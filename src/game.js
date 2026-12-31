@@ -1,13 +1,16 @@
 // ---------------------------------------------------------------------------
-// Правила вокруг рынка: опрос, прогноз игрока, кредит, причина ошибки прогноза, рейтинг.
+// Правила вокруг рынка: опрос, прогноз игрока, кредит, причина ошибки прогноза, рейтинг, доигрывание без игрока, реплики.
 // Игрок всегда на месте 0. Функции чистые: вход не меняют.
 // ---------------------------------------------------------------------------
 const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
+  const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
   const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
   const BONUS = B.BONUS ?? 60; // на столько сильнее считаем стол, если играть без прогноза. Число даёт калибровка ботов
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
+  // Места фирм по РИФ, при равенстве выше та, что раньше в списке
+  const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };
 
   // Сводка по соперникам: средняя цена, товар на продажу, маркетинг. D - их решения или отчёты
   function total(S, D) {
@@ -83,6 +86,39 @@ const Game = (() => {
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }
-  return { E, START, CAP, BONUS, BLUR, FIRST, total, survey, field, guess, can, why, rate };
+
+  // Решение на следующий период, если шкалы не трогать: деньги и цена те же, загрузка новой фабрики та же
+  const carry = (d, K0, K1) => ({ ...d, q: Math.floor(d.q / M.size(K0) * M.size(K1) + 1e-9) });
+  // Доиграть партию без игрока. То же, что закрывать период за периодом, не трогая шкал: первый ход из draft, уже сданные
+  // ходы соперников (sealed) не пересчитываем, не хватает денег - урезаем. Вход: запись партии. Генератор, в конце { D } ходы всех фирм
+  function* autoSteps({ scen, T, seed, e, bots, moves, sealed, minds, draft }) {
+    const sc = C.build(scen, T, seed, e), { S, R } = M.start(bots.length), n = moves.length, out = []; let prev = R, d = draft;
+    moves.forEach((D, i) => { prev = M.step(S, D, sc.real[i + 1]); });
+    for (let t = n + 1; t <= T; t++) {
+      const P = sc.at(t), K = S.firms[ME].K; let D = t === n + 1 && sealed;
+      if (!D) { const g = B.steps({ S, prev, path: sc.seen(t), T, bots, seed, minds }); let r; while (!(r = g.next()).done) yield (t - n - 1 + r.value) / (T - n); D = r.value.D; minds = r.value.minds; }
+      d = tidy(d, S.firms[ME], P); if (!can(S.firms[ME], d, P).ok) d = B.fit(S, ME, d, P);
+      out.push([d, ...D.slice(1)]); prev = M.step(S, out[t - n - 1], sc.real[t]); d = carry(d, K, S.firms[ME].K); yield (t - n) / (T - n);
+    }
+    return { D: out };
+  }
+
+  // Реплики после периода t: лидер и тот, кто на место выше игрока. Лидер вы: второй и третий, вы второй: первый и третий.
+  // Только факты из отчётов t и t - 1, первое подошедшее. «Склад полон» и «не хватило» те же, что в разборе: 15% и 4% товара
+  function says(hist, t) {
+    const F = hist[t].firms, W = hist[t - 1].firms, p = places(F), at = k => p.indexOf(k), me = p[ME], mean = M.sum(F, f => f.c) / F.length;
+    const most = (i, k) => F[i][k] >= 3000 && F.every((f, j) => j === i || f[k] < F[i][k]);
+    return (me === 1 ? [[2, 'below'], [3, 'below']] : me === 2 ? [[1, 'lead'], [3, 'below']] : [[1, 'lead'], [me - 1, 'above']]).map(([k, role]) => {
+      const i = at(k), f = F[i], w = W[i], as = (id, x) => ({ i, role, id, ...x });
+      if (w.inv > .15 * w.goods && f.p < w.p) return as('full', { p: f.p });
+      if (w.lost > .04 * w.goods && f.p > w.p) return as('short', { p: f.p });
+      if (f.c >= 1e4 && f.c >= 1.5 * mean && f.sizeNext > f.size) return as('plant', { c: f.c, size: f.sizeNext });
+      if (most(i, 'r')) return as('rnd', { r: f.r });
+      if (most(i, 'm')) return as('ads', { m: f.m });
+      if (f.q > 0 && F.every((g, j) => j === i || !g.q || g.cu > f.cu)) return as('cheap', { cu: f.cu });
+      return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
+    });
+  }
+  return { E, START, CAP, BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
 })();
 if (typeof module !== 'undefined') module.exports = { Game };

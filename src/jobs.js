@@ -1,10 +1,12 @@
 // ---------------------------------------------------------------------------
-// Фоновый счёт: ходы соперников и разбор партии. Считаем в Worker, а если его нет, на странице маленькими порциями.
+// Фоновый счёт: ходы соперников, доигрывание без игрока и разбор партии. Считаем в Worker, а если его нет,
+// на странице маленькими порциями.
 // ---------------------------------------------------------------------------
 const Jobs = (() => {
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
+  const G = typeof Game !== 'undefined' ? Game : require('./game.js').Game;
   const R = typeof Review !== 'undefined' ? Review : require('./review.js').Review;
-  const STEPS = { decide: x => B.steps(x), review: x => R.steps(x) };
+  const STEPS = { decide: x => B.steps(x), auto: x => G.autoSteps(x), review: x => R.steps(x) };
 
   // Крутит внутри Worker: { x } доля готового, { out } ответ, { err } ошибка счёта
   function serve({ kind, data }, post) {

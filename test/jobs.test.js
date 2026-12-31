@@ -1,8 +1,8 @@
 // Фоновый счёт: ответ тот же, что у прямого вызова, и в отдельном потоке, и на странице; обрыв, ошибки, запасной путь
 const fs = require('fs'), path = require('path'), threads = require('worker_threads'), { resolveObjectURL } = require('buffer');
-const { M, B, C, V, ok, clone, same, play } = require('./check.js'), src = f => path.join(__dirname, '../src', f + '.js'), wait = ms => new Promise(r => setTimeout(r, ms));
+const { M, B, C, G, V, ok, clone, same, play } = require('./check.js'), src = f => path.join(__dirname, '../src', f + '.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 // Ядро страницы: те же файлы в том же порядке, что в build.py
-const core = ['model', 'brain', 'scenario', 'game', 'review', 'jobs'].map(f => fs.readFileSync(src(f), 'utf8').split('\n').filter(l => !l.startsWith('if (typeof module')).join('\n')).join('\n').replace(/typeof (\w+) !== 'undefined' \? \1 : require\([^)]*\)\.\1/g, '$1');
+const core = ['model', 'brain', 'scenario', 'game', 'league', 'review', 'jobs'].map(f => fs.readFileSync(src(f), 'utf8').split('\n').filter(l => !l.startsWith('if (typeof module')).join('\n')).join('\n').replace(/typeof (\w+) !== 'undefined' \? \1 : require\([^)]*\)\.\1/g, '$1');
 // Worker браузера поверх потоков Node
 let made = 0, alive = 0, over = false; const threadsAll = [];
 class Thread {
@@ -21,17 +21,18 @@ function open(W, text = core) { delete require.cache[require.resolve(src('jobs')
 process.on('exit', () => { if (!over) ok(false, 'проверка фонового счёта не дошла до конца'); });
 (async () => {
   const g = play({ scen: 'boom', seed: 77, table: 2 }), z = M.start(8), move = { S: z.S, prev: z.R, path: g.sc.seen(1), T: 8, bots: B.seats(3, 77), seed: 77, minds: null }, game = { scen: 'boom', T: 8, seed: 77, e: 2, moves: g.moves };
-  const want = { decide: B.decide(move), review: V.run(game) }, input = { decide: move, review: game }, was = JSON.stringify(input);
+  const half = { scen: 'boom', T: 8, seed: 77, e: 2, bots: g.bots, moves: g.moves.slice(0, 5), sealed: null, minds: g.minds[4], draft: g.moves[4][0] }, walk = x => { const s = G.autoSteps(x); let r; while (!(r = s.next()).done); return r.value; };
+  const want = { decide: B.decide(move), auto: walk(half), review: V.run(game) }, input = { decide: move, auto: half, review: game }, kinds = Object.keys(input), was = JSON.stringify(input);
   ok(same(want.decide, B.decide(clone(move))) && same(want.review, V.run(clone(game))), 'прямой вызов повторяется и после JSON');
   for (const [name, W] of [['на странице', null], ['в отдельном потоке', Thread]]) {
-    const J = open(W); let gap = 0, last = Date.now(); const iv = setInterval(() => { gap = Math.max(gap, Date.now() - last); last = Date.now(); }, 1), x = { decide: [], review: [] };
-    const [a, b] = await Promise.all(['decide', 'review'].map(k => J.run(k, input[k], v => x[k].push(v)).promise)); clearInterval(iv);
-    ok(same(a, want.decide) && same(b, want.review), `${name}: ответы те же, что у прямого вызова`); ok(Object.values(x).every(v => v.length > 10 && v.every((y, i) => y >= 0 && y <= 1 && (!i || y >= v[i - 1]))), `${name}: доля готового растёт от 0 до 1`); ok(gap < 150, `${name}: страница отвечает, самая долгая пауза ${gap} мс`);
-    if (W) ok(made === 2, 'у ходов и разбора свои потоки');
+    const J = open(W); let gap = 0, last = Date.now(); const iv = setInterval(() => { gap = Math.max(gap, Date.now() - last); last = Date.now(); }, 1), x = { decide: [], auto: [], review: [] };
+    const got = await Promise.all(kinds.map(k => J.run(k, input[k], v => x[k].push(v)).promise)); clearInterval(iv);
+    ok(kinds.every((k, i) => same(got[i], want[k])), `${name}: ответы те же, что у прямого вызова: ${kinds.join(', ')}`); ok(kinds.every(k => x[k].length > (k === 'auto' ? 0 : 5) && x[k].every((y, i) => y >= 0 && y <= 1 && (!i || y >= x[k][i - 1]))), `${name}: доля готового растёт от 0 до 1`); ok(gap < 150, `${name}: страница отвечает, самая долгая пауза ${gap} мс`);
+    if (W) ok(made === 3, 'у каждого вида счёта свой поток');
     let ghost = 0; const s = J.run('review', game); s.promise.then(() => ghost++); await wait(60); s.stop(); s.stop(); const c = J.run('review', game); c.promise.then(() => ghost++); await wait(30); const d = await J.run('review', game).promise; await wait(50);
     ok(!ghost && same(d, want.review), `${name}: после stop() и нового запуска прежние молчат, новый считает верно`); c.stop(); ok(same(await J.run('review', game).promise, want.review), `${name}: stop() у законченного или сменённого счёта ничего не ломает`);
     const err = await J.run('review', { ...game, moves: [] }).promise.then(() => null, e => e); ok(err instanceof Error && same(await J.run('review', game).promise, want.review), `${name}: ошибка счёта приходит как отказ, следующий запуск работает`);
-    if (W) ok(alive === 2, 'лишних потоков не остаётся');
+    if (W) ok(alive === 3, 'лишних потоков не остаётся');
   }
   { const J = open(class { constructor() { throw new Error('нельзя'); } }); ok(same(await J.run('review', game).promise, want.review), 'Worker запрещён: считаем на странице'); }
   { const J = open(Thread, 'это не код;'); const a = await J.run('decide', move).promise; ok(same(a, want.decide) && made === 1 && same(await J.run('review', game).promise, want.review) && made === 1, 'Worker не запустился: считаем на странице и больше его не зовём'); }
