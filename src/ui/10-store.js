@@ -8,14 +8,17 @@ const mem = {
 const cloud = {
   ref: null, busy: {}, dirty: {}, timer: {}, wait: null, // wait: аккаунт прочитан или его нет
   push(k) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), k === 'profile' ? 0 : 1200); },
-  async read(k) { const s = await this.ref(k).get(); try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; } },
+  // Без связи хранилище отвечает из кэша, в том числе «не найдено». sure: писать поверх такого ответа нельзя
+  async read(k, sure) { const s = await this.ref(k).get(); if (s.metadata?.fromCache) { if (sure) throw new Error('нет связи'); this.old = true; } try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; } },
   async flush(k) {
     if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false;
     try {
-      const c = await this.read(k), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
+      const c = await this.read(k, true), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
       if (k === 'profile') blend(c);
       if (k !== 'profile' && ahead(c, v)) { mem.put(k, c); sync(k, c); } else if (v) { const w = mem.get(k); await this.ref(k).set({ at: w.at || 0, json: JSON.stringify(w) }); }
-    } catch { /* запись в браузере уже есть */ }
+    } catch { // запись в браузере уже есть, в аккаунт попробуем ещё раз
+      this.busy[k] = false; this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), 5000); return;
+    }
     this.busy[k] = false; if (this.dirty[k]) this.push(k);
   },
   async open() {
@@ -29,6 +32,7 @@ const cloud = {
     const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
     if (blend(p)) this.dirty.profile = true;
     ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b && !ahead(mine, g) || ahead(g, mine)) { mem.put(k, g); sync(k, g); } else if (mine && (b > a || ahead(mine, g))) this.dirty[k] = true; });
+    if (this.old) { this.old = false; setTimeout(() => this.pull().catch(() => {}), 5000); }
     this.flushAll(); if (!E('home').hidden) home();
   },
   flushAll() { for (const k in this.dirty) this.flush(k); }
@@ -40,7 +44,7 @@ const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0]
 function profile(p) { // испорченные и чужие поля заменяем пустыми, чтобы запись не ломала страницу
   if (!p || !Array.isArray(p.games)) return { ...blank };
   const fin = Number.isFinite, list = (a, f) => Array.isArray(a) ? a.filter(x => x && f(x)) : [];
-  const games = list(p.games, x => fin(x.d) && fin(x.delta) && fin(x.pl) && TABLES[x.table]).map(x => ({ ...x, id: x.id ?? 'o' + x.d, cup: CUP[x.cup] ? x.cup : null })), rating = fin(p.rating) ? p.rating : blank.rating, base = rating - M.sum(games, x => x.delta);
+  const games = list(p.games, x => fin(x.d) && fin(x.delta) && fin(x.pl) && fin(x.T) && TABLES[x.table] && Scenario.LIST.some(s => s.id === x.scen)).map(x => ({ ...x, id: /^[a-z]?-?\d+$/.test(x.id) ? x.id : 'o' + x.d, rif: fin(x.rif) ? x.rif : null, cup: CUP[x.cup] ? x.cup : null })), rating = fin(p.rating) ? p.rating : blank.rating, base = rating - M.sum(games, x => x.delta);
   const q = { ...blank, ...p, rating, games, base: fin(p.base) ? p.base : base, cut: fin(p.cut) ? p.cut : 0, gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(fin) ? p.gone : blank.gone, cup: CUP[p.cup] ? p.cup : 0, medals: list(p.medals, x => [1, 2, 3].includes(x.pl)), daily: list(p.daily, x => fin(x.no) && fin(x.pl) && Array.isArray(x.pos)), tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : null };
   return p.v >= 2 ? q : { ...q, v: 2, base, cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: games.length ? 'off' : null }; // первая версия: рейтинг остаётся, номера партий по дате
 }
