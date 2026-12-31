@@ -776,10 +776,13 @@ const Game = (() => {
 
   // Опрос рынка: настоящие решения соперников с погрешностью, за сильным столом она больше
   const BLUR = [.035, .045, .055, .065];
+  // В первом периоде отчётов о соперниках ещё нет, поэтому к опросу добавляем обычаи стола, известные всем:
+  // s - разброс цен, r - какая доля свободных денег уходит в НИОКР. Замер и новые числа: node test/first.test.js
+  const FIRST = [{ s: .18, r: .11 }, { s: .25, r: .2 }, { s: .17, r: .3 }, { s: .22, r: .3 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
     const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;
-    return { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m) };
+    return { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m), ...(S.t === 0 ? FIRST[table] : {}) };
   }
 
   // Черновик игрока: пустые и лишние значения приводим к ближайшим допустимым
@@ -787,20 +790,21 @@ const Game = (() => {
   const tidy = (d, f, P) => ({ p: whole(d.p, P.pMin, P.pMax), q: whole(d.q, 0, Math.floor(M.size(f.K))), m: whole(d.m, 0, P.cap), c: whole(d.c, 0, P.cap), r: whole(d.r, 0, P.cap) });
 
   // Решения всех фирм, если верить предположениям as. Делим их на семерых: товар по мощности,
-  // цены и маркетинг в тех же пропорциях, что в прошлом периоде
-  function field(S, prev, T, as, d) {
+  // цены и маркетинг в тех же пропорциях, что в прошлом периоде, а в первом по обычаям стола
+  function field(S, prev, T, as, d, P) {
     const t = S.t + 1, F = S.firms, L = prev.firms; let k0 = 0, k1 = 0, a = 0, b = 0;
     for (let j = 1; j < S.n; j++) { k0 += F[j].K; k1 += L[j].m + 400; }
     const g = F.map((f, j) => j ? as.g * f.K / k0 : 0);
     for (let j = 1; j < S.n; j++) { a += L[j].p * g[j]; b += g[j]; }
-    const k = a > 0 ? as.p / (a / b) : 1;
-    return F.map((f, j) => j ? { p: Math.max(1, L[j].p * k), q: Math.max(0, g[j] - f.inv), m: as.m * (L[j].m + 400) / k1, c: L[j].c, r: t === T ? 0 : t === 1 ? 6000 : L[j].r } : d);
+    const k = a > 0 ? as.p / (a / b) : 1, fan = j => t === 1 && as.s ? 1 + as.s * FAN[j] : 1;
+    const lab = (f, q) => t === T ? 0 : t > 1 ? null : as.r == null ? 6000 : as.r * Math.max(0, f.net + P.dep * f.K + P.limit - (q > 0 ? M.unitCost(q, f.K) * q : 0));
+    return F.map((f, j) => { if (!j) return d; const q = Math.max(0, g[j] - f.inv); return { p: Math.max(1, L[j].p * k * fan(j)), q, m: as.m * (L[j].m + 400) / k1, c: L[j].c, r: lab(f, q) ?? L[j].r }; });
   }
 
   // Прогноз периода для игрока. budget: сколько можно потратить в следующем периоде вместе с обычным кредитом
   function guess({ S, prev, path, T, as, d }) {
     const t = S.t + 1, P = path[t], next = path[t + 1];
-    const x = M.step(copy(S), field(S, prev, T, as || total(S, prev.firms), tidy(d, S.firms[ME], P)), P).firms[ME];
+    const x = M.step(copy(S), field(S, prev, T, as || total(S, prev.firms), tidy(d, S.firms[ME], P), P), P).firms[ME];
     return { orders: x.orders, goods: x.goods, inv: x.inv, profit: x.profit, budget: t < T ? Math.max(0, x.net + next.dep * x.K + next.limit) : null, firm: x };
   }
 
@@ -818,7 +822,7 @@ const Game = (() => {
   // was и now: числа для текста, у demand это спрос в долях от исходного
   function why({ S, prev, path, T, as, d, D, real }) {
     as = as || total(S, prev.firms);
-    const P = path[S.t + 1], a = total(S, D), firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d), Q).firms[ME];
+    const P = path[S.t + 1], a = total(S, D), firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d, Q), Q).firms[ME];
     const fc = firm(as, P), fact = M.step(copy(S), [d, ...D.slice(1)], real).firms[ME], gap = fact.orders - fc.orders, near = (x, y) => x === y || Math.abs(x - y) < .05 * Math.abs(y);
     // причину, у которой «ждали» и «вышло» на экране совпадут, не называем
     const list = [
@@ -837,7 +841,7 @@ const Game = (() => {
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }
-  return { E, START, CAP, BONUS, BLUR, total, survey, guess, can, why, rate };
+  return { E, START, CAP, BONUS, BLUR, FIRST, total, survey, field, guess, can, why, rate };
 })();
 
 // ---------------------------------------------------------------------------
@@ -872,7 +876,7 @@ const Review = (() => {
     }
     for (let j = 1; j < n; j++) { sK += Kj[j]; sH += Hj[j]; }
     // Состояние перед периодом: 8 чисел игрока и склады всех фирм. now - по лучшему плану, next - по пробному
-    const L = 8 + n, now = new Float64Array((T + 2) * L), next = new Float64Array((T + 2) * L), X = new Float64Array((T + 2) * W), inv = new Float64Array(n), made = [];
+    const L = 8 + n, now = new Float64Array((T + 2) * L), next = new Float64Array((T + 2) * L), X = new Float64Array((T + 2) * W), inv = new Float64Array(n), made = new Float64Array((T + 1) * 5);
     function load(t) { const S = snaps[t - 1], f = S.firms[0]; now.set([f.K, f.invC, f.net, f.ret, f.sold, S.soldAll, f.Hm, f.Hr, ...S.firms.map(x => x.inv)], t * L); }
     // Доигрываем партию по плану X с периода k. lock: в нём нельзя урезать инвестиции и НИОКР. Возвращает РИФ игрока
     function run(k, lock) {
@@ -892,7 +896,7 @@ const Review = (() => {
         let sg = g0, spg = 0; for (let j = 1; j < n; j++) { inv[j] += g.q[j]; sg += inv[j]; spg += g.p[j] * inv[j]; }
         const sm = g.m + m, H = g.H + Hr, eM = P.kM * Math.sqrt((sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm) / mR) * 30, eR = P.kR * H / (t + 1) / (393.75 * n), m15 = m * Math.sqrt(m), { A, Y } = g; let p = X[w + PR];
         if (!p) p = g0 > 0 ? Math.min(P.pMax, Math.max(P.pMin, Math.round(X[w + Z] * clearing(g, g0, spg, eM * sg, eR, m15, H > 0 ? P.wR * Hr / H : 0)))) : P.pMax;
-        made[t] = p; made[t + 50] = q; made[t + 100] = m; made[t + 150] = c; made[t + 200] = r;
+        o = t * 5; made[o] = p; made[o + 1] = q; made[o + 2] = m; made[o + 3] = c; made[o + 4] = r;
         const avg = sg > 0 ? (spg + p * g0) / sg : (g.sp + p) / n, tot = P.demand * n * (eM / avg + eR), a0 = 1 / (p * p * p), b0 = m15 / (p * Math.sqrt(p)), kA = tot / (A + a0), kY = Y + b0 > 0 ? tot / (Y + b0) : 0, kH = H > 0 ? tot / H : 0;
         let mine = P.wP * a0 * kA + P.wM * b0 * kY + P.wR * Hr * kH, sum = 0; if (p > 40) mine *= 40 / p;
         for (let j = 1; j < n; j++) { const x = Math.min(Math.round(g.a[j] * kA + g.b[j] * kY + g.r[j] * kH), inv[j]); inv[j] -= x; sum += x; }
@@ -917,7 +921,7 @@ const Review = (() => {
     return { X, T, n, moves, snaps, load, run,
       keep(k) { now.set(next.subarray((k + 1) * L, (T + 1) * L), (k + 1) * L); }, // пробный план принят
       mine(t) { const d = moves[t - 1][0]; X.set([d.q / (snaps[t - 1].firms[0].K / 40), d.m, d.c, d.r, 1, d.p, 1], t * W); },
-      made: t => ({ p: made[t], q: made[t + 50], m: made[t + 100], c: made[t + 150], r: made[t + 200] }) }; // ход, каким он вышел в последнем прогоне
+      made(t) { const [p, q, m, c, r] = made.subarray(t * 5, t * 5 + 5); return { p, q, m, c, r }; } }; // ход, каким он вышел в последнем прогоне
   }
 
   // Улучшаем план с периода k: случайная правка, прогон до конца, стало хуже - возвращаем как было.
@@ -972,9 +976,10 @@ const Review = (() => {
       const row = [];
       for (const only of [[INV, RD], [U, AD, Z]]) {
         E.X.set(top.x); const w = k * W, me = played.subarray(w, w + W); for (let y = 0; y < W; y++) if (y === RAW) E.X[w + y] = 0; else if (!only.includes(y) && (y !== PR || only[0] === INV)) E.X[w + y] = me[y];
-        const y = yield* go(E, k, [played, E.X.slice()], len(PART, h), B.rng(77 + k), only); row.push(y.v); if (y.v > top.v) top = y;
+        const y = yield* go(E, k, [played, E.X.slice()], len(PART, h), B.rng(77 + k), only); row.push(y.v); if (y.v > top.v) top = { ...y, lock: only[0] !== INV };
       }
-      V[k - 1] = Math.max(V[k], top.v); gain[k - 1] = row.map(v => Math.max(0, v - V[k])); plan = top.x; E.X.set(plan); E.load(k); E.run(k); best[k - 1] = E.made(k);
+      V[k - 1] = Math.max(V[k], top.v); gain[k - 1] = row.map(v => Math.max(0, v - V[k]));
+      E.X.set(top.x); E.load(k); E.run(k, top.lock); const d = best[k - 1] = E.made(k); E.X.set([d.q / (snaps[k - 1].firms[0].K / 40), d.m, d.c, d.r], k * W); plan = E.X.slice(); // в план пишем уже урезанный ход
     }
     const top = from => { let w = from; for (let k = from; k <= T; k++) if (V[k - 1] - V[k] > V[w - 1] - V[w]) w = k; return w; };
     return { V, best, gain, worst: top(1), start: V[0] - V[2], next: top(3) };
@@ -1353,7 +1358,7 @@ function story(v) {
 // Прогноз и факт: что обещал чёрный блок при закрытии и одна причина расхождения
 function facts(v) {
   const x = G.fc?.[v - 1]; if (!x) return '';
-  const S = G.snaps[v - 1], D = G.moves[v - 1], f = G.hist[v].firms[ME], as = { p: x.p, g: x.g, m: x.m }, w = Game.why({ S, prev: G.hist[v - 1], path: G.sc.seen(v), T: G.T, as, d: D[ME], D, real: G.sc.real[v] }), r = w.now / w.was - 1;
+  const S = G.snaps[v - 1], D = G.moves[v - 1], f = G.hist[v].firms[ME], w = Game.why({ S, prev: G.hist[v - 1], path: G.sc.seen(v), T: G.T, as: x, d: D[ME], D, real: G.sc.real[v] }), r = w.now / w.was - 1;
   const why = w.ok ? 'Прогноз сошёлся, разница меньше 5%.' : w.id === 'price' ? `Соперники поставили в среднем ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'goods' ? `Соперники выставили ${pcs(w.now)}, ждали ${num(w.was)}.` : w.id === 'ads' ? `Соперники потратили на маркетинг ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'demand' ? `Спрос вышел на ${pct(Math.abs(r))} ${r < 0 ? 'ниже' : 'выше'} ожиданий.` : 'Средние числа сошлись, но покупатели разошлись по фирмам иначе.';
   const row = (n, a, b, neg) => `<tr><td>${n}</td><td>${a}</td><td><b class="${neg ? 'neg' : ''}">${b}</b></td></tr>`;
   return `<div class="box fact"><table class="kv"><thead><tr><th>Прогноз и факт</th><th>Прогноз</th><th>Вышло</th></tr></thead><tbody>${row('Заказы', num(x.o), num(f.orders))}${row('Прибыль', usd(x.pr), usd(f.profit), f.profit < 0)}${row('Средняя цена соперников', usd(x.p), usd(Game.total(S, D).p))}</tbody></table><p>${why}</p></div>`;
@@ -1390,7 +1395,7 @@ function tGuess() {
 function guessBind() {
   if (!G.sealed) return;
   ASS.forEach(([k]) => { E('a-' + k).oninput = e => { G.as[k] = +e.target.value; desk(); guessLive(); }; });
-  const put = o => { G.as = { p: Math.round(o.p), g: Math.round(o.g), m: Math.round(o.m) }; ASS.forEach(([k]) => { E('a-' + k).value = G.as[k]; }); desk(); guessLive(); };
+  const put = o => { G.as = { ...G.as, p: Math.round(o.p), g: Math.round(o.g), m: Math.round(o.m) }; ASS.forEach(([k]) => { E('a-' + k).value = G.as[k]; }); desk(); guessLive(); };
   E('aS').onclick = () => put(G.survey); E('aL').onclick = () => put(Game.total(G.S, last().firms)); guessLive(); ro.observe(E('curve'));
 }
 function guessLive() {
