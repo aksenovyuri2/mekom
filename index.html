@@ -86,6 +86,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 
 #sheet{padding:clamp(16px,2vw,28px);max-width:1080px;width:100%}
 .head{display:flex;gap:28px;align-items:center;justify-content:space-between;padding-bottom:16px}.head .dial{width:300px;flex:none}.head .dial text:not([font-weight="800"]){font-size:18px}.news{font-size:18px;line-height:1.35}.news b{font-weight:750}
+#tutor{background:var(--mine);border-radius:12px;padding:12px 16px 13px;margin-bottom:16px;max-width:none;font-size:18px;line-height:1.35}.house #tutor{background:#fff;color:#1a1a1a;font-size:16px;margin:10px 0 2px;padding:10px 14px 11px}#tutor .link{font-size:15px}
 .event{background:var(--card);border-radius:12px;padding:12px 16px 13px;margin-bottom:14px}.event p{margin-top:5px}
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin-bottom:20px;overflow-x:auto;scrollbar-width:none}.tabs button{border:0;background:none;padding:10px 14px;font-weight:650;min-height:46px;border-radius:8px 8px 0 0;flex:none}.tabs button:not([aria-selected=true]):hover{background:light-dark(#0000000d,#ffffff14)}.tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
 .pers{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 14px;font-size:16px}.pers button{border:1px solid var(--line);background:var(--card);border-radius:7px;min-width:44px;min-height:44px}.pers [aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
@@ -116,7 +117,7 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
 
 @media(max-width:860px){.rev{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:940px){html{scroll-padding-bottom:120px}#home{grid-template-columns:minmax(0,1fr);background:var(--card)}.cover{position:static;height:auto;padding-top:20px}.cover p{max-width:none;margin-top:8px}.cover svg{width:260px;margin:14px auto -220px}
-#game{display:block}.top{padding-bottom:6px;gap:6px 16px}#desk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;align-items:start}#left,#right,#dock{display:contents}#cash,#guess,#act,#spend{grid-column:1/-1}#cash{margin-top:14px;order:1}#guess{order:2}#act{order:3;position:sticky;bottom:0;z-index:4;background:var(--y);padding:8px 0 10px}#spend{order:4;margin:4px 0 16px}.dial{grid-column:1;grid-row:1/3;margin-top:8px}.dec:nth-child(-n+2){grid-column:2}#facts{grid-template-columns:repeat(2,auto);align-self:center;margin-top:8px}}
+#game{display:block}.top{padding-bottom:6px;gap:6px 16px}#desk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;align-items:start}#left,#right,#dock{display:contents}#cash,#guess,#act,#spend{grid-column:1/-1}#tutor{grid-column:1/-1;grid-row:1}#cash{margin-top:14px;order:1}#guess{order:2}#act{order:3;position:sticky;bottom:0;z-index:4;background:var(--y);padding:8px 0 10px}#spend{order:4;margin:4px 0 16px}.dial{grid-column:1;grid-row:2/4;margin-top:8px}.dec:nth-child(1){grid-column:2;grid-row:2}.dec:nth-child(2){grid-column:2;grid-row:3}#facts{grid-template-columns:repeat(2,auto);align-self:center;margin-top:8px}}
 @media(min-width:941px) and (max-height:859px){.top{padding-block:7px}#desk{padding-top:0}.dec:first-child{margin-top:2px}#dock{order:1}#facts,#spend{order:2}#spend{margin-bottom:16px}}
 @media(min-width:641px) and (max-width:940px){.scale .x{display:none}}@media(min-width:641px) and (max-width:940px),(max-width:385px){.dec small i{display:none}}@media(max-width:940px) and (max-height:759px),(max-width:640px){#brief{display:block}#say:not(.no){display:none}}
 @media(max-width:640px){body{font-size:16px}.cover{padding-top:16px}.cover p{font-size:17px}.cover svg{width:200px;margin:12px auto -168px}#form{padding:16px 16px 6px}#cp,#score{font-size:16px}#score{margin-bottom:10px}.setup{padding-top:14px}.start{flex-direction:column;align-items:stretch}.open .start{margin-inline:-16px;padding:10px 16px 4px;gap:0}#cont{width:100%}.line{display:block}.line .alt{width:100%;margin-top:12px}#desk{display:flex;flex-direction:column;align-items:stretch}.fact{grid-template-columns:minmax(0,1fr)}.fact p{font-size:16px;padding:0 4px 4px}#facts{order:3}#spend{order:4}#act{order:5}#say{display:none}.top h2{font-size:25px}.steps li{width:22px;height:22px;font-size:13.5px}.steps{gap:3px}.top{gap:6px 14px}.wide{display:none}.only{display:block}.guess dd{font-size:25px}#facts{grid-template-columns:repeat(4,auto);align-self:stretch;margin-top:14px;gap:4px 8px}#facts dt{font-size:13px}#facts dd{font-size:20px}.guess small{font-size:14px;margin-top:5px}
@@ -175,6 +176,7 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
     </div>
   </div>
   <div id="sheet">
+    <p id="tutor" hidden><span id="tutext"></span> <button class="link in" id="untutor" type="button">Скрыть подсказки</button></p>
     <div class="head" id="head"><div class="news" id="news"></div></div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div id="pane" role="tabpanel" tabindex="-1"></div>
@@ -1074,7 +1076,7 @@ const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
 function note(g, x, f) {
   blend(mem.get('profile')); if (counted(g)) return false;
-  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); trim(PROF);
+  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); PROF.tutor = 'off'; trim(PROF);
   mem.set('profile', PROF); PROF = mem.get('profile'); return true;
 }
 
@@ -1225,6 +1227,7 @@ function desk(full) {
     g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.orders < x.goods * .85)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small>${x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся'} при цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>${end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
     Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   } else if (G.hints) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
+  lesson(x);
   // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
   const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
   E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
@@ -1250,8 +1253,10 @@ function close(force) {
   if (innerWidth < 941) E('sheet').scrollIntoView({ block: 'start' }); else scrollTo({ top: 0 });
 }
 
-// На низком экране прибор уезжает к новостям, чтобы все пять шкал были видны сразу
-const low = matchMedia('(min-width:941px) and (max-height:859px)'), seat = () => (low.matches ? E('head') : E('left')).append(E('dial')); low.addEventListener('change', seat); seat();
+// На низком экране прибор уезжает к новостям, чтобы все пять шкал были видны сразу. Подсказка стоит над новостями, на узком экране над шкалами
+const low = matchMedia('(min-width:941px) and (max-height:859px)'), slim = matchMedia('(max-width:940px)');
+const seat = () => { (low.matches ? E('head') : E('left')).append(E('dial')); if (slim.matches) E('left').append(E('tutor')); else E('sheet').prepend(E('tutor')); };
+low.addEventListener('change', seat); slim.addEventListener('change', seat); seat();
 
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
@@ -1277,7 +1282,7 @@ E('pane').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view
 function pane(live) {
   if (live && tab === 'guess') { guessLive(); return; }
   E('pane').innerHTML = { sum: tSum, firm: tFirm, guess: tGuess, spy: tSpy, ch: tCharts, rules: tRules }[tab]();
-  if (tab === 'guess') guessBind(); if (tab === 'ch') drawAll(E('pane'), G.hist);
+  if (tab === 'guess') guessBind(); if (tab === 'rules') E('teach').onclick = () => tutor(!teach()); if (tab === 'ch') drawAll(E('pane'), G.hist);
 }
 
 // Цена, при которой товар разошёлся бы ровно: считаем уже по известным решениям всех фирм
@@ -1360,7 +1365,7 @@ function line(box, svg, [, get, fmt], H) {
 
 function tRules() {
   const s = G.sc.s, t = Math.min(G.S.t + 1, G.T), P = G.sc.seen(t), now = G.sc.at(t), hid = s.hidden;
-  return `<div class="rules"><h3 style="margin-top:0">Как играть</h3><p>Восемь фирм делают один и тот же товар, мэкометр. За период, то есть за квартал, фирма решает пять вещей. Все решения вступают в силу одновременно. После периода ${G.T} побеждает самый высокий рейтинг фирмы, РИФ.</p>
+  return `<div class="rules"><h3 style="margin-top:0">Как играть</h3><p>Восемь фирм делают один и тот же товар, мэкометр. За период, то есть за квартал, фирма решает пять вещей. Все решения вступают в силу одновременно. После периода ${G.T} побеждает самый высокий рейтинг фирмы, РИФ.</p><p><button class="link in" type="button" id="teach">${teach() ? 'Скрыть подсказки' : 'Показывать подсказки по ходу партии'}</button></p>
   <h3>Рынок «${s.name}»</h3><p>${s.about}</p>${hid ? '' : `<div class="box scroll"><table><thead><tr><th class="name">Период</th>${P.slice(1).map((_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td class="name">Ожидаемый спрос</td>${P.slice(1).map(p => `<td>${Math.round(p.idx * 100)}</td>`).join('')}</tr><tr><td class="name">Ставка</td>${P.slice(1).map(p => `<td>${pct(p.rate)}</td>`).join('')}</tr></tbody></table></div><p class="mut">Спрос в нулевом периоде принят за 100.${s.noise ? ` На деле отклоняется до ${Math.round(s.noise * 100)}% в обе стороны.` : ''}</p>`}
   <h3>Спрос и заказы</h3><div class="f">Заказы рынка = ${num(M.BASE.demand * N)} × спрос × (5,3 × √(маркетинг всех / 8 400) × 30 / средняя цена + НИОКР всех в среднем за период / 3 150)</div><p>Маркетинг всех фирм сверх $16 800 засчитывается только на четверть. Средняя цена взвешена по товару на продажу.</p>
   <div class="f">Доля фирмы = ${share(now.wP)} по цене + ${share(now.wM)} по маркетингу + ${share(now.wR)} по НИОКР</div><ul><li>По цене: (средняя цена / ваша)³ в сумме таких же величин всех фирм.</li><li>По маркетингу: (маркетинг / цена)<sup>1,5</sup> в такой же сумме.</li><li>По НИОКР: всё, что вы вложили с начала партии, в сумме по фирмам.</li><li>Если цена выше $40, заказы умножаются на 40 / цена.</li><li>Заказы, на которые не хватило товара, пропадают.</li></ul>
@@ -1497,6 +1502,25 @@ function replay() {
   return Game.can(f, d, P).ok ? d : Brain.fit(G.S, ME, d, P);
 }
 
+// --- Подсказки первой партии --------------------------------------------------------------
+// PROF.tutor: null пока не сыграно ни одной партии, 'on' включены в «Правилах», 'off' скрыты или уже не нужны
+const teach = () => PROF.tutor === 'on' || !PROF.tutor && rookie();
+function tutor(on) { PROF.tutor = on ? 'on' : 'off'; mem.set('profile', PROF); PROF = mem.get('profile'); lesson(); if (tab === 'rules') pane(); }
+// Одна мысль на период. x: прогноз из чёрного блока, числа в карточке те же
+function hint(x) {
+  const t = G.S.t + 1, d = G.draft;
+  if (t === 1) return !x ? '' : x.orders > x.goods ? `Соперники поставят около $${G.as.p}, у вас $${d.p}. Заказов ${num(x.orders)}, а товара ${num(x.goods)}. Поднимайте цену, пока они не сравняются.`
+    : x.orders < x.goods * .85 ? `Заказов ${num(x.orders)}, а товара ${num(x.goods)}. Цена высока, опустите её, пока они не сравняются.`
+    : d.c < 8000 ? `Теперь инвестиции, около ${usd(8000)}. Со следующего периода выпуск вырастет, а штука станет дешевле. Для этого и нужен кредит.` : 'Можно закрывать период.';
+  if (t === 2) return `${G.hints ? 'Сравните прогноз и факт: чужие решения опрос знает примерно. ' : ''}НИОКР копится до конца партии, поэтому в него вкладывают в начале. Поставьте около ${usd(3000)} и не бросайте фабрику.`;
+  if (t === 3) return 'Откройте «Разведку»: там прошлые решения всех фирм. Посмотрите, куда вкладывает лидер.';
+  if (t === G.T) return 'Последний период. Распродайте всё: товар на складе в РИФ не войдёт.';
+  if (t === G.T / 2 + 1) return G.scen === 'tech' ? 'Половина партии позади. В НИОКР здесь стоит вложить ещё раз сейчас, дальше он почти не окупится.' : 'Половина партии позади. НИОКР дальше почти не окупается, а маркетинг действует в том же периоде.';
+  return '';
+}
+function lesson(x = G.hints && G.sealed && guess()) { const s = teach() ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; }
+E('untutor').onclick = () => tutor(false);
+
 // --- Начальный экран -------------------------------------------------------------------
 {
   const rad = (name, v, html) => `<label><input type="radio" name="${name}" value="${v}">${html}</label>`;
@@ -1527,7 +1551,7 @@ function home() {
   const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
   E('ct').textContent = on ? 'Партия не закончена' : rookie() ? 'Первая партия' : 'Быстрая партия';
   E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${pl}-м месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
-    : rookie() ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') : what;
+    : rookie() ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') + (teach() ? ' По ходу будут подсказки.' : '') : what;
   home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
   E('go').textContent = on && !open ? 'Продолжить' : rookie() && !on ? 'Начать первую партию' : 'Начать партию';
   E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);

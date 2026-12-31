@@ -49,6 +49,7 @@ function desk(full) {
     g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.orders < x.goods * .85)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small>${x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся'} при цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>${end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
     Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   } else if (G.hints) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
+  lesson(x);
   // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
   const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
   E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
@@ -74,6 +75,8 @@ function close(force) {
   if (innerWidth < 941) E('sheet').scrollIntoView({ block: 'start' }); else scrollTo({ top: 0 });
 }
 
-// На низком экране прибор уезжает к новостям, чтобы все пять шкал были видны сразу
-const low = matchMedia('(min-width:941px) and (max-height:859px)'), seat = () => (low.matches ? E('head') : E('left')).append(E('dial')); low.addEventListener('change', seat); seat();
+// На низком экране прибор уезжает к новостям, чтобы все пять шкал были видны сразу. Подсказка стоит над новостями, на узком экране над шкалами
+const low = matchMedia('(min-width:941px) and (max-height:859px)'), slim = matchMedia('(max-width:940px)');
+const seat = () => { (low.matches ? E('head') : E('left')).append(E('dial')); if (slim.matches) E('left').append(E('tutor')); else E('sheet').prepend(E('tutor')); };
+low.addEventListener('change', seat); slim.addEventListener('change', seat); seat();
 

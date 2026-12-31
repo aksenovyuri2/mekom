@@ -58,7 +58,7 @@ const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
 function note(g, x, f) {
   blend(mem.get('profile')); if (counted(g)) return false;
-  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); trim(PROF);
+  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); PROF.tutor = 'off'; trim(PROF);
   mem.set('profile', PROF); PROF = mem.get('profile'); return true;
 }
 

@@ -22,7 +22,7 @@ E('pane').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view
 function pane(live) {
   if (live && tab === 'guess') { guessLive(); return; }
   E('pane').innerHTML = { sum: tSum, firm: tFirm, guess: tGuess, spy: tSpy, ch: tCharts, rules: tRules }[tab]();
-  if (tab === 'guess') guessBind(); if (tab === 'ch') drawAll(E('pane'), G.hist);
+  if (tab === 'guess') guessBind(); if (tab === 'rules') E('teach').onclick = () => tutor(!teach()); if (tab === 'ch') drawAll(E('pane'), G.hist);
 }
 
 // Цена, при которой товар разошёлся бы ровно: считаем уже по известным решениям всех фирм
