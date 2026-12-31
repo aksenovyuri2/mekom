@@ -1,51 +1,69 @@
 // ---------------------------------------------------------------------------
-// Боты. Каждая фирма описана планом до конца партии; план улучшается перебором:
-// партия проигрывается вперёд, остаётся то, что даёт больший РИФ в конце.
-// Решение игрока на текущий период ботам неизвестно: вместо него стоит прогноз.
+// Боты. Новичок играет по правилу. Остальные описывают каждую фирму планом до конца партии и улучшают план
+// перебором: партия проигрывается вперёд, остаётся то, что даёт больший РИФ в конце.
+// Каждый бот сам прогнозирует остальных и судит о них только по отчётам: чужих планов и решений
+// на текущий период он не знает.
 // ---------------------------------------------------------------------------
 const Brain = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   // Поля плана
   const U0 = 0, M0 = 1, C0 = 2, R0 = 3, R1 = 4, RD = 5, G1 = 6, GD = 7, M1 = 8, U1 = 9, UL = 10, ML = 11, CL = 12, LEN = 13;
 
+  // Math.pow, exp, log и cos браузеры считают по-разному в последнем знаке, а партия дня должна идти у всех одинаково.
+  // Поэтому в расчётах только + - * /, Math.sqrt и эти три функции.
+  const LN2 = 0.6931471805599453;
+  function ln(x) {
+    if (!(x > 0)) return x === 0 ? -Infinity : NaN; if (x === Infinity) return x;
+    let e = 0; while (x > 1.5) { x *= .5; e++; } while (x < .75) { x *= 2; e--; }
+    const z = (x - 1) / (x + 1), y = z * z; let s = 0; for (let k = 21; k > 0; k -= 2) s = s * y + 1 / k;
+    return e * LN2 + 2 * z * s;
+  }
+  function exp(x) {
+    if (x !== x) return x; if (x > 709) return Infinity; if (x < -740) return 0;
+    let k = Math.round(x / LN2), v = 1; const r = x - k * LN2; for (let j = 13; j > 0; j--) v = 1 + v * r / j;
+    while (k > 0) { v *= 2; k--; } while (k < 0) { v *= .5; k++; } return v;
+  }
+  const pow = (x, y) => x <= 0 ? 0 : exp(y * ln(x));
+
   function rng(seed) { // mulberry32
     let a = seed >>> 0;
     const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    f.n = () => { let u = 0; while (!u) u = f(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * f()); };
+    f.n = () => { for (;;) { const u = 2 * f() - 1, v = 2 * f() - 1, w = u * u + v * v; if (w > 0 && w < 1) return u * Math.sqrt(-2 * ln(w) / w); } };
     return f;
   }
 
   class Sim {
     constructor(n) {
       this.n = n;
-      for (const k of ['K', 'inv', 'invC', 'net', 'Hm', 'Hr', 'ret', 'sold', 'p', 'g', 'gC', 'm', 'c', 'r', 'o', 'dep', 'early', 'u', 'a', 'b', 'fl', 'rif', 'gr']) this[k] = new Float64Array(n);
+      for (const k of ['K', 'inv', 'invC', 'net', 'Hm', 'Hr', 'ret', 'sold', 'p', 'g', 'gC', 'ig', 'm', 'c', 'r', 'o', 'dep', 'early', 'u', 'a', 'b', 'e', 'mu', 'hr', 'fl', 'rif', 'gr', 'rk', 'gk']) this[k] = new Float64Array(n);
       this.warm = []; this.count = 0;
     }
     // S - состояние рынка перед ходом, plans - планы фирм, path[t] - параметры периода t, T - последний период
     // fix: {i, p} - фирма i ставит в текущем периоде цену p; log - сюда складывать ход партии
     run(S, plans, path, T, fix, log) {
       this.count++;
-      const n = this.n, F = S.firms, { K, inv, invC, net, Hm, Hr, ret, sold, p, g, gC, m, c, r, o, dep, early, u, a, b, fl, gr } = this;
-      for (let i = 0; i < n; i++) { const f = F[i]; K[i] = f.K; inv[i] = f.inv; invC[i] = f.invC; net[i] = f.net; Hm[i] = f.Hm; Hr[i] = f.Hr; ret[i] = f.ret; sold[i] = f.sold; }
+      const n = this.n, F = S.firms, { K, inv, invC, net, Hm, Hr, ret, sold, p, g, gC, ig, m, c, r, o, dep, early, u, a, b, e, mu, hr, fl, gr, rk, gk } = this;
+      for (let i = 0; i < n; i++) { const f = F[i]; K[i] = f.K; inv[i] = f.inv; invC[i] = f.invC; net[i] = f.net; Hm[i] = f.Hm; Hr[i] = f.Hr; ret[i] = f.ret; sold[i] = f.sold; rk[i] = 1; gk[i] = 1; }
       let soldAll = S.soldAll, mkt = 1;
-      const h = T - S.t;
+      const h = T - S.t, mR = 1050 * n, held = fix ? fix.i : -1;
       for (let k = 0; k < h; k++) {
-        const t = S.t + 1 + k, P = path[t], last = k === h - 1, mR = 1050 * n;
+        const t = S.t + 1 + k, P = path[t], last = k === h - 1;
         let sg = 0, sm = 0, sh = 0;
         for (let i = 0; i < n; i++) {
-          const q = plans[i], Ki = K[i], di = 0.05 * Ki, sz = Ki / 40;
+          const q = plans[i], Ki = K[i], di = .05 * Ki, sz = .025 * Ki;
           let ui, mi, ci, ri;
           if (k === 0) { ui = q[U0]; mi = q[M0]; ci = q[C0]; ri = q[R0]; }
           else {
+            if (k > 1) { rk[i] *= q[RD]; gk[i] *= q[GD]; }
             ui = last ? q[UL] : q[U1];
             mi = last ? q[ML] : q[M1];
-            ri = last ? 0 : q[R1] * Math.pow(q[RD], k - 1);
-            ci = last ? q[CL] * di : Math.max(0, di + q[G1] * Math.pow(q[GD], k - 1) * Ki);
+            ri = last ? 0 : q[R1] * rk[i];
+            ci = last ? q[CL] * di : Math.max(0, di + q[G1] * gk[i] * Ki);
           }
           let qty = ui * sz;
           if (k > 0 && inv[i] > 0) qty = Math.max(0, qty - inv[i]); // непроданное закрывает часть плана
           ui = qty / sz;
-          const d = ui - 0.8, cu = (d > 0 ? 69 : 138) * d * d + 315000 / Ki + 3;
+          const d = ui - .8, cu = (d > 0 ? 69 : 138) * d * d + 315000 / Ki + 3;
           let pc = cu * qty, sp = pc + ci - di + mi + ri;
           const room = P.limit + net[i];
           if (sp > room) { // денег не хватает: режем инвестиции, потом НИОКР, маркетинг и выпуск
@@ -53,51 +71,54 @@ const Brain = (() => {
             x = Math.min(ci, over); ci -= x; over -= x;
             x = Math.min(ri, over); ri -= x; over -= x;
             x = Math.min(mi, over); mi -= x; over -= x;
-            if (over > 0 && pc > 0) { x = Math.min(1, over / pc); qty *= 1 - x; pc *= 1 - x; }
+            if (over > 0 && pc > 0) { x = Math.min(1, over / pc); qty *= 1 - x; pc *= 1 - x; ui *= 1 - x; }
             sp = pc + ci - di + mi + ri;
           }
           u[i] = ui; m[i] = mi; c[i] = ci; r[i] = ri; dep[i] = di; early[i] = net[i] - sp;
           g[i] = inv[i] + qty; gC[i] = invC[i] + pc; Hm[i] += mi; Hr[i] += ri; K[i] = Ki + ci - di;
-          fl[i] = Math.max(5, cu);
+          ig[i] = g[i] > 0 ? 1 / g[i] : 0; mu[i] = mi * Math.sqrt(mi); fl[i] = Math.max(5, cu);
           sg += g[i]; sm += mi; sh += Hr[i];
         }
-        // цены, при которых каждый распродаёт свой товар
+        // Цены, при которых каждый распродаёт свой товар: шаг по своей эластичности и общая поправка на весь рынок.
+        // Обычно хватает двух проходов, цены прошлого прогона служат началом
         const mE = sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm;
-        const cM = P.kM * Math.sqrt(mE / mR) * 30, eR = P.kR * sh / (t + 1) / (393.75 * n), B = P.demand * n;
+        const cM = P.kM * Math.sqrt(mE / mR) * 30, eR = P.kR * sh / (t + 1) / (393.75 * n), B = P.demand * n, wR = sh > 0 ? P.wR / sh : 0;
         const w = this.warm[t] || (this.warm[t] = new Float64Array(n).fill(45));
-        for (let i = 0; i < n; i++) p[i] = w[i];
-        if (k === 0 && fix) p[fix.i] = fix.p;
-        const its = k === 0 ? 9 : 6;
+        for (let i = 0; i < n; i++) { p[i] = g[i] > 0 ? Math.max(fl[i], w[i]) : 200; hr[i] = wR * Hr[i]; }
+        if (k === 0 && fix) p[held] = fix.p;
         for (let it = 0; ; it++) {
-          let spg = 0; for (let i = 0; i < n; i++) spg += p[i] * g[i];
-          const avg = sg > 0 ? spg / sg : 30, eM = cM / avg, tot = B * (eM + eR);
-          let s1 = 0, s2 = 0;
-          for (let i = 0; i < n; i++) { const x = avg / p[i], y = m[i] / p[i]; a[i] = x * x * x; b[i] = y * Math.sqrt(y); s1 += a[i]; s2 += b[i]; }
-          let so = 0, hi = 0;
+          let spg = 0, s1 = 0, s2 = 0;
+          for (let i = 0; i < n; i++) { const y = 1 / p[i], z = y * Math.sqrt(y); spg += p[i] * g[i]; a[i] = z * z; b[i] = mu[i] * z; s1 += a[i]; s2 += b[i]; }
+          const avg = sg > 0 ? spg / sg : 30, eM = cM / avg, tot = B * (eM + eR), k1 = tot * P.wP / s1, k2 = s2 > 0 ? tot * P.wM / s2 : 0;
+          let so = 0, sf = 0, hi = 0, err = 0;
           for (let i = 0; i < n; i++) {
-            let s = P.wP * a[i] / s1 + (s2 > 0 ? P.wM * b[i] / s2 : 0) + P.wR * Hr[i] / sh;
-            if (p[i] > 40) s *= 40 / p[i];
-            o[i] = tot * s; so += o[i]; if (p[i] > 40) hi += o[i];
+            const x = k1 * a[i], y = k2 * b[i]; let z = x + y + tot * hr[i]; e[i] = z > 0 ? (3 * x + 1.5 * y) / z : 1;
+            if (p[i] > 40) { z *= 40 / p[i]; e[i] += 1; }
+            o[i] = z;
+            if (g[i] <= 0 || (k === 0 && i === held) || (p[i] <= fl[i] && z <= g[i])) continue; // цену этой фирмы не двигаем
+            so += z; sf += g[i]; if (p[i] > 40) hi += z;
+            const q = z * ig[i]; err = Math.max(err, q > 1 ? q - 1 : 1 - q);
           }
-          if (it === its) break;
-          const EJ = Math.max(0.35, eM / (eM + eR) + hi / so), rr = so / sg, rj = Math.pow(rr, 0.8 / EJ);
+          if (err < .004 || it === 12) break;
+          const rr = Math.min(1.6, Math.max(.6, so / sf)), EJ = Math.max(.35, eM / (eM + eR) + hi / so), j1 = EJ + 1, j2 = EJ - 1, rj = (j1 * rr + j2) / (j2 * rr + j1), ir = sf / so;
           for (let i = 0; i < n; i++) {
-            if (k === 0 && fix && fix.i === i) continue;
-            const f = g[i] > 0 ? rj * Math.pow(o[i] / g[i] / rr, 0.4) : 1.05;
-            p[i] = Math.min(200, Math.max(fl[i], p[i] * (f > 1.6 ? 1.6 : f < 0.6 ? 0.6 : f)));
+            if (g[i] <= 0 || (k === 0 && i === held)) continue;
+            // (x+1)/(x-1)-дробь вместо степени: x^(1/e) рядом с единицей
+            const q = Math.min(1.8, Math.max(.55, o[i] * ig[i] * ir)), y = Math.max(.8, e[i]), f = rj * ((y + 1) * q + y - 1) / ((y - 1) * q + y + 1);
+            p[i] = Math.min(200, Math.max(fl[i], p[i] * (f > 1.6 ? 1.6 : f < .6 ? .6 : f)));
           }
         }
         let sa = 0;
         for (let i = 0; i < n; i++) {
-          if (!(k === 0 && fix && fix.i === i)) w[i] = p[i];
-          const x = o[i] < g[i] ? o[i] : g[i], rev = p[i] * x, cg = g[i] > 0 ? gC[i] * x / g[i] : 0, iv = g[i] - x;
+          if (g[i] > 0 && !(k === 0 && i === held)) w[i] = p[i];
+          const x = o[i] < g[i] ? o[i] : g[i], rev = p[i] * x, cg = gC[i] * x * ig[i], iv = g[i] - x;
           const loan = early[i] < 0 ? -early[i] : 0;
-          const ic = loan > 0 ? (P.rate + 0.01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit) : -P.rate / 8 * early[i];
+          const ic = loan > 0 ? (P.rate + .01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit) : -P.rate / 8 * early[i];
           const st = P.store * Math.min(inv[i], iv);
           const pbt = rev - cg - dep[i] - m[i] - r[i] - ic - st, tax = P.tax * pbt;
           ret[i] += pbt - tax;
           net[i] = early[i] + rev - dep[i] - ic - st - tax;
-          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : 9; sold[i] = x; sa += x;
+          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : x > 0 ? 9 : P.e === 2 ? 0 : 1; sold[i] = x; sa += x;
         }
         mkt = sa / (soldAll || 1); soldAll = sa;
         if (log) log.push({ t, p: [...p], g: [...g], m: [...m], c: [...c], r: [...r], o: [...o], K: [...K], ret: [...ret], u: [...u], Hr: [...Hr], sold: [...sold], net: [...net], inv: [...inv] });
@@ -106,7 +127,7 @@ const Brain = (() => {
       let sK = 0, sH = 0; for (let i = 0; i < n; i++) { sK += K[i]; sH += Hm[i] + Hr[i]; }
       for (let i = 0; i < n; i++) {
         this.rif[i] = 50 * ret[i] / (T + 1) / S.ret0 + Math.min(20, 10 * n * (Hm[i] + Hr[i]) / sH) + Math.min(20, 10 * n * K[i] / sK)
-          + 10 * (1 - Math.abs(u[i] - 0.8)) + Math.min(20, 10 * n * sold[i] / (soldAll || 1)) + Math.min(20, 10 * gr[i] / (mkt || 1));
+          + 10 * (1 - Math.abs(u[i] - .8)) + Math.min(20, 10 * n * sold[i] / (soldAll || 1)) + Math.min(20, 10 * gr[i] / (mkt || 1));
       }
       return this.rif;
     }
@@ -131,28 +152,29 @@ const Brain = (() => {
     else { x[U0] = q[U1]; x[M0] = q[M1]; x[R0] = q[R1]; x[R1] = q[R1] * q[RD]; x[C0] = Math.max(0, K * (.05 + q[G1])); x[G1] = q[G1] * q[GD]; }
     return clampPlan(x);
   }
-  function mutate(q, R, free, plans) {
-    const z = R(); let x;
-    if (free && z < .05) x = plans[Math.floor(R() * plans.length)].slice();
-    else if (free && z < .09) x = BOOK[Math.floor(R() * BOOK.length)].slice();
-    else x = q.slice();
+  function mutate(q, x, R, free, plans) { // x - куда писать новый план
+    const z = R();
+    x.set(free && z < .05 ? plans[Math.floor(R() * plans.length)] : free && z < .09 ? BOOK[Math.floor(R() * BOOK.length)] : q);
     const c = 1 + (R() < .5 ? 1 : 0) + (R() < .2 ? 1 : 0), z2 = R(), sc = z2 < .33 ? 1 : z2 < .66 ? .4 : .13;
     for (let j = 0; j < c; j++) { const d = Math.floor(R() * LEN); x[d] = Math.min(HI[d], Math.max(LO[d], x[d] + R.n() * STEP[d] * sc)); }
-    return x;
   }
   // Улучшаем план фирмы i против планов остальных
   function improve(sim, S, plans, path, T, R, i, evals, free) {
-    let best = sim.run(S, plans, path, T)[i];
+    let best = sim.run(S, plans, path, T)[i], cur = plans[i].slice(), next = new Float64Array(LEN);
     for (let e = 0; e < evals; e++) {
-      const old = plans[i]; plans[i] = mutate(old, R, free, plans);
+      plans[i] = cur; mutate(cur, next, R, free, plans); plans[i] = next;
       const v = sim.run(S, plans, path, T)[i];
-      if (v > best) best = v; else plans[i] = old;
+      if (v > best) { best = v; const x = cur; cur = next; next = x; }
     }
-    return best;
+    plans[i] = cur; return best;
   }
+  // В сохранении планы лежат целыми числами. Бот и сам считает по округлённым, иначе после перезагрузки сыграл бы иначе
+  const GRID = [.001, 10, 10, 10, 10, .001, .001, .001, 10, .001, .001, 10, .01];
+  const pack = plans => { const a = []; for (const q of plans) for (let d = 0; d < LEN; d++) a.push(Math.round(q[d] / GRID[d]) + 0); return a; };
+  const unpack = a => Array.from({ length: a.length / LEN }, (_, k) => Float64Array.from({ length: LEN }, (_, d) => a[k * LEN + d] * GRID[d]));
 
   // --- Уровни --------------------------------------------------------------
-  // sweeps/evals - сколько раз пересматриваются планы, own - личная доработка плана,
+  // sweeps/evals - сколько раз пересматриваются планы в прогнозе, own - доработка своего плана,
   // blur - погрешность прогноза чужих решений, slip - погрешность собственных бюджетов
   const LEVELS = [
     { rule: 1, slip: .15 },
@@ -194,7 +216,7 @@ const Brain = (() => {
       const m = Math.min(12000, money * s.mk * jit(1.5)), r = Math.min(9000, money * s.rd * .8 * jit(1.5));
       const c = want > .72 * sz ? clamp((money - m - r) * .6, 0, dep + 9000) * jit(1) : dep * .4;
       const goods = f.inv + q;
-      const p = t === 1 ? s.p1[0] - 6 + R() * 10 : last.p * Math.pow(clamp(want / Math.max(1, goods), .4, 2.2), .45) * jit(.25);
+      const p = t === 1 ? s.p1[0] - 6 + R() * 10 : last.p * pow(clamp(want / Math.max(1, goods), .4, 2.2), .45) * jit(.25);
       return fit(S, i, { p, q, m, c, r }, P);
     }
     // Городской уровень: занимает смело, вовремя сворачивает вложения, цену и выпуск считает
@@ -204,7 +226,7 @@ const Brain = (() => {
       p: x.p * (t === 1 ? 1.8 : 1), q: Math.max(0, z * (t === 1 ? .9 : .82) - S.firms[j].inv), m: x.m, r: t === 1 ? 5000 : early ? x.r : x.r * .4 }; });
     for (let k = 0; k < 2; k++) { const np = ref.map((x, j) => Math.sqrt(x.p * clearing(S, j, x, ref, t, P))); ref.forEach((x, j) => { x.p = np[j]; }); }
     // поправка на прошлую ошибку прогноза: если товар залежался, ждём меньше заказов
-    const bias = t > 1 && last.goods > 0 ? Math.pow(clamp(last.orders / last.goods, .4, 1.15), .7) : 1;
+    const bias = t > 1 && last.goods > 0 ? pow(clamp(last.orders / last.goods, .4, 1.15), .7) : 1;
     let best = null;
     const r = early ? Math.min(16000, Math.max(0, f.net + dep + cap - 9 * sz) * s.rd * jit(1)) : 0;
     for (const u0 of [.35, .5, .65, .78, .86, .93, 1]) {
@@ -214,7 +236,7 @@ const Brain = (() => {
         // рекламный бюджет меняют плавно, дешевле себестоимости товар не отдают
         const m1 = Math.min(money, t > 1 ? (m0 + last.m) / 2 : m0), goods = f.inv + q, me = { p: 40, q: goods / bias - f.inv, m: m1, r };
         const floor = (f.invC + pc) / Math.max(1, goods) * (left ? 1.1 : .8), pc0 = clearing(S, i, me, ref, t, P);
-        const p = Math.max(Math.floor(pc0), Math.ceil(floor)), sell = goods * Math.min(1, Math.pow(pc0 / p, 2.2)), v = p * sell + (goods - sell) * (left ? 4 : 0) - pc - m1;
+        const p = Math.max(Math.floor(pc0), Math.ceil(floor)), sell = goods * Math.min(1, pow(pc0 / p, 2.2)), v = p * sell + (goods - sell) * (left ? 4 : 0) - pc - m1;
         if (!best || v > best.v) best = { v, m: m1, p, q, money: money - m1 };
       }
     }
@@ -225,67 +247,74 @@ const Brain = (() => {
     return fit(S, i, { p, q: best.q, m: best.m * jit(1), c, r }, P);
   }
 
-  // Приводим решение к целым числам и к пределу кредита
+  // Приводим решение к целым числам и к пределу кредита. Если долг выше предела и без новых трат, остаются нули
   function fit(S, i, d, P) {
     const f = S.firms[i], x = { p: clamp(Math.round(d.p), P.pMin, P.pMax), q: clamp(Math.round(d.q), 0, Math.floor(f.K / 40)), m: d.m, c: d.c, r: d.r };
     for (const k of ['m', 'c', 'r']) x[k] = clamp(Math.round(x[k] / 10) * 10, 0, P.cap);
+    if (M.need(f, { q: 0, m: 0, c: 0, r: 0 }, P) >= P.limit) return { p: x.p, q: 0, m: 0, c: 0, r: 0 };
     let over = M.need(f, x, P) - P.limit;
     for (const k of ['c', 'r', 'm']) if (over > 0) { const y = Math.min(x[k], Math.ceil(over / 10) * 10); x[k] -= y; over -= y; }
     while (over > 0 && x.q > 0) { x.q = Math.max(0, Math.floor(x.q * .95) - 1); over = M.need(f, x, P) - P.limit; }
     return x;
   }
 
-  // Общий прогноз рынка: как доиграют партию все фирмы, если судить только по отчётам.
-  // Им пользуются и боты, и вкладка «Прогноз» у игрока. Ничьих текущих решений в нём нет.
-  function outlook(ctx, sweeps, evals) {
-    const { S, prev, path, T } = ctx, n = S.n, t = S.t + 1, R = rng((ctx.seed ^ 0x5bd1e995) + t * 104729);
-    const sim = ctx.sim || (ctx.sim = new Sim(n));
-    let Q = ctx.pub;
-    if (!Q) { const k = Math.floor(R() * 4); Q = Array.from({ length: n }, (_, i) => BOOK[(i + k) % 4].slice()); }
-    else Q = Q.map((q, i) => {
-      const x = prev.firms[i], K = S.firms[i].K, y = shift(q, K, t === T);
-      if (t < T) { // привычки фирмы из последнего отчёта
-        y[M0] = (y[M0] + x.m) / 2; y[M1] = (y[M1] + x.m) / 2; y[R0] = (y[R0] + x.r) / 2; y[R1] = (y[R1] + x.r * .8) / 2; y[C0] = (y[C0] + x.c) / 2;
-      } else y[M0] = (y[M0] + x.m) / 2;
-      return clampPlan(y);
+  // --- Ход бота с перебором --------------------------------------------------
+  // Сначала прогноз: как доиграют партию все фирмы, если судить только по отчётам. Потом свой план против этого прогноза.
+  // old - прогноз и план с прошлого периода, null в начале партии
+  function* search(S, i, bot, prev, path, T, R, old) {
+    const n = S.n, t = S.t + 1, P = path[t], L = LEVELS[bot.lv], sim = new Sim(n), more = old ? 1 : 2; let Q, own;
+    if (old) { Q = unpack(old); own = Q.pop(); }
+    else { const k = Math.floor(R() * 4); Q = Array.from({ length: n }, (_, j) => BOOK[(j + k) % 4].slice()); own = BOOK[bot.style].slice(); }
+    if (t > 1) {
+      own = shift(own, S.firms[i].K, t === T);
+      Q = Q.map((q, j) => {
+        const x = prev.firms[j], y = shift(q, S.firms[j].K, t === T); y[M0] = (y[M0] + x.m) / 2; // привычки фирмы из последнего отчёта
+        if (t < T) { y[M1] = (y[M1] + x.m) / 2; y[R0] = (y[R0] + x.r) / 2; y[R1] = (y[R1] + x.r * .8) / 2; y[C0] = (y[C0] + x.c) / 2; }
+        return clampPlan(y);
+      });
+    }
+    const sweeps = L.sweeps * more, part = L.own * more / 2, all = sweeps * n * L.evals + 2 * part;
+    for (let s = 1; s <= sweeps; s++) { for (let j = 0; j < n; j++) improve(sim, S, Q, path, T, R, j, L.evals, true); yield s * n * L.evals / all; }
+    const V = Q.map((q, j) => {
+      if (j === i) return own;
+      const x = q.slice(), b = L.blur; x[U0] *= 1 + b * R.n(); x[M0] *= exp(5 * b * R.n()); x[R0] *= exp(4 * b * R.n()); x[C0] *= exp(3 * b * R.n());
+      return clampPlan(x);
     });
-    const k = sweeps * (t === 1 ? 2 : 1);
-    for (let s = 0; s < k; s++) { for (let i = 0; i < n; i++) improve(sim, S, Q, path, T, R, i, evals, true); if (ctx.tick) ctx.tick((s + 1) / k * .5); }
-    ctx.pub = Q;
-    const log = []; sim.run(S, Q, path, T, null, log); const x = log[0];
-    return S.firms.map((f, i) => ({ p: x.p[i], q: x.u[i] * f.K / 40, m: x.m[i], c: x.c[i], r: x.r[i] }));
+    for (let k = 1; k <= 2; k++) { improve(sim, S, V, path, T, R, i, part, L.free); yield 1 - (2 - k) * part / all; }
+    const mind = pack([...Q, V[i]]);
+    if (L.slip) for (const d of [M0, C0, R0]) V[i][d] *= exp(L.slip * 1.5 * R.n());
+    const log = []; sim.run(S, V, path, T, null, log); const x = log[0], p0 = Math.round(x.p[i] * (1 + L.slip * .3 * R.n())); let bp = p0;
+    if (!L.slip) { let bv = -1e9; for (let p = Math.max(P.pMin, p0 - 2); p <= p0 + 3; p++) { const v = sim.run(S, V, path, T, { i, p })[i]; if (v > bv) { bv = v; bp = p; } } }
+    return { d: fit(S, i, { p: bp, q: x.u[i] * S.firms[i].K / 40, m: x.m[i], c: x.c[i], r: x.r[i] }, P), mind };
   }
 
-  // Решения всех ботов на период t.
-  // ctx: { S, prev, path, T, bots:[{style, lv}|null], seed, tick }; bots[i] === null - место игрока
-  function decide(ctx) {
-    const { S, prev, path, T, bots } = ctx, n = S.n, t = S.t + 1, P = path[t], D = new Array(n).fill(null);
-    const top = Math.max(2, ...bots.map(b => b ? b.lv : 0));
-    const forecast = outlook(ctx, LEVELS[top].sweeps, LEVELS[top].evals), sim = ctx.sim, own = ctx.own || (ctx.own = bots.map(b => b && BOOK[b.style].slice()));
-    for (let i = 0; i < n; i++) {
-      if (!bots[i]) continue;
-      const L = LEVELS[bots[i].lv], R = rng(ctx.seed ^ (t * 7919 + i * 65537));
-      if (L.rule) { D[i] = byRule(S, i, bots[i], prev, t, T, P, R, bots[i].lv); continue; }
-      if (t > 1) own[i] = shift(own[i], S.firms[i].K, t === T);
-      const V = ctx.pub.map((q, j) => {
-        if (j === i) return own[i];
-        const x = q.slice(), b = L.blur; x[U0] *= 1 + b * R.n(); x[M0] *= Math.exp(5 * b * R.n()); x[R0] *= Math.exp(4 * b * R.n()); x[C0] *= Math.exp(3 * b * R.n());
-        return clampPlan(x);
-      });
-      improve(sim, S, V, path, T, R, i, L.own * (t === 1 ? 2 : 1), L.free);
-      own[i] = V[i].slice();
-      if (L.slip) for (const d of [M0, C0, R0]) V[i][d] *= Math.exp(L.slip * 1.5 * R.n());
-      const log = []; sim.run(S, V, path, T, null, log); const x = log[0], p0 = Math.round(x.p[i] * (1 + L.slip * .3 * R.n()));
-      let bp = p0;
-      if (!L.slip) { let bv = -1e9; for (let p = Math.max(P.pMin, p0 - 2); p <= p0 + 3; p++) { const v = sim.run(S, V, path, T, { i, p })[i]; if (v > bv) { bv = v; bp = p; } } }
-      D[i] = fit(S, i, { p: bp, q: x.u[i] * S.firms[i].K / 40, m: x.m[i], c: x.c[i], r: x.r[i] }, P);
-      if (ctx.tick) ctx.tick(.5 + .5 * (i + 1) / n);
+  // Решения всех ботов на период S.t + 1. bots[i] === null: место игрока. path[t] - условия, какими их знают все.
+  // minds - память ботов: null в начале партии, дальше то, что вернул прошлый вызов. Вход не меняется.
+  // Каждый бот считает отдельно: его ход не зависит от того, кто ещё сидит за столом
+  function* steps({ S, prev, path, T, bots, seed, minds }) {
+    const t = S.t + 1, D = bots.map(() => null), out = bots.map(() => null), deep = bots.filter(b => b && !LEVELS[b.lv].rule).length; let k = 0;
+    for (let i = 0; i < bots.length; i++) {
+      const b = bots[i]; if (!b) continue;
+      const R = rng(seed ^ (t * 7919 + i * 65537));
+      if (LEVELS[b.lv].rule) { D[i] = byRule(S, i, b, prev, t, T, path[t], R, b.lv); continue; }
+      const g = search(S, i, b, prev, path, T, R, minds && minds[i]); let x;
+      while (!(x = g.next()).done) yield (k + x.value) / deep;
+      D[i] = x.value.d; out[i] = x.value.mind; k++;
     }
-    return { D, forecast };
+    return { D, minds: out };
   }
+  function decide(ctx) { const g = steps(ctx); let x; while (!(x = g.next()).done); return x.value; }
 
   // Кто сидит за столом: уровни семи соперников
   const TABLES = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1], [1, 1, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3, 3]];
-  return { Sim, rng, TABLES, BOOK, LEVELS, STYLE, shift, improve, decide, outlook, fit, clearing, F: { U0, M0, C0, R0, R1, RD, G1, GD, M1, U1, UL, ML, CL, LEN } };
+  // Сила столов для рейтинга. Числа подобраны по прогонам, см. test/ladder.js
+  const POWER = [740, 1000, 1230, 1400];
+  // Рассадка по зерну партии: уровни и стили перемешаны
+  function seats(table, seed) {
+    const R = rng(seed + 5), mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const lv = mix(TABLES[table]), st = mix([0, 0, 1, 1, 2, 3, 3]);
+    return [null, ...lv.map((l, i) => ({ lv: l, style: st[i] }))];
+  }
+  return { Sim, rng, ln, exp, pow, TABLES, POWER, BOOK, LEVELS, STYLE, seats, shift, improve, steps, decide, fit, clearing, F: { U0, M0, C0, R0, R1, RD, G1, GD, M1, U1, UL, ML, CL, LEN } };
 })();
 if (typeof module !== 'undefined') module.exports = { Brain };
