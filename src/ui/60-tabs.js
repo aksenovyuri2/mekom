@@ -38,7 +38,7 @@ function story(v) {
 function facts(v) {
   const x = G.fc?.[v - 1]; if (!x) return '';
   const S = G.snaps[v - 1], D = G.moves[v - 1], f = G.hist[v].firms[ME], as = { p: x.p, g: x.g, m: x.m }, w = Game.why({ S, prev: G.hist[v - 1], path: G.sc.seen(v), T: G.T, as, d: D[ME], D, real: G.sc.real[v] }), r = w.now / w.was - 1;
-  const why = w.ok ? 'Прогноз сошёлся, разница меньше 5%.' : w.id === 'price' ? `Соперники поставили в среднем ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'goods' ? `Соперники выставили ${pcs(w.now)}, ждали ${num(w.was)}.` : w.id === 'ads' ? `Соперники потратили на маркетинг ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'demand' ? `Спрос вышел на ${pct(Math.abs(r))} ${r < 0 ? 'ниже' : 'выше'} ожиданий.` : 'Средние числа опрос угадал, но соперники разделили рынок между собой иначе.';
+  const why = w.ok ? 'Прогноз сошёлся, разница меньше 5%.' : w.id === 'price' ? `Соперники поставили в среднем ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'goods' ? `Соперники выставили ${pcs(w.now)}, ждали ${num(w.was)}.` : w.id === 'ads' ? `Соперники потратили на маркетинг ${usd(w.now)}, ждали ${usd(w.was)}.` : w.id === 'demand' ? `Спрос вышел на ${pct(Math.abs(r))} ${r < 0 ? 'ниже' : 'выше'} ожиданий.` : 'Средние числа сошлись, но покупатели разошлись по фирмам иначе.';
   const row = (n, a, b, neg) => `<tr><td>${n}</td><td>${a}</td><td><b class="${neg ? 'neg' : ''}">${b}</b></td></tr>`;
   return `<div class="box fact"><table class="kv"><thead><tr><th>Прогноз и факт</th><th>Прогноз</th><th>Вышло</th></tr></thead><tbody>${row('Заказы', num(x.o), num(f.orders))}${row('Прибыль', usd(x.pr), usd(f.profit), f.profit < 0)}${row('Средняя цена соперников', usd(x.p), usd(Game.total(S, D).p))}</tbody></table><p>${why}</p></div>`;
 }

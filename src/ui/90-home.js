@@ -33,13 +33,13 @@ function home() {
   E('go').textContent = on && !open ? 'Продолжить' : rookie() && !on ? 'Начать первую партию' : 'Начать партию';
   E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
   E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
-  E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">Открыть разбор</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">${pl === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
   const c = CUP[PROF.cup], play = on && g.kind === 'cup';
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
   const L = PROF.games, m = PROF.medals.map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
-  E('past').innerHTML = `<h2>Ваши партии</h2>${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
+  E('past').innerHTML = `<h2>Ваши партии</h2><p class="mut">${cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.'}</p>${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
   const b = Q('button', E('past')); if (b) b.onclick = () => { all = true; home(); };
 }
 // Прибор на обложке
