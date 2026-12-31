@@ -90,7 +90,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 #sheet{padding:clamp(16px,2vw,28px);max-width:1080px;width:100%}
 .head{display:flex;gap:28px;align-items:center;justify-content:space-between;padding-bottom:16px}.head .dial{width:300px;flex:none}.head .dial text:not([font-weight="800"]){font-size:18px}.news{font-size:18px;line-height:1.35}.news b{font-weight:750}
 #tutor{background:var(--mine);border-radius:12px;padding:12px 16px 13px;margin-bottom:16px;max-width:none;font-size:18px;line-height:1.35}.house #tutor{background:#fff;color:#1a1a1a;font-size:16px;margin:10px 0 2px;padding:10px 14px 11px}#tutor .link{font-size:15px}
-.event{background:var(--card);border-radius:12px;padding:12px 16px 13px;margin-bottom:14px}.event small{display:block;font-size:14px;color:var(--mut)}.event p{margin-top:5px;font-size:18px;line-height:1.35;max-width:none}#flash{display:none}.was{margin-bottom:18px}
+.event{background:var(--card);border-radius:12px;padding:12px 16px 13px;margin-bottom:14px}.event small{display:block;font-size:14px;color:var(--mut)}.event p{margin-top:5px;font-size:18px;line-height:1.35;max-width:none}#flash{display:none}.was{margin-bottom:18px}.said{list-style:none;padding:0;margin:0 0 18px}.said li+li{margin-top:3px}
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin-bottom:20px;overflow-x:auto;scrollbar-width:none}.tabs button{border:0;background:none;padding:10px 14px;font-weight:650;min-height:46px;border-radius:8px 8px 0 0;flex:none}.tabs button:not([aria-selected=true]):hover{background:light-dark(#0000000d,#ffffff14)}.tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
 .pers{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 14px;font-size:16px}.pers button{border:1px solid var(--line);background:var(--card);border-radius:7px;min-width:44px;min-height:44px}.pers [aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
 .lead{font-size:20px;line-height:1.35;margin:8px 0 18px}
@@ -910,10 +910,11 @@ const League = (() => {
   const B = Brain;
   const C = Scenario;
   const G = Game;
-  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 3, DOWN = 2, TOP = 3; // TOP: стол гроссмейстеров
+  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 4, DOWN = 2, TOP = 3, MEDALS = 3; // TOP: стол гроссмейстеров, наверх там некуда, вместо этого медали
   const mix = (a, R) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const first = rating => rating < 950 ? 0 : rating < 1200 ? 1 : 2;
-  const zone = (pl, table) => pl <= UP ? 1 : pl > N - DOWN && table > 0 ? -1 : 0;      // за столом гроссмейстеров 1 значит медаль
+  const high = table => table === TOP ? MEDALS : UP; // сколько мест в верхней зоне
+  const zone = (pl, table) => pl <= high(table) ? 1 : pl > N - DOWN && table > 0 ? -1 : 0; // у гроссмейстеров 1 значит медаль
   const move = (pl, table) => { const z = zone(pl, table); return z > 0 && table === TOP ? 0 : z; }; // куда садится
 
   // keep: { место за столом: [имя, [уровень, стиль]] }. Остальные места новые: имена не из прошлого сезона, пока хватает
@@ -951,8 +952,8 @@ const League = (() => {
     const A = Array.from({ length: N }, (_, i) => { const pos = s.res.map(r => r ? +r.pl[i] : 0); return { i, pos, pts: pos.reduce((a, p) => a + (p ? PTS[p - 1] : 0), 0), wins: pos.filter(p => p === 1).length, rif: s.res.reduce((a, r) => a + (r ? r.rif[i] : 0), 0) }; });
     return A.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.rif - a.rif || a.i - b.i).map((x, k) => ({ ...x, place: k + 1, zone: zone(k + 1, s.table) }));
   }
-  // Сколько очков до повышения и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
-  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(UP), safe: s.table ? to(N - DOWN) : 0 }; }
+  // Сколько очков до повышения (у гроссмейстеров до медали) и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
+  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(high(s.table)), safe: s.table ? to(N - DOWN) : 0 }; }
   // Повадки: средние за сезон. start[0] - игрок
   function habits(s) { const L = s.res.filter(Boolean), av = (k, i) => L.length ? L.reduce((a, r) => a + r[k][i], 0) / L.length : 0, all = k => Array.from({ length: N }, (_, i) => Math.round(av(k, i))); const start = all('c'); return { games: L.length, price: all('p'), start, rest: Math.round(start.slice(1).reduce((a, b) => a + b) / 7) }; }
   // Итог сезона: лучшая партия, ближайший по очкам соперник, самая дорогая часть партии (если готово не меньше трёх разборов)
@@ -967,7 +968,7 @@ const League = (() => {
     if (a.seed !== b.seed) { const n = x => x.res.filter(Boolean).length; return [a, b].sort((x, y) => y.no - x.no || n(y) - n(x) || x.d - y.d || x.seed - y.seed)[0]; }
     return { ...a, d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
   }
-  return { GAMES, T, PTS, UP, DOWN, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
+  return { GAMES, T, PTS, UP, DOWN, MEDALS, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
 })();
 
 // ---------------------------------------------------------------------------
@@ -1579,6 +1580,12 @@ function story(v) {
   if (f.goods > 0 && Math.abs(fp - f.p) >= 1 && (f.lost > f.goods * .02 || f.inv > f.goods * .02)) s += fp <= 5 ? 'Распродать всё не вышло бы ни при какой разумной цене. ' : `Ровно всё разошлось бы при цене $${fp}. `;
   return s + (v === 1 ? `Вы на ${nth(a, 'м')} месте.` : a < b ? `Вы поднялись с ${nth(b, 'го')} места на ${nth(a)}.` : a > b ? `Вы опустились с ${nth(b, 'го')} места на ${nth(a)}.` : `Место прежнее, ${nth(a)}.`);
 }
+// Чем заняты лидер и сосед по таблице. Только числа из отчёта, глаголов при имени нет: «Клемма» женского рода
+const SAYS = {
+  full: x => `склад был полон, цена теперь $${x.p}.`, short: x => `товара не хватило, цена теперь $${x.p}.`, plant: x => `в фабрику ${usd(x.c)}, выпуск вырастет до ${pcs(x.size)}`,
+  rnd: x => `в НИОКР ${usd(x.r)}, больше всех за столом.`, ads: x => `на маркетинг ${usd(x.m)}, больше всех за столом.`, cheap: x => `штука обходится в ${cents(x.cu)}, дешевле всех.`, sold: x => `продано ${pcs(x.sold)} по $${x.p}, прибыль ${usd(x.profit)}.`
+}, ROLE = { lead: 'лидер', above: 'выше вас', below: 'ниже вас' };
+const said = v => v ? `<ul class="said">${Game.says(G.hist, v).map(x => `<li><b>«${esc(nameOf(x.i))}»</b>, ${ROLE[x.role]}: ${SAYS[x.id](x)}</li>`).join('')}</ul>` : '';
 // Прогноз и факт: что обещал чёрный блок при закрытии и одна причина расхождения
 function facts(v) {
   const x = G.fc?.[v - 1]; if (!x) return '';
@@ -1590,7 +1597,7 @@ function facts(v) {
 function tSum() {
   const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, { o } = ranks(R), s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
   const T = [['Заказы', num(s(x => x.orders)) + ' ' + ch(x => x.orders)], ['Продано', num(s(x => x.sold)) + ' ' + ch(x => x.sold)], ['Произведено', num(s(x => x.q)) + ' ' + ch(x => x.q)], ['Мощность отрасли', num(s(x => x.size)) + ' ' + ch(x => x.size)], ['Склад отрасли', num(s(x => x.inv))], ['Средняя цена', cents(R.avgPrice)], ['Средняя себестоимость', cents(s(x => x.pc) / Math.max(1, s(x => x.q)))], ['Выручка отрасли', usd(s(x => x.revenue)) + ' ' + ch(x => x.revenue)], ['Загрузка', pct(s(x => x.q) / s(x => x.size))]];
-  return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
+  return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${said(v)}${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
   <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${o.map((i, k) => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td>${v ? k + 1 + '. ' : ''}<b>${esc(nameOf(i))}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${Math.round(x.rif)}</td><td class="wide mut">${pr ? sgn(Math.round(x.rif) - Math.round(pr.firms[i].rif)) : ''}</td></tr>`; }).join('')}</tbody></table></div>
   <div class="box"><h3>Отрасль</h3><dl class="tiles">${T.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></div>`;
 }
@@ -1866,14 +1873,14 @@ function seasonEnd(s) {
 // Таблица сезона: места по партиям, очки, две черты. Повадки соперников только там, где они держатся весь сезон
 function standings(s) {
   const O = League.table(s), H = League.habits(s), k = League.cur(s), top = s.table === TOP, up = O.filter(x => x.zone > 0).length, low = O.findIndex(x => x.zone < 0), far = x => Math.abs(x) < 5 ? 'цена как у рынка' : `цена на ${Math.abs(x)}% ${x < 0 ? 'ниже' : 'выше'} рынка`;
-  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${x.place}. <b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${usd(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
+  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${usd(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
   const slow = H.games && H.start[0] < .7 * H.rest ? `<p>За первые два периода вы вкладываете в фабрику в среднем ${usd(H.start[0])}, соперники ${usd(H.rest)}.</p>` : '';
   return `<table class="season"><thead><tr><th>Фирма</th><th>Места</th><th>Очки</th></tr></thead><tbody>${O.map((x, i) => (i === low && low > 0 ? cut(`Ниже черты: ${INTO[s.table - 1]}`) : '') + row(x) + (i === up - 1 ? cut(top ? 'Выше черты: медали лиги' : `Выше черты: ${INTO[s.table + 1]}`) : '')).join('')}</tbody></table>${k < League.GAMES ? `<p>Дальше: ${s.mk.slice(k).map(id => `«${market(id)}»`).join(', ')}.</p>` : ''}${slow}${H.games && s.table > 1 ? '<p class="mut">За этим столом соперники меняют план под рынок, постоянных повадок у них нет.</p>' : ''}`;
 }
 // Итог сезона, до трёх строк
 function seasonSum(s) {
   const x = League.sum(s), c = x.cost, who = x.near.i ? s.names[x.near.i - 1] : '';
-  return [`Лучшая партия: «${market(s.mk[x.best.k])}», ${nth(x.best.pl)} место.`, `Ближе всех «${who}»: выше вас в ${x.near.above} ${plu(x.near.above, 'партии', 'партиях', 'партиях')} из ${League.GAMES}.`,
+  return [`Лучшая партия: «${market(s.mk[x.best.k])}», ${nth(x.best.pl)} место.`, x.near.above ? `Ближе всех «${who}»: выше вас в ${x.near.above} ${plu(x.near.above, 'партии', 'партиях', 'партиях')} из ${League.GAMES}.` : `Ближе всех «${who}», но ни в одной партии не выше вас.`,
     ...(c && c.rif > 0 ? [`${['Дороже всего обходился старт', 'Дороже всего обходилась середина партии', 'Дороже всего обходился конец партии'][c.part]}: минус ${num(c.rif)} РИФ за ${['', 'одну партию', 'две партии', 'три партии', 'четыре партии', 'пять партий'][c.games]}${c.why ? `, главная причина ${c.why === 'inv' ? 'вложения' : 'цена, выпуск и маркетинг'}` : ''}.`] : [])];
 }
 // Карточка сезона на начальном экране: единственная чёрная кнопка ведёт в сезон

@@ -38,6 +38,12 @@ function story(v) {
   if (f.goods > 0 && Math.abs(fp - f.p) >= 1 && (f.lost > f.goods * .02 || f.inv > f.goods * .02)) s += fp <= 5 ? 'Распродать всё не вышло бы ни при какой разумной цене. ' : `Ровно всё разошлось бы при цене $${fp}. `;
   return s + (v === 1 ? `Вы на ${nth(a, 'м')} месте.` : a < b ? `Вы поднялись с ${nth(b, 'го')} места на ${nth(a)}.` : a > b ? `Вы опустились с ${nth(b, 'го')} места на ${nth(a)}.` : `Место прежнее, ${nth(a)}.`);
 }
+// Чем заняты лидер и сосед по таблице. Только числа из отчёта, глаголов при имени нет: «Клемма» женского рода
+const SAYS = {
+  full: x => `склад был полон, цена теперь $${x.p}.`, short: x => `товара не хватило, цена теперь $${x.p}.`, plant: x => `в фабрику ${usd(x.c)}, выпуск вырастет до ${pcs(x.size)}`,
+  rnd: x => `в НИОКР ${usd(x.r)}, больше всех за столом.`, ads: x => `на маркетинг ${usd(x.m)}, больше всех за столом.`, cheap: x => `штука обходится в ${cents(x.cu)}, дешевле всех.`, sold: x => `продано ${pcs(x.sold)} по $${x.p}, прибыль ${usd(x.profit)}.`
+}, ROLE = { lead: 'лидер', above: 'выше вас', below: 'ниже вас' };
+const said = v => v ? `<ul class="said">${Game.says(G.hist, v).map(x => `<li><b>«${esc(nameOf(x.i))}»</b>, ${ROLE[x.role]}: ${SAYS[x.id](x)}</li>`).join('')}</ul>` : '';
 // Прогноз и факт: что обещал чёрный блок при закрытии и одна причина расхождения
 function facts(v) {
   const x = G.fc?.[v - 1]; if (!x) return '';
@@ -49,7 +55,7 @@ function facts(v) {
 function tSum() {
   const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, { o } = ranks(R), s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
   const T = [['Заказы', num(s(x => x.orders)) + ' ' + ch(x => x.orders)], ['Продано', num(s(x => x.sold)) + ' ' + ch(x => x.sold)], ['Произведено', num(s(x => x.q)) + ' ' + ch(x => x.q)], ['Мощность отрасли', num(s(x => x.size)) + ' ' + ch(x => x.size)], ['Склад отрасли', num(s(x => x.inv))], ['Средняя цена', cents(R.avgPrice)], ['Средняя себестоимость', cents(s(x => x.pc) / Math.max(1, s(x => x.q)))], ['Выручка отрасли', usd(s(x => x.revenue)) + ' ' + ch(x => x.revenue)], ['Загрузка', pct(s(x => x.q) / s(x => x.size))]];
-  return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
+  return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${said(v)}${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
   <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${o.map((i, k) => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td>${v ? k + 1 + '. ' : ''}<b>${esc(nameOf(i))}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${Math.round(x.rif)}</td><td class="wide mut">${pr ? sgn(Math.round(x.rif) - Math.round(pr.firms[i].rif)) : ''}</td></tr>`; }).join('')}</tbody></table></div>
   <div class="box"><h3>Отрасль</h3><dl class="tiles">${T.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></div>`;
 }

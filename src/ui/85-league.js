@@ -22,14 +22,14 @@ function seasonEnd(s) {
 // Таблица сезона: места по партиям, очки, две черты. Повадки соперников только там, где они держатся весь сезон
 function standings(s) {
   const O = League.table(s), H = League.habits(s), k = League.cur(s), top = s.table === TOP, up = O.filter(x => x.zone > 0).length, low = O.findIndex(x => x.zone < 0), far = x => Math.abs(x) < 5 ? 'цена как у рынка' : `цена на ${Math.abs(x)}% ${x < 0 ? 'ниже' : 'выше'} рынка`;
-  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${x.place}. <b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${usd(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
+  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${usd(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
   const slow = H.games && H.start[0] < .7 * H.rest ? `<p>За первые два периода вы вкладываете в фабрику в среднем ${usd(H.start[0])}, соперники ${usd(H.rest)}.</p>` : '';
   return `<table class="season"><thead><tr><th>Фирма</th><th>Места</th><th>Очки</th></tr></thead><tbody>${O.map((x, i) => (i === low && low > 0 ? cut(`Ниже черты: ${INTO[s.table - 1]}`) : '') + row(x) + (i === up - 1 ? cut(top ? 'Выше черты: медали лиги' : `Выше черты: ${INTO[s.table + 1]}`) : '')).join('')}</tbody></table>${k < League.GAMES ? `<p>Дальше: ${s.mk.slice(k).map(id => `«${market(id)}»`).join(', ')}.</p>` : ''}${slow}${H.games && s.table > 1 ? '<p class="mut">За этим столом соперники меняют план под рынок, постоянных повадок у них нет.</p>' : ''}`;
 }
 // Итог сезона, до трёх строк
 function seasonSum(s) {
   const x = League.sum(s), c = x.cost, who = x.near.i ? s.names[x.near.i - 1] : '';
-  return [`Лучшая партия: «${market(s.mk[x.best.k])}», ${nth(x.best.pl)} место.`, `Ближе всех «${who}»: выше вас в ${x.near.above} ${plu(x.near.above, 'партии', 'партиях', 'партиях')} из ${League.GAMES}.`,
+  return [`Лучшая партия: «${market(s.mk[x.best.k])}», ${nth(x.best.pl)} место.`, x.near.above ? `Ближе всех «${who}»: выше вас в ${x.near.above} ${plu(x.near.above, 'партии', 'партиях', 'партиях')} из ${League.GAMES}.` : `Ближе всех «${who}», но ни в одной партии не выше вас.`,
     ...(c && c.rif > 0 ? [`${['Дороже всего обходился старт', 'Дороже всего обходилась середина партии', 'Дороже всего обходился конец партии'][c.part]}: минус ${num(c.rif)} РИФ за ${['', 'одну партию', 'две партии', 'три партии', 'четыре партии', 'пять партий'][c.games]}${c.why ? `, главная причина ${c.why === 'inv' ? 'вложения' : 'цена, выпуск и маркетинг'}` : ''}.`] : [])];
 }
 // Карточка сезона на начальном экране: единственная чёрная кнопка ведёт в сезон
