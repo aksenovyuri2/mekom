@@ -56,7 +56,7 @@ const Review = (() => {
         for (let j = 1; j < n; j++) { const x = Math.min(Math.round(g.a[j] * kA + g.b[j] * kY + g.r[j] * kH), inv[j]); inv[j] -= x; sum += x; }
         const x = Math.min(Math.round(mine), g0), early = net - (pc + c - dep + m + r), loan = Math.max(0, -early); inv[0] = g0 - x; sum += x;
         const fee = (P.rate + .01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit) - (early > 0 ? P.rate / 8 * early : 0) + P.store * Math.min(i0, inv[0]), gC = invC + pc, cg = g0 > 0 ? gC * x / g0 : 0, pbt = p * x - cg - dep - m - r - fee, tax = P.tax * pbt;
-        ret += pbt - tax; net = early + p * x - dep - fee - tax; invC = gC - cg; grow = sold > 0 ? x / sold : x > 0 ? 9 : P.e === 2 ? 0 : 1; sold = x; mkt = sum / (all || 1); all = sum; u = q / sz; K += c - dep;
+        ret += pbt - tax; net = early + p * x - dep - fee - tax; invC = gC - cg; grow = sold > 0 ? x / sold : x > 0 ? 9 : P.e >= 2 ? 0 : 1; sold = x; mkt = sum / (all || 1); all = sum; u = q / sz; K += c - dep;
       }
       return 50 * ret / (T + 1) / snaps[0].ret0 + Math.min(20, 10 * n * (Hm + Hr) / (sH + Hm + Hr)) + Math.min(20, 10 * n * K / (sK + K)) + 10 * (1 - Math.abs(u - .8)) + (all ? Math.min(20, 10 * n * sold / all) : 0) + Math.min(20, 10 * grow / (mkt || 1));
     }

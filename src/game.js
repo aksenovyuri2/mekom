@@ -6,7 +6,7 @@ const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
-  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
+  const ME = 0, E = 3, START = 800, CAP = [1000, 1250, 1500, null];
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
   // Места фирм по РИФ, при равенстве выше та, что раньше в списке
   const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };

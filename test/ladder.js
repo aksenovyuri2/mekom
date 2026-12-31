@@ -6,12 +6,6 @@
 const { Model: M } = require('../src/model.js'), { Brain: B } = require('../src/brain.js'), { Scenario: C } = require('../src/scenario.js'), { Game: G } = require('../src/game.js');
 const n = 8, clone = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
 
-// Предположение о соперниках по опросу и прошлым отчётам
-function assume(S, prev, as, t, T) {
-  const F = S.firms, L = prev.firms; let k0 = 0, k1 = 0, a = 0, b = 0; for (let j = 1; j < n; j++) { k0 += F[j].K; k1 += L[j].m + 400; }
-  const G = F.map((f, j) => j ? as.g * f.K / k0 : 0); for (let j = 1; j < n; j++) { a += L[j].p * G[j]; b += G[j]; } const k = as.p / (a / b);
-  return F.map((f, j) => j ? { p: Math.max(1, L[j].p * k), q: Math.max(0, G[j] - f.inv), m: as.m * (L[j].m + 400) / k1, c: L[j].c, r: t === T ? 0 : t === 1 ? 6000 : L[j].r } : null);
-}
 // Цена с самой большой прибылью в прогнозе. От цены зависят только продажи, поэтому полный отчёт не нужен
 function bestPrice(S, o, d, t, P) {
   const f = S.firms[0], g = f.inv + d.q, pc = d.q > 0 ? M.unitCost(d.q, f.K) * d.q : 0, uc = g > 0 ? (f.invC + pc) / g : 0;
@@ -28,11 +22,11 @@ function bestPrice(S, o, d, t, P) {
 // Партия. who: функция вложений или 'strong' (вложения планирует, как гроссмейстер). Цену оба берут из прогноза.
 // blind: без опроса рынка. Тогда 'strong' ставит свою цену, остальные считают, что соперники повторят прошлый ход
 function play(g, table, who, { T = 8, scen, blind, seed = g * 131 + 1 } = {}) {
-  const sc = C.build(scen || C.LIST[g % C.LIST.length].id, T, g * 31 + 5, 2), z = M.start(n), S = z.S, bots = B.seats(table, g * 3 + 1), me = [{ lv: 3, style: g % 4 }, ...Array(7).fill(null)]; let prev = z.R, minds = null, mine = null;
+  const sc = C.build(scen || C.LIST[g % C.LIST.length].id, T, g * 31 + 5, G.E), z = M.start(n), S = z.S, bots = B.seats(table, g * 3 + 1), me = [{ lv: 3, style: g % 4 }, ...Array(7).fill(null)]; let prev = z.R, minds = null, mine = null;
   for (let t = 1; t <= T; t++) {
     const path = sc.seen(t), P = path[t], x = B.decide({ S, prev, path, T, bots, seed, minds }), D = x.D; minds = x.minds; let d;
     if (who === 'strong') { const y = B.decide({ S, prev, path, T, bots: me, seed: seed + 1, minds: mine }); d = y.D[0]; mine = y.minds; } else d = B.fit(S, 0, who({ t, T, f: S.firms[0], P, fr: (t - 1) / (T - 1) }), P);
-    if (!blind || who !== 'strong') d.p = bestPrice(S, assume(S, prev, blind ? G.total(S, prev.firms) : G.survey({ S, D, table, seed }), t, T), d, t, P);
+    if (!blind || who !== 'strong') d.p = bestPrice(S, G.field(S, prev, T, blind ? G.total(S, prev.firms) : G.survey({ S, D, table, seed }), null, P), d, t, P);
     D[0] = d; prev = M.step(S, D, sc.real[t]);
   }
   const r = prev.firms.map(f => f.rif); return { pl: r.filter(v => v > r[0]).length + 1, rif: r[0], best: Math.max(...r.slice(1)), r, bots };
@@ -64,7 +58,7 @@ function search(table, scen, [k1, n1, k2, n2, n3], from) {
 }
 const GOAL = [ // стол: SIMPLE, заученный план (худший рынок, среднее), strong; у «Классики» за столом 2 своя норма
   { simple: [75, 90], strong: [85, 100] }, { simple: [3, 12], worst: 40, classic: 55, avg: 30, strong: [55, 70] }, { simple: [0, 5], worst: 20, avg: 10, strong: [35, 50] }, { simple: [0, 1], worst: 5, avg: 5, strong: [10, 17] }];
-module.exports = { M, B, C, n, clone, assume, bestPrice, play, sched, SIMPLE, PLANS, seq, mean, sum, run, search };
+module.exports = { M, B, C, G, n, clone, bestPrice, play, sched, SIMPLE, PLANS, seq, mean, sum, run, search };
 if (require.main !== module) return;
 
 const mode = process.argv[2] || 'all', t0 = Date.now(), sec = () => `${((Date.now() - t0) / 1000).toFixed(0)} с`, num = process.argv.slice(3).map(Number);

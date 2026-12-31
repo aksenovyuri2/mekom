@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Сценарии: как меняются спрос, вкусы покупателей и цена денег от периода к периоду.
-// Ожидания знают и игрок, и боты, real[t] - то, что случится на деле. С e = 2 посреди партии выходят новости.
+// Ожидания знают и игрок, и боты, real[t] - то, что случится на деле. С e от 2 посреди партии выходят новости.
 // ---------------------------------------------------------------------------
 const Scenario = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
@@ -75,12 +75,12 @@ const Scenario = (() => {
       let v;
       if (s.hidden) { if (t > 1) walk = Math.min(1.5, Math.max(.6, walk * (1 + (R() - .5) * .3))); v = { d: walk, ...fixed }; }
       else v = s.f((t - 1) / (T - 1));
-      const P = { ...M.BASE, wP: w[0] / 100, wM: w[1] / 100, wR: w[2] / 100, ...(v.rate ? { rate: r5(v.rate) } : {}), ...(v.limit ? { limit: v.limit } : {}), ...(v.tax ? { tax: v.tax } : {}), ...(e === 2 ? { e } : {}) };
+      const P = { ...M.BASE, wP: w[0] / 100, wM: w[1] / 100, wR: w[2] / 100, ...(v.rate ? { rate: r5(v.rate) } : {}), ...(v.limit ? { limit: v.limit } : {}), ...(v.tax ? { tax: v.tax } : {}), ...(e >= 2 ? { e } : {}) };
       const x = (R() * 2 - 1) * s.noise;
       base.push({ ...P, idx: v.d, demand: M.BASE.demand * v.d });
       fact.push({ ...P, idx: v.d * (1 + x), demand: M.BASE.demand * v.d * (1 + x) });
     }
-    const list = e === 2 && Scenario.NEWS && s.id !== 'classic' ? toss(w, T, seed) : [];
+    const list = e >= 2 && Scenario.NEWS && s.id !== 'classic' ? toss(w, T, seed) : [];
     // условия P периода k, если известны новости по период t включительно
     const add = (P, k, t) => list.reduce((x, n) => n.t > t || k < n.on || k >= n.off ? x
       : n.v ? { ...x, wP: n.v[0] / 100, wM: n.v[1] / 100, wR: n.v[2] / 100 } : n.limit ? { ...x, limit: x.limit + n.limit } : { ...x, idx: x.idx * n.d, demand: x.demand * n.d }, P);

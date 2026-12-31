@@ -118,7 +118,7 @@ const Brain = (() => {
           const pbt = rev - cg - dep[i] - m[i] - r[i] - ic - st, tax = P.tax * pbt;
           ret[i] += pbt - tax;
           net[i] = early[i] + rev - dep[i] - ic - st - tax;
-          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : x > 0 ? 9 : P.e === 2 ? 0 : 1; sold[i] = x; sa += x;
+          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : x > 0 ? 9 : P.e >= 2 ? 0 : 1; sold[i] = x; sa += x;
         }
         mkt = sa / (soldAll || 1); soldAll = sa;
         if (log) log.push({ t, p: [...p], g: [...g], m: [...m], c: [...c], r: [...r], o: [...o], K: [...K], ret: [...ret], u: [...u], Hr: [...Hr], sold: [...sold], net: [...net], inv: [...inv] });
