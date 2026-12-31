@@ -8,7 +8,7 @@ function closed(x) { // x: прогноз, с которым закрыли пе
   <dl class="facts"><div><dt>Прибыль</dt><dd class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</dd>${x ? `<dd class="was1">ждали ${usd(x.profit)}</dd>` : ''}</div><div><dt>Продано по $${f.p}</dt><dd>${pcs(f.sold)}</dd>${x ? `<dd class="was1">ждали ${num(Math.min(x.orders, x.goods))}</dd>` : ''}</div></dl></div>
   <div class="mid1"><p>${f.lost > 0 ? `Товара не хватило: ${num(f.lost)} ${plu(f.lost, 'заказ ушёл', 'заказа ушло', 'заказов ушло')} впустую.` : f.inv > 0 ? `На складе осталось ${pcs(f.inv)}` : 'Весь товар продан.'}</p>
   <ul>${says.map(y => `<li><b>«${esc(nameOf(y.i))}»</b>, ${ROLE[y.role]}: ${SAYS[y.id](y)}</li>`).join('')}</ul></div>
-  <div class="end"><button class="go" id="nextB" type="button">К периоду ${v + 1}</button><button class="link" id="moreB" type="button">Подробнее</button></div>`;
+  <div class="end"><div class="stick"><button class="go" id="nextB" type="button">К периоду ${v + 1}</button></div><button class="link" id="moreB" type="button">Подробнее</button></div>`;
   E('desk').hidden = true; D.hidden = false; E('game').className = ''; steps(); tabs(); pane(); if (!sideQ.matches) scrollTo(0, 0);
   E('nextB').onclick = e => { if (e.detail > 1 || Date.now() - born < 350) { Stage.skip(); return; } nextTurn(); }; E('nextB').onkeydown = e => { if (e.repeat) e.preventDefault(); }; E('moreB').onclick = () => openSheet('sum');
   E('nextB').focus({ preventScroll: true }); act(R);
