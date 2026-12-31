@@ -12,7 +12,7 @@ const rule = v => ({ t, T, f, x, sc }) => {
   return { ...d, p };
 };
 // Партия целиком через договор функций. who(ход) → решение игрока. rivals: 'bots' или функция вместо ботов
-function play({ scen, T = 8, seed, e = 2, table = 1, bots = B.seats(table, seed), who = rule(SIMPLE), rivals }) {
+function play({ scen, T = 8, seed, e = G.E, table = 1, bots = B.seats(table, seed), who = rule(SIMPLE), rivals }) {
   const sc = C.build(scen, T, seed, e), { S, R } = M.start(8), g = { scen, T, seed, e, table, sc, bots, moves: [], hist: [R], snaps: [], as: [], minds: [] }; let minds = null;
   for (let t = 1; t <= T; t++) {
     const prev = g.hist[t - 1], path = sc.seen(t), out = rivals ? { D: rivals(t, S), minds } : B.decide({ S, prev, path, T, bots, seed, minds });

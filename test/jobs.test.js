@@ -20,8 +20,8 @@ function open(W, text = core) { delete require.cache[require.resolve(src('jobs')
 
 process.on('exit', () => { if (!over) ok(false, 'проверка фонового счёта не дошла до конца'); });
 (async () => {
-  const g = play({ scen: 'boom', seed: 77, table: 2 }), z = M.start(8), move = { S: z.S, prev: z.R, path: g.sc.seen(1), T: 8, bots: B.seats(3, 77), seed: 77, minds: null }, game = { scen: 'boom', T: 8, seed: 77, e: 2, moves: g.moves };
-  const half = { scen: 'boom', T: 8, seed: 77, e: 2, bots: g.bots, moves: g.moves.slice(0, 5), sealed: null, minds: g.minds[4], draft: g.moves[4][0] }, walk = x => { const s = G.autoSteps(x); let r; while (!(r = s.next()).done); return r.value; };
+  const g = play({ scen: 'boom', seed: 77, table: 2 }), z = M.start(8), move = { S: z.S, prev: z.R, path: g.sc.seen(1), T: 8, bots: B.seats(3, 77), seed: 77, minds: null }, game = { scen: 'boom', T: 8, seed: 77, e: G.E, moves: g.moves };
+  const half = { scen: 'boom', T: 8, seed: 77, e: G.E, bots: g.bots, moves: g.moves.slice(0, 5), sealed: null, minds: g.minds[4], draft: g.moves[4][0] }, walk = x => { const s = G.autoSteps(x); let r; while (!(r = s.next()).done); return r.value; };
   const want = { decide: B.decide(move), auto: walk(half), review: V.run(game) }, input = { decide: move, auto: half, review: game }, kinds = Object.keys(input), was = JSON.stringify(input);
   ok(same(want.decide, B.decide(clone(move))) && same(want.review, V.run(clone(game))), 'прямой вызов повторяется и после JSON');
   for (const [name, W] of [['на странице', null], ['в отдельном потоке', Thread]]) {
