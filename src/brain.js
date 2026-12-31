@@ -237,7 +237,7 @@ const Brain = (() => {
   // даёт каждому из четырёх стилей, learn - как быстро поправляет прогноз по отчётам
   const LEVELS = [
     { rule: true, slip: .15 },
-    { school: .5, own: 14, blur: .06, slip: .08, push: .7, hold: true, first: .95, odd: 2.6 },
+    { school: .5, own: 14, blur: .06, slip: .08, push: .7, hold: true, first: .95, odd: 2.2 },
     { school: .5, own: 14, blur: .04, slip: .04, push: .7, hold: true, first: .95 },
     { sweeps: 8, evals: 30, own: 260, blur: .02, slip: 0, free: true, learn: .5, press: .5, starts: 60 }
   ];
@@ -371,7 +371,7 @@ const Brain = (() => {
   function decide(ctx) { const g = steps(ctx); let x; while (!(x = g.next()).done); return x.value; }
 
   // Кто сидит за столом: уровни семи соперников
-  const TABLES = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 1, 1, 2, 2], [1, 1, 1, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3, 3]];
+  const TABLES = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 1, 1, 1, 2], [1, 1, 1, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3, 3]];
   // Сила столов для рейтинга. Числа подобраны по прогонам, см. test/ladder.js
   const POWER = [730, 1000, 1180, 1410];
   // Без прогноза играть труднее: стол считаем сильнее на столько. Замер: простому игроку прогноз даёт около 200, сильному около 40
