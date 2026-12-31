@@ -118,7 +118,7 @@ const Brain = (() => {
           const pbt = rev - cg - dep[i] - m[i] - r[i] - ic - st, tax = P.tax * pbt;
           ret[i] += pbt - tax;
           net[i] = early[i] + rev - dep[i] - ic - st - tax;
-          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : x > 0 ? 9 : P.e === 2 ? 0 : 1; sold[i] = x; sa += x;
+          inv[i] = iv; invC[i] = gC[i] - cg; gr[i] = sold[i] > 0 ? x / sold[i] : x > 0 ? 9 : P.e >= 2 ? 0 : 1; sold[i] = x; sa += x;
         }
         mkt = sa / (soldAll || 1); soldAll = sa;
         if (log) log.push({ t, p: [...p], g: [...g], m: [...m], c: [...c], r: [...r], o: [...o], K: [...K], ret: [...ret], u: [...u], Hr: [...Hr], sold: [...sold], net: [...net], inv: [...inv] });
@@ -139,16 +139,16 @@ const Brain = (() => {
   const plan = (...v) => Float64Array.from(v);
   //            U0   M0    C0     R0     R1    RD  G1  GD  M1     U1   UL   ML     CL
   const BOOK = [
-    plan(.92, 0,    16000, 800,   800,  .5, .3, .6, 0,     .86, .8, 0,     3),  // «заяц»: дёшево и много
-    plan(.88, 6500, 7000,  12000, 8000, .8, .3, .5, 9000,  .86, .8, 20000, 2), // «слон»: НИОКР и высокая цена
+    plan(.92, 0,    22000, 800,   800,  .5, .5, .6, 0,     .86, .8, 0,     3),  // «заяц»: дёшево и много
+    plan(.88, 6500, 10000, 10000, 8000, .8, .3, .5, 9000,  .86, .8, 20000, 2), // «слон»: НИОКР и высокая цена
     plan(.91, 8500, 14000, 900,   300,  .5, .4, .6, 15000, .88, .8, 25000, 2),  // «витрина»: ставка на рекламу
-    plan(.90, 1500, 12000, 9500,  7500, .6, .4, .6, 3000,  .86, .8, 6000,  2)   // «середняк»
+    plan(.90, 1500, 14000, 8500,  6500, .6, .45, .6, 3000,  .86, .8, 6000,  2)   // «середняк»
   ];
   const clampPlan = q => { for (let d = 0; d < LEN; d++) q[d] = Math.min(HI[d], Math.max(LO[d], q[d])); return q; };
   // Вкусы покупателей другие, чем были: если НИОКР весит больше, растёт и бюджет на него. С маркетингом так же
   function bend(q, a, b) {
     const x = q.slice(); if (a.wR === b.wR && a.wM === b.wM) return x;
-    const kr = pow(b.wR / a.wR, .8), km = pow(b.wM / a.wM, .8), dr = 15000 * (b.wR - a.wR), dm = 10000 * (b.wM - a.wM);
+    const kr = b.wR / a.wR, km = pow(b.wM / a.wM, .8), dr = 22000 * (b.wR - a.wR), dm = 10000 * (b.wM - a.wM);
     for (const d of [R0, R1]) x[d] = x[d] * kr + dr; for (const d of [M0, M1, ML]) x[d] = x[d] * km + dm; return clampPlan(x);
   }
   // План сыгранного периода превращаем в план следующего
@@ -164,12 +164,14 @@ const Brain = (() => {
     const c = 1 + (R() < .5 ? 1 : 0) + (R() < .2 ? 1 : 0), z2 = R(), sc = z2 < .33 ? 1 : z2 < .66 ? .4 : .13;
     for (let j = 0; j < c; j++) { const d = Math.floor(R() * LEN); x[d] = Math.min(HI[d], Math.max(LO[d], x[d] + R.n() * STEP[d] * sc)); }
   }
+  // Чего хочет фирма i: свой РИФ минус k от среднего РИФ остальных. С k > 0 она готова потерять немного сама, чтобы соперники потеряли больше
+  function gain(r, i, k) { if (!k) return r[i]; let v = 0; for (let j = 0; j < r.length; j++) v += r[j]; return r[i] - k * (v - r[i]) / (r.length - 1); }
   // Улучшаем план фирмы i против планов остальных
-  function improve(sim, S, plans, path, T, R, i, evals, free) {
-    let best = sim.run(S, plans, path, T)[i], cur = plans[i].slice(), next = new Float64Array(LEN);
+  function improve(sim, S, plans, path, T, R, i, evals, free, k) {
+    let best = gain(sim.run(S, plans, path, T), i, k), cur = plans[i].slice(), next = new Float64Array(LEN);
     for (let e = 0; e < evals; e++) {
       plans[i] = cur; mutate(cur, next, R, free, plans); plans[i] = next;
-      const v = sim.run(S, plans, path, T)[i];
+      const v = gain(sim.run(S, plans, path, T), i, k);
       if (v > best) { best = v; const x = cur; cur = next; next = x; }
     }
     plans[i] = cur; return best;
@@ -182,12 +184,14 @@ const Brain = (() => {
   // --- Уровни --------------------------------------------------------------
   // sweeps/evals - сколько раз бот пересчитывает планы соперников. Ноль: считает, что они продолжат как раньше.
   // own - сколько вариантов своего плана он пробует, blur - погрешность прогноза чужих решений, slip - своих бюджетов,
-  // cap - какую часть кредита готов занять, free - готов сменить стиль на чужой, learn - как быстро поправляет прогноз по отчётам
+  // push - насколько важно обойти соседей, а не просто заработать, см. gain. У гроссмейстера это press: столько он добавляет,
+  // только если соперники слабее. free - готов сменить стиль на чужой, starts - сколько попыток даёт каждому из четырёх стилей,
+  // learn - как быстро поправляет прогноз по отчётам
   const LEVELS = [
     { rule: true, slip: .15 },
-    { sweeps: 0, evals: 0, own: 24, blur: .1, slip: .12, cap: .97 },
-    { sweeps: 3, evals: 16, own: 100, blur: .05, slip: .04 },
-    { sweeps: 8, evals: 30, own: 260, blur: .02, slip: 0, free: true, learn: .5 }
+    { sweeps: 0, evals: 0, own: 14, blur: .1, slip: .12, push: .4 },
+    { sweeps: 3, evals: 16, own: 40, blur: .05, slip: .04 },
+    { sweeps: 8, evals: 30, own: 260, blur: .02, slip: 0, free: true, learn: .5, press: .5, starts: 60 }
   ];
   // Стили новичков: доли денег на НИОКР и маркетинг, загрузка, цена в первом периоде
   const STYLE = [
@@ -246,13 +250,12 @@ const Brain = (() => {
   // Сначала прогноз: как доиграют партию все фирмы, если судить только по отчётам. Потом свой план против этого прогноза.
   // old - память с прошлого периода: прогноз, свой план и поправки, null в начале партии
   function* search(S, i, bot, prev, path, T, R, old) {
-    const L = LEVELS[bot.lv]; if (L.cap) path = path.map(P => ({ ...P, limit: P.limit * L.cap }));
-    const n = S.n, t = S.t + 1, P = path[t], sim = new Sim(n), twice = old ? 1 : 2, size = (n + 1) * LEN; let Q, own, fix = Array.from({ length: n }, () => [0, 0, 0, 0]);
+    const n = S.n, t = S.t + 1, P = path[t], L = LEVELS[bot.lv], sim = new Sim(n), twice = old ? 1 : 2, size = (n + 1) * LEN; let Q, own, fix = Array.from({ length: n }, () => [0, 0, 0, 0]);
     if (old) {
       Q = unpack(old.slice(0, size)); own = Q.pop();
       if (L.learn) fix = Q.map((q, j) => { // сверяем прошлый прогноз с отчётом. Храним логарифмы, в тысячных
         const x = prev.firms[j], a = [x.u, x.m, x.c, x.r], b = [q[U0], q[M0], q[C0], q[R0]];
-        return a.map((v, d) => { const w = old[size + j * 4 + d] / 1000, o = d ? OFF : .05; return Math.round(1000 * (w + L.learn * (clamp(ln((v + o) / (b[d] + o)), -1.4, 1.1) - w))) / 1000 + 0; });
+        return a.map((v, d) => { const w = (old[size + j * 4 + d] || 0) / 1000, o = d ? OFF : .05; return Math.round(1000 * (w + L.learn * (clamp(ln((v + o) / (b[d] + o)), -1.4, 1.1) - w))) / 1000 + 0; });
       });
     } else {
       const k = Math.floor(R() * 4), open = style => bend(BOOK[style], M.BASE, path[1]);
@@ -266,7 +269,10 @@ const Brain = (() => {
         return clampPlan(y);
       });
     }
-    const K = fix.map(a => a.map(exp)), W = Q.map((q, j) => skew(q, K[j])), sweeps = L.sweeps * twice, part = L.own * twice / 2, all = sweeps * n * L.evals + 2 * part;
+    // Соперники вкладывают в фабрику меньше, чем расчётливый игрок: значит они слабее, и гроссмейстер идёт на обострение.
+    // Семь равных так разорили бы друг друга, поэтому за своим столом он бережёт прибыль
+    const soft = -fix.reduce((a, x, j) => a + (j === i ? 0 : x[2]), 0) / (n - 1), k = L.push || (L.press || 0) * clamp((soft - .05) / .25, 0, 1);
+    const K = fix.map(a => a.map(exp)), W = Q.map((q, j) => skew(q, K[j])), sweeps = L.sweeps * twice, part = L.own * twice / 2, tries = 5 * (L.starts || 0), all = sweeps * n * L.evals + tries + 2 * part;
     for (let s = 1; s <= sweeps; s++) { for (let j = 0; j < n; j++) { W[j] = Q[j]; improve(sim, S, W, path, T, R, j, L.evals, true); Q[j] = W[j]; W[j] = skew(Q[j], K[j]); } yield s * n * L.evals / all; }
     // бюджеты, урезанные по деньгам, пишем в прогноз как есть, чтобы потом сверить их с отчётом
     let log = []; sim.run(S, Q, path, T, null, log); Q.forEach((q, j) => { q[U0] = log[0].u[j]; q[M0] = log[0].m[j]; q[C0] = log[0].c[j]; q[R0] = log[0].r[j]; });
@@ -275,11 +281,16 @@ const Brain = (() => {
       const x = q.slice(), b = L.blur; x[U0] *= 1 + b * R.n(); x[M0] = more(x[M0], exp(5 * b * R.n())); x[R0] = more(x[R0], exp(4 * b * R.n())); x[C0] = more(x[C0], exp(3 * b * R.n()));
       return clampPlan(x);
     });
-    for (let k = 1; k <= 2; k++) { improve(sim, S, V, path, T, R, i, part, L.free); yield 1 - (2 - k) * part / all; }
+    if (tries) { // пробуем прошлый план и все четыре стиля, продолжаем с лучшего: одно начало часто заводит в тупик
+      let top = null;
+      for (const q of [own, ...BOOK.map(q => { const x = bend(q, M.BASE, P); return t > 1 ? shift(x, S.firms[i].K, t === T) : x; })]) { V[i] = q; const v = improve(sim, S, V, path, T, R, i, L.starts, L.free, k); if (!top || v > top.v) top = { v, q: V[i] }; }
+      V[i] = top.q; yield 1 - 2 * part / all;
+    }
+    for (let s = 1; s <= 2; s++) { improve(sim, S, V, path, T, R, i, part, L.free, k); yield 1 - (2 - s) * part / all; }
     const mind = pack([...Q, V[i]]); if (L.learn) for (const a of fix) for (const v of a) mind.push(Math.round(v * 1000) + 0);
     if (L.slip) for (const d of [M0, C0, R0]) V[i][d] *= exp(L.slip * 1.5 * R.n());
     log = []; sim.run(S, V, path, T, null, log); const x = log[0], p0 = Math.round(x.p[i] * (1 + L.slip * .3 * R.n())); let bp = p0;
-    if (!L.slip) { let bv = -1e9; for (let p = Math.max(P.pMin, p0 - 2); p <= p0 + 3; p++) { const v = sim.run(S, V, path, T, { i, p })[i]; if (v > bv) { bv = v; bp = p; } } }
+    if (!L.slip) { let bv = -1e9; for (let p = Math.max(P.pMin, p0 - 2); p <= p0 + 3; p++) { const v = gain(sim.run(S, V, path, T, { i, p }), i, k); if (v > bv) { bv = v; bp = p; } } }
     return { d: fit(S, i, { p: bp, q: x.u[i] * S.firms[i].K / 40, m: x.m[i], c: x.c[i], r: x.r[i] }, P), mind };
   }
 
@@ -303,7 +314,7 @@ const Brain = (() => {
   // Кто сидит за столом: уровни семи соперников
   const TABLES = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1], [1, 1, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3, 3]];
   // Сила столов для рейтинга. Числа подобраны по прогонам, см. test/ladder.js
-  const POWER = [730, 1000, 1180, 1380];
+  const POWER = [730, 1000, 1180, 1410];
   // Без прогноза играть труднее: стол считаем сильнее на столько. Замер: простому игроку прогноз даёт около 200, сильному около 40
   const BONUS = 100;
   // Рассадка по зерну партии: уровни и стили перемешаны

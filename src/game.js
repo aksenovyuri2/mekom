@@ -6,7 +6,7 @@ const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
-  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
+  const ME = 0, E = 3, START = 800, CAP = [1000, 1250, 1500, null];
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
   // Места фирм по РИФ, при равенстве выше та, что раньше в списке
   const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };
@@ -22,7 +22,7 @@ const Game = (() => {
   const BLUR = [.035, .045, .055, .065];
   // В первом периоде отчётов о соперниках ещё нет, поэтому к опросу добавляем обычаи стола, известные всем:
   // s - разброс цен, r - какая доля свободных денег уходит в НИОКР. Замер и новые числа: node test/first.test.js
-  const FIRST = [{ s: .18, r: .11 }, { s: .29, r: .28 }, { s: .18, r: .38 }, { s: .21, r: .29 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
+  const FIRST = [{ s: .18, r: .11 }, { s: .3, r: .27 }, { s: .17, r: .38 }, { s: .23, r: .31 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
     const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;

@@ -109,7 +109,7 @@ const Model = (() => {
       x.profit = x.pbt - x.tax;
       x.net = x.early + x.revenue - x.dep - x.intCost + x.intInc - x.storage - x.tax;
       // два периода без продаж: рост 0. В партиях первой версии остаётся 1, иначе их итоги изменятся
-      x.growth = f.sold > 0 ? x.sold / f.sold : (x.sold > 0 ? 9 : P.e === 2 ? 0 : 1);
+      x.growth = f.sold > 0 ? x.sold / f.sold : (x.sold > 0 ? 9 : P.e >= 2 ? 0 : 1);
       f.K += x.c - x.dep; f.inv = x.inv; f.invC = x.invC; f.net = x.net; f.ret += x.profit;
       x.K = f.K; x.ret = f.ret; x.Hm = f.Hm; x.Hr = f.Hr; x.sizeNext = size(f.K);
       soldAll += x.sold;
