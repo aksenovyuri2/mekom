@@ -20,13 +20,14 @@ const Game = (() => {
 
   // Опрос рынка: настоящие решения соперников с погрешностью, за сильным столом она больше
   const BLUR = [.035, .045, .055, .065];
-  // В первом периоде отчётов о соперниках ещё нет, поэтому к опросу добавляем обычаи стола, известные всем:
-  // s - разброс цен, r - какая доля свободных денег уходит в НИОКР. Замер и новые числа: node test/first.test.js
-  const FIRST = [{ s: .18, r: .11 }, { s: .3, r: .27 }, { s: .17, r: .38 }, { s: .23, r: .31 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
+  // В первом периоде отчётов о соперниках ещё нет, поэтому опрос говорит о них чуть больше: s - разброс цен вокруг средней, r - НИОКР на фирму
+  const FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
-    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;
-    return { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m), ...(S.t === 0 ? FIRST[table] : {}) };
+    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500, as = { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m) };
+    if (S.t) return as;
+    let v = 0, lab = 0; const mean = M.sum(D.slice(1), d => d.p) / (S.n - 1); for (const d of D.slice(1)) { const x = d.p / mean - 1; v += x * x; lab += d.r; }
+    return { ...as, s: Math.round(100 * Math.sqrt(v / (S.n - 1)) * B.exp(s * 2 * R.n())) / 100, r: Math.round(lab / (S.n - 1) * B.exp(s * 3.5 * R.n()) / 100) * 100 };
   }
 
   // Черновик игрока: пустые и лишние значения приводим к ближайшим допустимым
@@ -34,14 +35,15 @@ const Game = (() => {
   const tidy = (d, f, P) => ({ p: whole(d.p, P.pMin, P.pMax), q: whole(d.q, 0, Math.floor(M.size(f.K))), m: whole(d.m, 0, P.cap), c: whole(d.c, 0, P.cap), r: whole(d.r, 0, P.cap) });
 
   // Решения всех фирм, если верить предположениям as. Делим их на семерых: товар по мощности,
-  // цены и маркетинг в тех же пропорциях, что в прошлом периоде, а в первом по обычаям стола
+  // цены и маркетинг в тех же пропорциях, что в прошлом периоде. В первом цены раскладываем веером по их разбросу
   function field(S, prev, T, as, d, P) {
     const t = S.t + 1, F = S.firms, L = prev.firms; let k0 = 0, k1 = 0, a = 0, b = 0;
     for (let j = 1; j < S.n; j++) { k0 += F[j].K; k1 += L[j].m + 400; }
     const g = F.map((f, j) => j ? as.g * f.K / k0 : 0);
     for (let j = 1; j < S.n; j++) { a += L[j].p * g[j]; b += g[j]; }
-    const k = a > 0 ? as.p / (a / b) : 1, fan = j => t === 1 && as.s ? 1 + as.s * FAN[j] : 1;
-    const lab = (f, q) => t === T ? 0 : t > 1 ? null : as.r == null ? 6000 : as.r * Math.max(0, f.net + P.dep * f.K + P.limit - (q > 0 ? M.unitCost(q, f.K, P) * q : 0));
+    const k = a > 0 ? as.p / (a / b) : 1, fan = j => t === 1 && as.s ? Math.max(.3, 1 + as.s * FAN[j]) : 1;
+    // в записях прежних выпусков r меньше единицы: доля свободных денег
+    const lab = (f, q) => t === T ? 0 : t > 1 ? null : as.r == null ? 6000 : as.r >= 1 ? as.r : as.r * Math.max(0, f.net + P.dep * f.K + P.limit - (q > 0 ? M.unitCost(q, f.K, P) * q : 0));
     return F.map((f, j) => { if (!j) return d; const q = Math.max(0, g[j] - f.inv); return { p: Math.max(1, L[j].p * k * fan(j)), q, m: as.m * (L[j].m + 400) / k1, c: L[j].c, r: lab(f, q) ?? L[j].r }; });
   }
 
@@ -131,6 +133,6 @@ const Game = (() => {
       return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
     });
   }
-  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, backSteps, says };
+  return { E, START, CAP, BONUS: B.BONUS, BLUR, places, total, survey, field, guess, can, why, rate, carry, autoSteps, backSteps, says };
 })();
 if (typeof module !== 'undefined') module.exports = { Game };
