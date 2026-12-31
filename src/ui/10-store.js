@@ -30,13 +30,14 @@ const cloud = {
 };
 const blank = { rating: 1000, games: [], cup: 0, medals: [] };
 let PROF = { ...blank, ...(mem.get('profile') || {}) };
-let G = null, tab = 'sum', view = null, wait = false;
+let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = ''; // shut: когда закрыли период, late: что отправили часы
 
-const pack = () => G && { v: 1, seed: G.seed, name: G.name, names: G.names, table: G.table, scen: G.scen, T: G.T, timer: G.timer, left: G.left, hints: G.hints, cup: G.cup, bots: G.bots, moves: G.moves, sealed: G.sealed, pub: G.pub, own: G.own, survey: G.survey, draft: G.draft, as: G.as, done: G.done, result: G.result };
+const pack = () => G && { v: 1, seed: G.seed, name: G.name, names: G.names, table: G.table, scen: G.scen, T: G.T, timer: G.timer, till: G.till, hints: G.hints, cup: G.cup, bots: G.bots, moves: G.moves, sealed: G.sealed, pub: G.pub, own: G.own, survey: G.survey, draft: G.draft, as: G.as, done: G.done, result: G.result };
 const save = () => { mem.set('game', pack()); };
 function unpack(o) {
   if (!o || o.v !== 1 || !Array.isArray(o.moves)) return null;
   const g = { ...o, sc: Scenario.build(o.scen, o.T, o.seed) }, z = M.start(N);
+  if (o.timer && o.till == null) g.till = Date.now() + (o.left ?? o.timer * 60) * 1000; // раньше хранился остаток
   g.S = z.S; g.hist = [z.R]; g.snaps = [];
   o.moves.forEach((D, i) => { g.snaps.push(clone(g.S)); g.hist.push(M.step(g.S, D, g.sc.real[i + 1])); });
   return g;

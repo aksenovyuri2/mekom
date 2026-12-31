@@ -14,9 +14,9 @@ E('cup').onclick = () => fresh(() => cupGame(PROF.cup));
 E('cont').onclick = () => { G = unpack(mem.get('game')); if (G) { show(G.done ? 'final' : 'game'); think(); } };
 function fresh(go) { const s = mem.get('game'); if (s && !s.done && s.moves && s.moves.length) ask('Начать новую партию?', `Незаконченная партия (период ${s.moves.length + 1} из ${s.T}) пропадёт.`, 'Начать новую', () => { G = null; go(); }); else { G = null; go(); } }
 function ask(h, p, y, f) { E('dh').textContent = h; E('dp').textContent = p; E('dy').textContent = y; E('dy').onclick = () => { E('dlg').close(); f(); }; E('dn').onclick = () => E('dlg').close(); E('dlg').showModal(); }
-E('quit').onclick = () => { save(); G = null; job++; show('home'); };
+E('quit').onclick = () => { save(); G = null; wait = false; job++; show('home'); };
 function home() {
-  let g = unpack(mem.get('game')); if (g && !g.S.t) g = null; E('resume').hidden = !g;
+  const g = unpack(mem.get('game')); E('resume').hidden = !g;
   if (g) { const pl = ranks(g.hist[g.hist.length - 1]).p[ME], w = `${TABLES[g.table].n}, «${g.sc.s.name}»`; E('rs1').textContent = g.done ? `Последняя партия: ${pl}-е место` : `Партия не закончена: период ${g.S.t + 1} из ${g.T}`; E('rs2').textContent = g.done ? w : w + (g.S.t ? `, сейчас ${pl}-е место` : ''); E('cont').textContent = g.done ? 'Открыть разбор' : 'Продолжить'; E('cont').className = g.done ? 'alt' : 'go'; }
   E('cup').textContent = PROF.cup ? 'Кубок: ' + CUP[PROF.cup].n.toLowerCase() : 'Играть кубок';
   E('cupnote').textContent = PROF.cup ? `Вы прошли дальше. ${CUP[PROF.cup].n}: ${PROF.cup === 2 ? 'медали за первые три места' : 'нужно место не ниже ' + CUP[PROF.cup].pass}.` : 'Кубок: отборочный тур, полуфинал и финал, столы всё сильнее. В отборе нужно место не ниже 4.';
@@ -25,7 +25,7 @@ function home() {
 }
 // Прибор на обложке
 {
-  const L = [[-90, 'Цена', 'end'], [-45, 'Выпуск', 'end'], [0, 'Инвестиции', 'middle'], [45, 'Реклама', 'start'], [90, 'НИОКР', 'start']], cx = 260, cy = 480;
+  const L = [[-90, 'Цена', 'end'], [-45, 'Выпуск', 'end'], [0, 'Инвестиции', 'middle'], [45, 'Маркетинг', 'start'], [90, 'НИОКР', 'start']], cx = 260, cy = 480;
   E('device').innerHTML = `<rect x="40" y="16" width="440" height="900" rx="58" fill="#e3a500" transform="translate(36 34)"/><rect x="40" y="16" width="440" height="760" rx="58" fill="#2a2927"/><path d="M98 16h324a58 58 0 0 1 58 58v14a58 58 0 0 0-58-58H98a58 58 0 0 0-58 58V74a58 58 0 0 1 58-58z" fill="#4b4945"/><rect x="66" y="44" width="388" height="760" rx="34" fill="#3a3835"/>
   <rect x="88" y="68" width="344" height="196" rx="16" fill="#fff" stroke="#1a1a1a" stroke-width="7"/><svg x="96" y="76" width="328" height="180" viewBox="0 0 400 200">${face(400, 400, 226, 182, 50 * Math.PI / 180)}<text x="200" y="120" text-anchor="middle" font-size="22" fill="#1a1a1a" font-weight="700">РИФ</text><path d="M200 226L${200 + 168 * Math.sin(.42)} ${226 - 168 * Math.cos(.42)}" stroke="#d9230f" stroke-width="4"/><circle cx="200" cy="230" r="34" fill="#1a1a1a"/></svg>
   <text x="260" y="306" text-anchor="middle" font-size="25" font-weight="800" fill="#ffc20e" style="font-family:var(--num);letter-spacing:.02em">мэкометр</text>

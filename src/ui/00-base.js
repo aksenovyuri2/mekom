@@ -4,6 +4,7 @@ const nf = new Intl.NumberFormat('ru-RU'), num = x => nf.format(Math.round(x) ||
 const usd = x => (Math.round(x) < 0 ? '−' : '') + '$' + nf.format(Math.abs(Math.round(x)));
 const cents = x => '$' + x.toFixed(2).replace('.', ','), pct = x => Math.round(x * 100) + '%', sgn = x => (Math.round(x) > 0 ? '+' : '') + num(x);
 const plu = (n, a, b, c) => { const d = Math.abs(n) % 100, e = d % 10; return d > 10 && d < 20 ? c : e === 1 ? a : e > 1 && e < 5 ? b : c; };
+const pcs = x => num(x) + ' шт.';
 const clone = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) }), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 
 const TABLES = [
