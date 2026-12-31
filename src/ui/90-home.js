@@ -14,7 +14,8 @@ function form() {
   return { ...f, table: TABLES[f.table] ? f.table : 1, T: [6, 8, 10, 12].includes(f.T) ? f.T : 8, name: f.name || 'Моя фирма' };
 }
 E('form').onchange = e => { const { name, value, type, checked } = e.target; mem.set('form', { ...mem.get('form'), [name]: type === 'checkbox' ? checked : name === 'name' ? value.trim() : name === 'scen' ? value : +value }); home(); };
-E('form').onsubmit = e => { e.preventDefault(); const g = held('game'); if (g && !g.done && !open) resume('game'); else fresh('game', () => begin(form())); };
+E('go').onclick = () => { const g = held('game'); if (g && !g.done && !open) resume('game'); else fresh('game', () => begin(form())); };
+E('form').onsubmit = e => e.preventDefault(); E('firm').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
 E('more').onclick = () => { open = !open; home(); };
 E('cont').onclick = () => resume('game');
 E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
