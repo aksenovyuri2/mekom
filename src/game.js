@@ -102,6 +102,19 @@ const Game = (() => {
     return { D: out };
   }
 
+  // Партия на начало периода k из записи законченной: поля, которые меняются в записи, чтобы играть дальше. Память соперников (minds)
+  // после финала стёрта, поэтому они думают заново по тем же отчётам, а ход на период k берём из записи. draft - прежний ход игрока
+  function* backSteps({ scen, T, seed, e, bots, table, moves, k }) {
+    if (!(k >= 1 && k <= moves.length)) throw new Error('Нет периода ' + k);
+    const sc = C.build(scen, T, seed, e), { S, R } = M.start(bots.length); let prev = R, minds = null;
+    for (let t = 1; t <= k; t++) {
+      const g = B.steps({ S, prev, path: sc.seen(t), T, bots, seed, minds }); let r; while (!(r = g.next()).done) yield (t - 1 + r.value) / k;
+      minds = r.value.minds; if (t < k) prev = M.step(S, moves[t - 1], sc.real[t]); yield t / k;
+    }
+    const sealed = [null, ...moves[k - 1].slice(1)];
+    return { moves: moves.slice(0, k - 1), sealed, minds, survey: survey({ S, D: sealed, table, seed }), draft: { ...moves[k - 1][ME] } };
+  }
+
   // Реплики после периода t: лидер и тот, кто на место выше игрока. Лидер вы: второй и третий, вы второй: первый и третий.
   // Только факты из отчётов t и t - 1, первое подошедшее. «Склад полон» и «не хватило» те же, что в разборе: 15% и 4% товара
   function says(hist, t) {
@@ -118,6 +131,6 @@ const Game = (() => {
       return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
     });
   }
-  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
+  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, backSteps, says };
 })();
 if (typeof module !== 'undefined') module.exports = { Game };

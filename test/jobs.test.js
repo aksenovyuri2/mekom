@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), threads = require('worker_threads'), { resolveObjectURL } = require('buffer');
 const { M, B, C, G, V, ok, clone, same, play } = require('./check.js'), src = f => path.join(__dirname, '../src', f + '.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 // Ядро страницы: те же файлы в том же порядке, что в build.py
-const core = ['model', 'brain', 'scenario', 'game', 'league', 'review', 'jobs'].map(f => fs.readFileSync(src(f), 'utf8').split('\n').filter(l => !l.startsWith('if (typeof module')).join('\n')).join('\n').replace(/typeof (\w+) !== 'undefined' \? \1 : require\([^)]*\)\.\1/g, '$1');
+const core = ['model', 'brain', 'scenario', 'game', 'league', 'call', 'review', 'jobs'].map(f => fs.readFileSync(src(f), 'utf8').split('\n').filter(l => !l.startsWith('if (typeof module')).join('\n')).join('\n').replace(/typeof (\w+) !== 'undefined' \? \1 : require\([^)]*\)\.\1/g, '$1');
 // Worker браузера поверх потоков Node
 let made = 0, alive = 0, over = false; const threadsAll = [];
 class Thread {
