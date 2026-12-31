@@ -11,7 +11,7 @@
 //   Stage.names([8 строк], [8 мест])   подписи вокруг, места необязательны. Stage.names(null) убрать
 //   Stage.mark({ sign, plant, wire, lab, lamps, belt, yard })   выноски «Как читать макет» у вашего участка, Stage.mark(null) убрать
 //   Stage.mood({ fog, scen })          туман 0..1, настроение рынка на экране новой партии
-//   Stage.run()             лента везёт ящики (зовём при закрытии периода), Stage.skip() досмотреть всё сразу
+//   Stage.run()             лента везёт ящики (зовём при закрытии периода), Stage.skip() досмотреть всё сразу, Stage.drop() забыть отложенное, а стол пусть доезжает
 //   Stage.onpick = i => {}  нажали на участок или имя. Stage.onpick(-1) нажали на стол
 //   Stage.ok                есть ли макет. Нет WebGL2: класс flat у <html>, на месте макета таблица фирм крупно
 //   Stage.state()           что сейчас построено: пролёты, лампы, этажи, ящики, надписи. Для проверок
@@ -285,7 +285,8 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     if (t && spin) { tween(st.cam, { az: c.az + 360 }, spin, 'turn'); tweens[tweens.length - 1].turn = true; delete c.az; } else if (t && turning()) delete c.az; tween(st.cam, c, t, 'soft'); tween(st, { win: SHOT[shotK].zoom ? 1 : 0 }, t); label8();
   }
   // Размер экрана или блока изменился: ставим сразу, без пролёта
-  function fit() { if (!box0) return; const w = box0.clientWidth, h = box0.clientHeight, d = devicePixelRatio; if (!w || !h) return; if (w !== W || h !== H || d !== fit.d) { fit.d = d; size(w, h); } st.edge = box0.classList.contains('cut') ? .12 : 0; tweens = tweens.filter(t => t.o !== st.cam); const c = frame(), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
+  function fit() { if (!box0) return; const w = box0.clientWidth, h = box0.clientHeight, d = devicePixelRatio; if (!w || !h) return; if (w !== W || h !== H || d !== fit.d) { fit.d = d; size(w, h); } st.edge = h < innerHeight - 8 ? 46 / h : 0; // холст ниже окна: его нижний край растворяется в странице
+     tweens = tweens.filter(t => t.o !== st.cam); const c = frame(), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
 
   // --- Подписи вокруг острова и пометки у вашего завода --------------------------------------
   const at = (e, x, y, ax, ay) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${ax.toFixed(1)}%,${ay}%)`; };
@@ -381,7 +382,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     face(i, d = 1) { if (i === front) return; front = i; shot(null, undefined, d); }, best(x) { st.best = x; scale(calm.matches ? 0 : .16); label8(); wake(); },
     mood({ fog = 0, scen = '' } = {}) { to(st.fog, fog, calm.matches ? 0 : .5); tween(st.tint, { tight: [.34, .74, 1.7], boom: [1.5, .92, .6] }[scen] || [1, 1, 1], calm.matches ? 0 : .8); },
     night(n) { tween(st, { night: n }, calm.matches || !warm ? 0 : 1.1); warm = true; }, run() { if (!calm.matches) { st.vel = 15; st.fade = .42; wake(); } }, nudge() { if (!calm.matches) { st.vel = Math.max(st.vel, 1.5); st.fade = .3; wake(); } },
-    after(t, f) { if (!gl || calm.matches) { f(); return; } jobs.push({ t, f }); wake(); }, skip() { st.vel = 0; if (jobs.length || tweens.length) { advance(6); wake(); } }, get busy() { return jobs.length > 0; },
+    after(t, f) { if (!gl || calm.matches) { f(); return; } jobs.push({ t, f }); wake(); }, drop() { jobs = []; }, skip() { st.vel = 0; if (jobs.length || tweens.length) { advance(6); wake(); } }, get busy() { return jobs.length > 0; },
     idle() { if (!calm.matches) { st.spin = 1.3; st.till = 60; wake(); } }, state: () => { if (gl) build(P || look(st.night)); return st.firms.map((f, i) => ({ ...f.seen, bays: +f.cap.to / BAY, yard: f.yard.to / CRATE, sold: f.sold.to / CRATE, floors: f.lab.to / FLOOR, lamps: f.mkt.to / LAMP, next: f.next.to / BAY, floorsNext: f.labNext.to / FLOOR, lost: f.lost.to, text: f.text[f.flip.to & 1], h: f.h.to })); },
     // для снимков: ручные часы, fine: сколько шагов уточнения
     manual(ms, fine) { man = true; cancelAnimationFrame(raf); raf = 0; if (!G.w) fit(); if (fine) { for (let k = 0; k < fine; k++) refine(); gl.finish(); return ns; } advance(ms / 1000); fast(); label8(); gl.finish(); return cnt; }, set quality(n) { want = n; }, get cam() { return st.cam; }

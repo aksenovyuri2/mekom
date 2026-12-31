@@ -24,7 +24,7 @@ function act(R) {
   Stage.after(1.5, () => {});
 }
 function nextTurn() {
-  if (!phase) return; phase = ''; view = null; late = ''; sheet = false; Stage.skip(); E('done').hidden = E('sheet').hidden = true; E('desk').hidden = false; E('game').className = ''; shut = Date.now(); turn(.2);
+  if (!phase) return; phase = ''; view = null; late = ''; sheet = false; Stage.drop(); E('done').hidden = E('sheet').hidden = true; E('desk').hidden = false; E('game').className = ''; shut = Date.now(); turn(.2);
   if (sideQ.matches) E('s-p').focus({ preventScroll: true }); else scrollTo(0, 0);
 }
 addEventListener('pointerdown', e => { if (phase === 'done' && Stage.busy && !e.target.closest('#done, #stage')) Stage.skip(); });
