@@ -165,6 +165,8 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 .tale{padding-top:16px}.tale section{margin-top:36px}.tale h2{font-size:28px}.acts .go{width:100%}.chat .acts .go{width:calc(100% - 52px)}.acts .row{gap:0 22px}.more{padding-bottom:40px}.solo{position:static}.solo .vw{height:clamp(220px,46dvh,440px)}}
 .flat .vw .view{display:none}.flat .eight{display:grid;align-content:center;height:100%}.eight li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;border-top:1px solid var(--line);padding:5px 0;font-size:20px;font-variant-numeric:tabular-nums}.eight b{font-weight:300;font-size:26px}.eight em{font-style:normal}.eight .me{color:var(--me)}
 @media(max-width:699px){.flat .fin{position:static}.flat .vw{height:auto;margin-top:14px}.eight li{font-size:17px}.eight b{font-size:21px}}
+/* Низкий телефон: главная кнопка финала остаётся на первом экране */
+@media(max-width:699px) and (max-height:720px){.vw{height:150px}.now{min-height:34px}.fin:not(.slim) .rule{grid-template-rows:24px 28px 22px;padding-top:4px}.fin:not(.slim) .rule input{background-position:0 37px,7px 33px,0 37px}.rule input::-webkit-slider-thumb{margin-top:1px}.tale{padding-top:10px}.flat .vw{margin-top:8px}.eight li{padding:1px 0;font-size:15px;line-height:20px}.eight b{font-size:17px}}
 
 /* Разделы. Низ колонки затухает: видно, что ниже есть ещё */
 #sheet::after{content:"";order:1;position:sticky;bottom:0;flex:none;height:112px;margin-top:-112px;background:linear-gradient(#0000,var(--bg) 54%);pointer-events:none}#pane{padding-bottom:116px}#back{order:2;align-self:flex-start;margin:-56px 0 0;border:0;background:none;z-index:1;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:var(--mut)}
@@ -173,7 +175,7 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 .own{display:none}td small.own{color:var(--mut)}@media(max-width:999px){.own{display:revert}.sum1{display:none}td small.own{display:block;font-size:15px;line-height:1.3}tr.me small.own{color:inherit}}@container(max-width:519px){#pane .far{display:none}}@media(min-width:1000px){#pane .far{display:revert}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}.two .kv td:last-child{white-space:nowrap}@container(max-width:499px){.two{grid-template-columns:minmax(0,1fr)}}
 .spy{display:flex;align-items:center;gap:6px}.spy h2{flex:1;margin:0!important}.spy button{width:44px;height:44px;font-size:24px;color:var(--mut);display:grid;place-items:center}.spy button:hover{color:var(--me)}.spy+.lead{margin-top:6px!important}
-.duel{table-layout:fixed}.duel th:first-child{width:44%}.duel tr:not(.part) td:last-child,.duel th:last-child{color:var(--me)}.duel td:nth-child(2){font-weight:500}.duel td small{font-size:15px}.part td{font-size:15px;color:var(--mut);border-top:1px solid var(--ink);padding:5px 0}tbody tr:first-child.part td{border-top:0}.duel .part+tr td{border-top-color:var(--line)}
+.duel{table-layout:fixed}.duel th:first-child{width:40%}.duel tr:not(.part) td:last-child,.duel th:last-child{color:var(--me)}.duel td:nth-child(2){font-weight:500}.duel td small{font-size:15px}.part td{font-size:15px;color:var(--mut);border-top:1px solid var(--ink);padding:5px 0}tbody tr:first-child.part td{border-top:0}.duel .part+tr td{border-top-color:var(--line)}
 .ass{display:grid;gap:4px}.ass>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.ass label{font-size:17px}.ass output{font-size:22px;font-weight:350}.ass .scale{grid-area:2/1/3/3;margin:-6px 0 -8px}#cn{font-size:15px;margin-bottom:10px;max-width:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:14px}.legend span::before{content:"";display:inline-block;width:26px;height:0;border-top:3px solid var(--mine);vertical-align:4px;margin-right:8px}.legend .dash::before{border-top:2px dashed var(--ink)}.legend .grey{color:var(--mut)}.legend .grey::before{border-top:1px solid var(--dim)}.legend .me{color:var(--me)}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;margin-bottom:14px}.charts .ch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px}.charts h3{margin:0!important;font-size:16px}.charts svg{grid-column:1/-1;touch-action:pan-y;cursor:crosshair}.rd{display:flex;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}.rd span{color:var(--mut)}.rd .me{color:var(--me);font-weight:550}.rd em{font-style:normal}.charts+.mut{font-size:15px}
@@ -194,7 +196,7 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 .marks svg{position:absolute;inset:0;width:100%;height:100%}.marks path{stroke:var(--ink);stroke-width:1.25}.marks circle{fill:var(--ink)}.marks span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--bg);padding:2px 9px 3px;border-radius:3px;font-size:16px;line-height:1.3;font-weight:500}.marks b{font-weight:500;color:var(--me);margin-right:7px}.marks em{font-style:normal}.marks.tiny em{display:none}.marks.tiny b{margin:0}.marks.tiny span{padding:1px 6px}
 
 /* Раскрытая таблица сезона на главном: макет остаётся в пределах первого экрана */
-@media(min-width:700px){#home:has(#ltable:not([hidden]))>.view{align-self:start;height:calc(var(--vh) - 190px)}}
+#ltable{margin-top:14px}@media(min-width:700px){#home:has(#ltable:not([hidden]))>.view{align-self:start;height:calc(var(--vh) - 190px)}}
 </style>
 </head>
 <body>
@@ -2586,7 +2588,7 @@ function final() {
   const fill1 = { dP: D => { D.innerHTML = byPeriod(); }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: every };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
-  E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
+  E('fR').oninput = e => { const v = +e.target.value; stop(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true);
   const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; review(); finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
@@ -2625,16 +2627,21 @@ function reel(v, by, close) { // close: ход выбрали в разборе
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
   if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
-// Показать партию от старта до отметки n. Без макета и в режиме «меньше движения» сразу конец
-function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
-E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });
+// Показать партию от старта до отметки n. По часам, а не по кадрам: на слабой видеокарте показ не растянется, лишние отметки пропустит
+let shown = 0;
+function play(n) {
+  stop(); if (!Stage.ok || still.matches) { reel(n); return; } const g = G, d = Math.min(270, 2200 / n), t0 = performance.now() + 400; play.end = n; reel(0);
+  const step = () => { if (G !== g || !E('fR')) { shown = 0; return; } const k = cl(Math.floor((performance.now() - t0) / d) + 1, 1, n); if (k !== at) reel(k); shown = k < n ? setTimeout(step, d / 2) : 0; }; shown = setTimeout(step, 400);
+}
+const stop = () => { clearTimeout(shown); shown = 0; }, hurry = () => { if (shown) { stop(); reel(play.end); } Stage.skip(); }; // любое нажатие досматривает сразу
+E('final').addEventListener('pointerdown', () => { if (shown) hurry(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) hurry(); });
 // На финале нажатие на участок ведёт линейку по пути этой фирмы, на стол или на свой: снова ваш
-{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (Stage.busy) { Stage.skip(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
+{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (shown) { hurry(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
 // На телефоне макет вместе с линейкой прилипает к верху, пока на экране разбор: для этого он стоит внутри шапки финала
 const slim = matchMedia('(max-width:699px)'), berth = E('stage').parentNode;
 function dock(on) {
-  if (!on) near = slimmed = false; const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
+  if (!on) { near = slimmed = false; stop(); } const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
   if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
 }
 for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) { dock(true); squash(); } });
