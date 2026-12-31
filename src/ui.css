@@ -64,7 +64,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 /* К низу прилипают кредит, прогноз и кнопка, на телефоне только строка и кнопка */
 #dock{position:sticky;bottom:0;z-index:4;background:var(--y);padding:10px 0;margin-top:4px}#cash{font-weight:650;line-height:1.25;margin-bottom:8px}#cash.no,#brief.no,#brief .no{color:var(--ry);font-weight:700}#brief b{font-weight:inherit}#brief{display:none;font-size:15px;line-height:1.3;margin-bottom:7px}#brief span{white-space:nowrap}
 .guess{background:#1a1a1a;color:#fff;border-radius:12px;padding:10px 14px 9px;margin-bottom:8px}.guess .facts{margin:0;grid-template-columns:repeat(3,auto)}.guess dt{color:#cfcdc6}.guess dd{font-size:28px}.guess small{color:#cfcdc6;font-size:14px;display:block;margin-top:5px;line-height:1.25}.guess dd.bad{color:#ff8a78}
-.shut{display:flex;gap:12px;align-items:center}#close{flex:1;padding-inline:12px}#say{margin-top:6px;font-size:15px;line-height:1.3}#say:empty{display:none}#say.no{color:var(--ry);font-weight:700}
+.shut{display:flex;gap:12px;align-items:center}#close{flex:1;padding-inline:12px}#say{margin-top:6px;font-size:15px;line-height:1.3}#say:empty{display:none}#say.no{color:var(--ry);font-weight:700}#say.cut{white-space:normal!important}
 
 #sheet{padding:clamp(16px,2vw,28px);max-width:1080px;width:100%}
 .head{display:flex;gap:28px;align-items:center;justify-content:space-between;padding-bottom:16px}.head .dial{width:300px;flex:none}.head .dial text:not([font-weight="800"]){font-size:18px}.news{font-size:18px;line-height:1.35}.news b{font-weight:750}

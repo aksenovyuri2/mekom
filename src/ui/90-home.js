@@ -60,6 +60,6 @@ function home() {
   <circle cx="180" cy="650" r="30" fill="#1a1a1a"/><circle cx="180" cy="650" r="15" fill="#d9230f"/><path d="M180 650c-10 70-60 60-90 130" fill="none" stroke="#d9230f" stroke-width="15" stroke-linecap="round"/><circle cx="340" cy="650" r="30" fill="#1a1a1a"/><circle cx="340" cy="650" r="15" fill="#5b5852"/><path d="M340 650c10 70 60 60 90 130" fill="none" stroke="#0e0e0d" stroke-width="15" stroke-linecap="round"/>`;
 }
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
-const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show('game'); think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
+const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show(G.auto ? 'final' : 'game'); if (!G.auto) think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
 addEventListener('pagehide', () => { if (G && !G.done && saveT) save(); });

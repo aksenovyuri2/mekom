@@ -29,7 +29,7 @@ function advice(k, when = 'В следующий раз') {
   const [a, b] = G.review.gain[k - 1], me = G.moves[k - 1][ME], x = G.review.best[k - 1], far = f => Math.abs(x[f] - me[f]), round = v => { const s = v < 5000 ? 100 : 500; return usd(Math.round(v / s) * s); };
   if (Math.max(a, b, G.review.V[k - 1] - G.review.V[k]) < 1) return ['Здесь вы почти ничего не потеряли.', ''];
   const why = a > b * 1.5 ? 'Главная причина: вложения.' : b > a * 1.5 ? 'Главная причина: цена, выпуск и маркетинг.' : 'Понемногу во всём.', put = (f, to, of) => x[f] < 100 ? `не тратьте деньги на ${of}, у вас ушло ${usd(me[f])}` : `${f === 'm' ? 'потратьте' : 'вложите'} ${to} около ${round(x[f])}${me[f] ? ` вместо ${usd(me[f])}` : ', у вас там ноль'}`;
-  const act = a > b ? (far('c') >= far('r') ? put('c', 'в фабрику', 'фабрику') : put('r', 'в НИОКР', 'НИОКР')) : far('p') < 2 && far('q') < .03 * me.q && far('m') > 500 ? put('m', 'на маркетинг', 'маркетинг') : `поставьте около $${x.p} и выпустите около ${pcs(Math.round(x.q / 10) * 10)}`;
+  const act = a > b ? (far('c') >= far('r') ? put('c', 'в фабрику', 'фабрику') : put('r', 'в НИОКР', 'НИОКР')) : far('p') < 2 && far('q') < .03 * me.q && far('m') > 500 ? put('m', 'на маркетинг', 'маркетинг') : `поставьте около $${x.p} и ${x.q < 10 ? 'ничего не выпускайте, распродайте склад' : `выпустите около ${pcs(Math.round(x.q / 10) * 10)}`}`;
   return [why, `${when} ${act}`.replace(/\.?$/, '.')];
 }
 function verdict() {

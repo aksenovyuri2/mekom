@@ -61,10 +61,11 @@ function desk(full) {
 // Прошлые решения не по карману: урезаем сразу, по тому же правилу, что часы и «Доиграть без меня»
 function afford(d) { const P = G.sc.at(G.S.t + 1); return Game.can(G.S.firms[ME], d, P).ok ? d : lessen(d, Brain.fit(G.S, ME, d, P)); }
 // d: чего хотели, x: на что хватило. Строка стоит, пока игрок не тронул урезанное. Меньше $10 это округление
-const CUTS = { c: 'Инвестиции уменьшены', r: 'НИОКР уменьшены', m: 'Маркетинг уменьшен', q: 'Выпуск уменьшен' };
+const CUTS = { c: 'инвестиции', r: 'НИОКР', m: 'маркетинг', q: 'выпуск' };
 function lessen(d, x) {
-  const L = Object.keys(CUTS).filter(k => d[k] - x[k] >= 10).map((k, i) => `${i ? CUTS[k].replace(/ .*/, '').replace(/^[МВ]/, c => c.toLowerCase()) : CUTS[k]} до ${k === 'q' ? pcs(x.q) : usd(x[k])}`);
-  if (L.length) G.less = { ...x, say: L.join(', ').replace(/\.$/, '') + ': столько даёт банк.' }; return x;
+  const L = Object.keys(CUTS).filter(k => d[k] - x[k] >= 10);
+  if (L.length) G.less = { ...x, say: L.join() === 'c' ? `Инвестиции уменьшены до ${usd(x.c)}: столько даёт банк.` : `Банк даёт меньше: ${L.map(k => `${CUTS[k]} ${k === 'q' ? num(x.q) : usd(x[k])}`).join(', ')}.` };
+  return x;
 }
 
 // Второе нажатие подряд и зажатый Enter период не закрывают
