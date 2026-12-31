@@ -2476,7 +2476,7 @@ function final() {
   const fill1 = { dP: D => { D.innerHTML = byPeriod(); }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: every };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
-  E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
+  E('fR').oninput = e => { const v = +e.target.value; stop(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true);
   const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; review(); finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
@@ -2515,16 +2515,21 @@ function reel(v, by, close) { // close: ход выбрали в разборе
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
   if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
-// Показать партию от старта до отметки n. Без макета и в режиме «меньше движения» сразу конец
-function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
-E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });
+// Показать партию от старта до отметки n. По часам, а не по кадрам: на слабой видеокарте показ не растянется, лишние отметки пропустит
+let shown = 0;
+function play(n) {
+  stop(); if (!Stage.ok || still.matches) { reel(n); return; } const g = G, d = Math.min(270, 2200 / n), t0 = performance.now() + 400; play.end = n; reel(0);
+  const step = () => { if (G !== g || !E('fR')) { shown = 0; return; } const k = cl(Math.floor((performance.now() - t0) / d) + 1, 1, n); if (k !== at) reel(k); shown = k < n ? setTimeout(step, d / 2) : 0; }; shown = setTimeout(step, 400);
+}
+const stop = () => { clearTimeout(shown); shown = 0; }, hurry = () => { if (shown) { stop(); reel(play.end); } Stage.skip(); }; // любое нажатие досматривает сразу
+E('final').addEventListener('pointerdown', () => { if (shown) hurry(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) hurry(); });
 // На финале нажатие на участок ведёт линейку по пути этой фирмы, на стол или на свой: снова ваш
-{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (Stage.busy) { Stage.skip(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
+{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (shown) { hurry(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
 // На телефоне макет вместе с линейкой прилипает к верху, пока на экране разбор: для этого он стоит внутри шапки финала
 const slim = matchMedia('(max-width:699px)'), berth = E('stage').parentNode;
 function dock(on) {
-  if (!on) near = slimmed = false; const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
+  if (!on) { near = slimmed = false; stop(); } const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
   if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
 }
 for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) { dock(true); squash(); } });
