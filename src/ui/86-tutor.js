@@ -17,6 +17,6 @@ function hint(x) {
   return '';
 }
 // Подсказка и новость стоят на одном месте. Вышла новость: показываем её, иначе новичок её не увидит
-function lesson(x = G.hints && G.sealed && guess()) { const s = teach() && E('event').hidden ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; E('left').classList.toggle('taught', !!s); }
+function lesson(x = G.hints && G.sealed && guess()) { const s = teach() && E('event').hidden ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; E('left').classList.toggle('taught', !!s); E('left').classList.toggle('teach', teach()); }
 E('untutor').onclick = () => tutor(false);
 

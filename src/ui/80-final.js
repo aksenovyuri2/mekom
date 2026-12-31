@@ -47,6 +47,7 @@ function headline(pl, me) {
 // В скольких периодах не хватило товара (nl) и сколько раз осталось лишнее (ov)
 const missed = H => ({ nl: H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov: H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length });
 const outcome = () => { const x = E('outcome'); if (x && !x.hidden) x.innerHTML = `<h2>Итог сезона</h2><ul class="why">${seasonSum(PROF.league).map(t => `<li>${t}</li>`).join('')}</ul>`; };
+let near = false, slimmed = false; // камера у вашего участка, макет на телефоне сжат
 const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`;
 function final() {
   dock(); if (!G.done) { autoplay(); return; }
@@ -81,16 +82,15 @@ function final() {
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
   E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
 // Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
 function finalStage(d = 1.2) {
-  Stage.mood(); Stage.face(0);
-  if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
+  Stage.mood();
+  if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.face(0); Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
   finalShot(d);
 }
 // Камера подходит к вашему участку, когда ход выбрали ступенью разбора или когда на телефоне прилипла только полоска макета
-let near = false, slimmed = false;
 const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
@@ -100,13 +100,13 @@ function every() {
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------
 // at: что на макете. 0 старт, 1..T периоды, T + 1 очки сезона. Контур лучшего хода виден, только когда период выбрал игрок
-let at = 0, byHand = false;
+let at = 0, byHand = false, eye = 0; // eye: чей путь на линейке, 0 ваш
 function reel(v, by, close) { // close: ход выбрали в разборе
-  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by; if (near !== !!(close && b)) { near = !near; finalShot(.8); }
-  const say = P ? stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${nth(p[ME])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
+  if (!E('fR')) return; if (close) eye = 0; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[eye], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && !eye && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by; const fly = near !== !!(close && b); near = !!(close && b);
+  const who1 = eye ? `«${nameOf(eye)}», ` : '', say = P ? eye ? `Сезон: ${who1}${nth(P.pl[eye])} место, ${pts(P.t[eye])}` : stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${who1}${nth(p[eye])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
   E('fnow').textContent = say; E('fR').value = v; E('fR').setAttribute('aria-valuetext', say); E('fR').style.setProperty('--x', `calc(7px + (100% - 14px) * ${(v / +E('fR').max).toFixed(4)})`);
-  for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; });
-  Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: x.lost || 0 });
+  for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; if (l === 'rP' && i) e.textContent = i > G.T ? final.pts.pl[eye] : ranks(G.hist[i]).p[eye]; });
+  Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: R.firms[ME].lost || 0 }); Stage.face(eye);
   if (!v || near || slimmed) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
   let note = null; if (b) { // чем лучший ход отличается: сколько мощности и НИОКР
     const S = G.snaps[k - 1].firms[ME], cap = M.size(S.K + b.c - G.sc.at(k).dep * S.K), more = Math.round(cap - x.sizeNext), r = Math.round((b.r - G.moves[k - 1][ME].r) / 100) * 100;
@@ -114,15 +114,18 @@ function reel(v, by, close) { // close: ход выбрали в разборе
   } else Stage.best(null);
   Stage.note(note); E('fcap').hidden = !b || !Stage.ok;
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
-  if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
+  if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
 // Проиграть до отметки n. Без макета и в режиме «меньше движения» сразу конец
 function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
 E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });
+// На финале нажатие на участок ведёт линейку по пути этой фирмы, на стол или на свой: снова ваш
+{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (Stage.busy) { Stage.skip(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
 // На телефоне макет вместе с линейкой прилипает к верху, пока на экране разбор: для этого он стоит внутри шапки финала
 const slim = matchMedia('(max-width:699px)'), berth = E('stage').parentNode;
 function dock(on) {
-  const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
+  if (!on) near = slimmed = false; const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
   if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
 }
 for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) { dock(true); squash(); } });

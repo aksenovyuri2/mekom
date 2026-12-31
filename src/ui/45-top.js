@@ -9,7 +9,8 @@ function steps() {
   const t = G.S.t + 1, k0 = phase === 'done' ? t - 1 : 0;
   E('wt').innerHTML = `Период ${k0 || t} <small>из ${G.T}</small>`;
   E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
-  E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0] + (w[1] ? ',' : ''), ...(w[1] || '').split(', ').map((x, i, a) => x + (i < a.length - 1 ? ',' : ''))]); E('mode').title = placeView(); clock();
+  E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0], ...(w[1] ? w[1].split(', ') : []).map(x => ', ' + x)]); // запятая уходит вместе со своей частью
+  E('mode').title = placeView(); clock();
 }
 E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
