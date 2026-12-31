@@ -20,3 +20,8 @@ const z = M.start(8); ok(z.R.firms.every(x => x.rif === 100 && x.profit === z.R.
     for (let t = 1; t <= T; t++) { const R = M.step(S, S.firms.map(f => { const s = Math.floor(f.K / 40); return wild ? { p: any(1, 200, 1 + upTo(200)), q: any(0, s, upTo(s + 1)), m: any(0, 5e4, upTo(9e3)), c: any(0, 5e4, upTo(9e3)), r: any(0, 5e4, upTo(9e3)) } : { p: 15 + upTo(70), q: upTo(s + 1), m: upTo(9e3), c: upTo(9e3), r: upTo(9e3) }; }), sc.real[t]);
       R.firms.forEach((x, i) => { const f = S.firms[i]; count++; bad += Math.abs(of(f) - base) > 1e-6 * Math.max(1, Math.abs(f.net)); odd += !finite(x) || x.sold < 0 || x.inv < 0 || x.sold > x.goods || x.parts.some((v, j) => j && (v < -1e-9 || v > 20 + 1e-9)); }); } }
   ok(!bad, `баланс сходится: ${count} отчётов на случайных партиях`); ok(!odd, 'в них нет NaN, склад не отрицательный, части РИФ в пределах 0..20'); }
+
+// Живой сервер «МЭКОМ Онлайн»: себестоимость при загрузке 80% из открытых отчётов, без доплаты за сырьё
+{ const L = { cS: 6, c0: 12 }, seen = [[21000, 18], [41000, 15.09], [59500, 14.13], [66000, 13.91]], cu = K => M.unitCost(.8 * M.size(K), K, L);
+  ok(seen.every(([K, x]) => Math.abs(cu(K) - x) < .025), 'себестоимость 12 + 6 на стартовую фабрику как на живом сервере: ' + seen.map(([K]) => '$' + cu(K).toFixed(2)).join(', '));
+  ok([100, 420, 525].every(q => M.unitCost(q, 21000) === M.unitCost(q, 21000, { cS: 15, c0: 3 }) && M.unitCost(q, 21000, L) > 0), 'если условий периода не дали, себестоимость обычная: 3 + 15'); }

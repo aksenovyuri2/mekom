@@ -47,7 +47,7 @@ const Brain = (() => {
       let soldAll = S.soldAll, mkt = 1;
       const h = T - S.t, mR = 1050 * n, held = fix ? fix.i : -1;
       for (let k = 0; k < h; k++) {
-        const t = S.t + 1 + k, P = path[t], last = k === h - 1;
+        const t = S.t + 1 + k, P = path[t], last = k === h - 1, kc = P.cS * M.REF.K;
         let sg = 0, sm = 0, sh = 0;
         for (let i = 0; i < n; i++) {
           const q = plans[i], Ki = K[i], di = .05 * Ki, sz = .025 * Ki;
@@ -63,7 +63,7 @@ const Brain = (() => {
           let qty = ui * sz;
           if (k > 0 && inv[i] > 0) qty = Math.max(0, qty - inv[i]); // непроданное закрывает часть плана
           ui = qty / sz;
-          const d = ui - .8, cu = (d > 0 ? 69 : 138) * d * d + 315000 / Ki + 3;
+          const d = ui - .8, cu = (d > 0 ? 69 : 138) * d * d + kc / Ki + P.c0;
           let pc = cu * qty, sp = pc + ci - di + mi + ri;
           const room = P.limit + net[i];
           if (sp > room) { // денег не хватает: режем инвестиции, потом НИОКР, маркетинг и выпуск
@@ -181,16 +181,63 @@ const Brain = (() => {
   const pack = plans => { const a = []; for (const q of plans) for (let d = 0; d < LEN; d++) a.push(Math.round(q[d] / GRID[d]) + 0); return a; };
   const unpack = a => Array.from({ length: a.length / LEN }, (_, k) => Float64Array.from({ length: LEN }, (_, d) => a[k * LEN + d] * GRID[d]));
 
+  // --- Выученные планы -------------------------------------------------------
+  // Второй и третий уровни знают по плану на каждый вид рынка: w - веса покупателя, l - предел кредита, turn - вкусы после
+  // известного всем перелома, plans и pro - планы четырёх стилей для второго уровня и для старших. В каждом u - загрузка, m, c, r - маркетинг, фабрика
+  // и НИОКР: до доли партии sw первые числа, после неё вторые. Планы найдены так: стили по очереди ищут лучший ответ друг на друга
+  const SCHOOL = [
+    { w: [.7, .15, .15], l: 30000, // Классика
+      plans: [[.88, 700, 600, 23500, 8000, 300, 300, .42], [.89, 4100, 11700, 14000, 7600, 7200, 500, .55], [.86, 3200, 11200, 18100, 3600, 2900, 0, .58], [.85, 1800, 2000, 17000, 8100, 1300, 100, .43]],
+      pro: [[.88, 1300, 600, 23500, 4000, 700, 300, .42], [.89, 4100, 11700, 14000, 1700, 10500, 300, .55], [.86, 3200, 10100, 18100, 3600, 4400, 0, .58], [.91, 1800, 2000, 17000, 4000, 1300, 100, .43]] },
+    { w: [.33, .4, .27], l: 30000, // Сила бренда
+      plans: [[.9, 5000, 12500, 19200, 11600, 3900, 300, .36], [.9, 8000, 9500, 14000, 7900, 10600, 800, .72], [.9, 9000, 15000, 20000, 8100, 6200, 500, .62], [.89, 9000, 10400, 17000, 8400, 9400, 200, .73]],
+      pro: [[.88, 2400, 10800, 21200, 4900, 2200, 300, .36], [.87, 4200, 3700, 14000, 6000, 15200, 800, .64], [.93, 9000, 19500, 20000, 2600, 6200, 500, .7], [.92, 9000, 8800, 16300, 7800, 9400, 100, .73]] },
+    { w: [.65, .2, .15], l: 30000, turn: [.35, .45, .2], // Перегрев
+      plans: [[.91, 1200, 16300, 23700, 8000, 2100, 300, .5], [.9, 2500, 14400, 14000, 7200, 4100, 200, .56], [.89, 4300, 16400, 20000, 8000, 1600, 0, .45], [.9, 4800, 14000, 17000, 8000, 3400, 0, .53]],
+      pro: [[.92, 400, 5100, 16000, 3000, 1200, 200, .46], [.84, 1600, 4300, 10400, 2400, 10300, 2400, .5], [.89, 4300, 16400, 20000, 6000, 2600, 0, .45], [.93, 4800, 11100, 17000, 4000, 3400, 0, .45]] },
+    { w: [.5, .2, .3], l: 10000, // Дорогие деньги
+      plans: [[.85, 2300, 11000, 16300, 7600, 4300, 300, .63], [.86, 3300, 7400, 12300, 7200, 8800, 300, .55], [.9, 3100, 8900, 11800, 7300, 5800, 500, .5], [.86, 2100, 8900, 10400, 7800, 7000, 400, .64]],
+      pro: [[.85, 1400, 2800, 19400, 5200, 3900, 100, .41], [.85, 1800, 2000, 5800, 4000, 6400, 900, .56], [.9, 3000, 8900, 10100, 6000, 2000, 300, .5], [.86, 2100, 8900, 14200, 6000, 7000, 900, .72]] },
+    { w: [.45, .12, .43], l: 12000, // Гонка технологий
+      plans: [[.88, 1700, 7200, 16100, 8000, 5900, 0, .66], [.81, 2200, 1300, 2900, 5800, 27500, 700, .77], [.84, 3000, 10000, 18500, 8000, 7800, 100, .58], [.83, 1500, 5300, 16200, 8000, 12300, 600, .57]],
+      pro: [[.91, 1100, 7200, 11900, 4000, 5900, 0, .74], [.84, 2900, 4100, 8500, 3900, 10700, 2600, .54], [.87, 3000, 7900, 18500, 6000, 7800, 0, .5], [.89, 800, 5300, 16200, 6000, 7100, 600, .65]] },
+    { w: [.65, .2, .15], l: 25000, // Туман: цена
+      plans: [[.91, 1400, 10600, 19700, 6900, 1800, 200, .73], [.89, 2800, 11200, 14000, 8000, 8500, 700, .45], [.92, 4500, 13900, 19200, 3800, 5000, 500, .69], [.92, 6300, 9900, 14100, 4800, 3600, 600, .54]],
+      pro: [[.89, 800, 12300, 21700, 3700, 1600, 100, .69], [.86, 1400, 3400, 6400, 3900, 17700, 2500, .5], [.92, 4400, 13900, 19200, 3800, 5000, 500, .77], [.89, 4600, 7800, 14100, 4000, 6500, 600, .62]] },
+    { w: [.3, .45, .25], l: 25000, // Туман: маркетинг
+      plans: [[.88, 6600, 13900, 23700, 8000, 3700, 200, .71], [.9, 8000, 9400, 14000, 8000, 13300, 200, .7], [.92, 12000, 16500, 20000, 7900, 6000, 100, .61], [.9, 9000, 14000, 16400, 8300, 9000, 900, .71]],
+      pro: [[.91, 6600, 13900, 23900, 4000, 3700, 200, .71], [.9, 8000, 7400, 14000, 4000, 9600, 200, .7], [.92, 12000, 16500, 20000, 6000, 6000, 100, .69], [.9, 9000, 8800, 16800, 6000, 9000, 500, .71]] },
+    { w: [.3, .25, .45], l: 25000, // Туман: НИОКР
+      plans: [[.9, 4200, 13000, 23900, 8000, 6100, 100, .57], [.85, 5300, 9300, 14000, 8000, 28000, 100, .55], [.9, 11100, 17700, 20000, 8000, 8000, 0, .62], [.92, 8900, 14000, 17000, 8000, 13000, 100, .5]],
+      pro: [[.9, 4200, 10300, 23900, 4000, 6100, 0, .57], [.89, 2800, 5800, 14000, 7400, 28000, 100, .55], [.93, 11100, 14000, 20000, 4000, 8000, 0, .54], [.95, 6400, 11100, 17000, 6000, 13000, 100, .42]] }
+  ];
+  for (const x of SCHOOL) for (const k of ['plans', 'pro']) x[k] = x[k].map(([u, m0, m1, c0, c1, r0, r1, sw]) => ({ u, m0, m1, c0, c1, r0, r1, sw }));
+  // Ближайший рынок: по вкусам в первом периоде, по пределу кредита и, если перелом известен заранее, по вкусам после него
+  const far = (w, P) => Math.abs(w[0] - P.wP) + Math.abs(w[1] - P.wM) + Math.abs(w[2] - P.wR);
+  function lesson(path, T) {
+    let b = SCHOOL[0], bd = 1e9; const P = path[1];
+    for (const x of SCHOOL) { const d = far(x.w, P) + Math.abs(x.l - P.limit) / 1e5 + (x.turn ? far(x.turn, path[T]) : 0); if (d < bd) { bd = d; b = x; } }
+    return b;
+  }
+  // Выученный план на период t в записи перебора: первые поля это ход, остальные его продолжение в среднем
+  function recall(v, t, T, K) {
+    const e = k => (k - 1) / (T - 1) < v.sw, now = e(t), x = new Float64Array(LEN), left = Math.max(1, T - 1 - t); let m = 0, c = 0, r = 0;
+    for (let k = t + 1; k < T; k++) { m += (e(k) ? v.m0 : v.m1) / left; c += (e(k) ? v.c0 : v.c1) / left; r += (e(k) ? v.r0 : v.r1) / left; }
+    x[U0] = x[U1] = v.u; x[UL] = .8; x[M0] = now ? v.m0 : v.m1; x[C0] = t === T ? 3000 : now ? v.c0 : v.c1; x[R0] = t === T ? 0 : now ? v.r0 : v.r1;
+    x[M1] = m; x[ML] = v.m1; x[R1] = r; x[RD] = 1; x[G1] = c / K - .05; x[GD] = .9; x[CL] = 3000 / (.05 * K); return clampPlan(x);
+  }
+
   // --- Уровни --------------------------------------------------------------
-  // sweeps/evals - сколько раз бот пересчитывает планы соперников. Ноль: считает, что они продолжат как раньше.
-  // own - сколько вариантов своего плана он пробует, blur - погрешность прогноза чужих решений, slip - своих бюджетов,
+  // own - сколько вариантов своего плана бот пробует, blur - погрешность прогноза чужих решений, slip - своих бюджетов,
   // push - насколько важно обойти соседей, а не просто заработать, см. gain. У гроссмейстера это press: столько он добавляет,
-  // только если соперники слабее. free - готов сменить стиль на чужой, starts - сколько попыток даёт каждому из четырёх стилей,
-  // learn - как быстро поправляет прогноз по отчётам
+  // только если соперники слабее. school - играет выученный план своего стиля и ждёт таких же от остальных; число - насколько
+  // он верит их последнему отчёту. hold - готов придержать склад и просить дороже цены распродажи, first - осторожность в первом периоде.
+  // sweeps/evals - сколько раз бот пересчитывает планы соперников, free - готов сменить стиль на чужой, starts - сколько попыток
+  // даёт каждому из четырёх стилей, learn - как быстро поправляет прогноз по отчётам
   const LEVELS = [
     { rule: true, slip: .15 },
-    { sweeps: 0, evals: 0, own: 14, blur: .1, slip: .12, push: .4 },
-    { sweeps: 3, evals: 16, own: 40, blur: .05, slip: .04 },
+    { school: .5, own: 14, blur: .1, slip: .12, push: .4, hold: true, first: .92 },
+    { school: .5, own: 14, blur: .08, slip: .1, push: .4, hold: true, first: .95 },
     { sweeps: 8, evals: 30, own: 260, blur: .02, slip: 0, free: true, learn: .5, press: .5, starts: 60 }
   ];
   // Стили новичков: доли денег на НИОКР и маркетинг, загрузка, цена в первом периоде
@@ -220,7 +267,7 @@ const Brain = (() => {
   function novice(S, i, bot, prev, t, P, R) {
     const f = S.firms[i], s = STYLE[bot.style], sz = f.K / 40, dep = .05 * f.K, last = prev.firms[i], jit = k => 1 + R.n() * LEVELS[bot.lv].slip * k;
     const want = t === 1 ? sz * s.u : last.orders * 1.03;
-    const q = Math.round(clamp((want - f.inv) * jit(.4), sz * .2, sz * Math.min(1, s.u + .05))), pc = M.unitCost(q, f.K) * q;
+    const q = Math.round(clamp((want - f.inv) * jit(.4), sz * .2, sz * Math.min(1, s.u + .05))), pc = M.unitCost(q, f.K, P) * q;
     const money = Math.max(0, f.net + dep + P.limit * .6 - pc);
     const m = Math.min(12000, money * s.mk * jit(1.5)), r = Math.min(9000, money * s.rd * .8 * jit(1.5));
     const c = want > .72 * sz ? clamp((money - m - r) * .6, 0, dep + 9000) * jit(1) : dep * .4;
@@ -251,28 +298,36 @@ const Brain = (() => {
   // old - память с прошлого периода: прогноз, свой план и поправки, null в начале партии
   function* search(S, i, bot, prev, path, T, R, old) {
     const n = S.n, t = S.t + 1, P = path[t], L = LEVELS[bot.lv], sim = new Sim(n), twice = old ? 1 : 2, size = (n + 1) * LEN; let Q, own, fix = Array.from({ length: n }, () => [0, 0, 0, 0]);
+    // Выученный план на период t с поправкой, если новость сменила вкусы. На рынке с переломом (turn) она уже в плане
+    const at = path[1], as = lesson(path, T), set = bot.lv > 1 && as.pro || as.plans, turned = !as.turn && (P.wM !== at.wM || P.wR !== at.wR), km = pow(P.wM / at.wM, .5), kr = pow(P.wR / at.wR, .5), dm = 8000 * Math.max(0, P.wM - at.wM), dr = 16000 * Math.max(0, P.wR - at.wR) * (T - t) / T;
+    const fresh = (v, t, f) => { const x = recall(v, t, T, f.K); if (turned) { for (const d of [M0, M1, ML]) x[d] = x[d] * km + dm; if (t < T) for (const d of [R0, R1]) x[d] = x[d] * kr + dr; clampPlan(x); } return x; };
     if (old) {
       Q = unpack(old.slice(0, size)); own = Q.pop();
       if (L.learn) fix = Q.map((q, j) => { // сверяем прошлый прогноз с отчётом. Храним логарифмы, в тысячных
         const x = prev.firms[j], a = [x.u, x.m, x.c, x.r], b = [q[U0], q[M0], q[C0], q[R0]];
         return a.map((v, d) => { const w = (old[size + j * 4 + d] || 0) / 1000, o = d ? OFF : .05; return Math.round(1000 * (w + L.learn * (clamp(ln((v + o) / (b[d] + o)), -1.4, 1.1) - w))) / 1000 + 0; });
       });
-    } else {
-      const k = Math.floor(R() * 4), open = style => bend(BOOK[style], M.BASE, path[1]);
-      Q = Array.from({ length: n }, (_, j) => open((j + k) % 4)); own = open(bot.style);
-    }
-    if (t > 1) {
-      const next = (q, j) => bend(shift(q, S.firms[j].K, t === T), path[t - 1], P); own = next(own, i);
+    } else { const k = Math.floor(R() * 4); Q = S.firms.map((f, j) => fresh(set[(j + k) % 4], t, f)); own = fresh(set[bot.style], t, S.firms[i]); }
+    if (t > 1 && !L.school) {
+      const was = path[t - 1], plus = (y, v, f) => { const a = recall(v, t - 1, T, f.K), b = recall(v, t, T, f.K); for (const d of [M0, C0, R0]) y[d] = Math.max(0, y[d] + b[d] - a[d]); return y; }; // известный всем перелом: меняем бюджеты, как в выученном плане
+      const next = (q, j) => { const f = S.firms[j], y = old ? shift(q, f.K, t === T) : q; return as.turn && was.wM !== P.wM ? plus(y, set[(i + j) % 4], f) : old ? bend(y, was, P) : y; }; own = next(own, i);
       Q = Q.map((q, j) => {
         const x = prev.firms[j], y = next(q, j); y[M0] = (y[M0] + x.m) / 2; // привычки фирмы из последнего отчёта
         if (t < T) { y[M1] = (y[M1] + x.m) / 2; y[R0] = (y[R0] + x.r) / 2; y[R1] = (y[R1] + x.r * .8) / 2; y[C0] = (y[C0] + x.c) / 2; }
         return clampPlan(y);
       });
     }
+    if (L.school) { // второй уровень берёт свой план заново каждый период, а от соседей ждёт таких же планов с поправкой на их прошлый ход
+      own = fresh(set[bot.style], t, S.firms[i]);
+      Q = S.firms.map((f, j) => {
+        const v = set[(i + j) % 4], y = fresh(v, t, f); if (t === 1) return y; const z = recall(v, t - 1, T, f.K), x = prev.firms[j];
+        for (const [d, w] of [[M0, x.m], [C0, x.c], [R0, x.r]]) y[d] = Math.max(0, y[d] + (w - z[d]) * L.school); y[M1] = Math.max(0, y[M1] + (x.m - z[M0]) * L.school * .7); y[R1] = Math.max(0, y[R1] + (x.r - z[R0]) * L.school * .7); return clampPlan(y);
+      });
+    }
     // Соперники вкладывают в фабрику меньше, чем расчётливый игрок: значит они слабее, и гроссмейстер идёт на обострение.
     // Семь равных так разорили бы друг друга, поэтому за своим столом он бережёт прибыль
     const soft = -fix.reduce((a, x, j) => a + (j === i ? 0 : x[2]), 0) / (n - 1), k = L.push || (L.press || 0) * clamp((soft - .05) / .25, 0, 1);
-    const K = fix.map(a => a.map(exp)), W = Q.map((q, j) => skew(q, K[j])), sweeps = L.sweeps * twice, part = L.own * twice / 2, tries = 5 * (L.starts || 0), all = sweeps * n * L.evals + tries + 2 * part;
+    const K = fix.map(a => a.map(exp)), W = Q.map((q, j) => skew(q, K[j])), sweeps = (L.sweeps || 0) * twice, part = L.own * twice / 2, from = L.starts ? [own, ...(L.free ? set : [set[bot.style]]).map(v => fresh(v, t, S.firms[i]))] : [], tries = from.length * (L.starts || 0), all = sweeps * n * (L.evals || 0) + tries + 2 * part;
     for (let s = 1; s <= sweeps; s++) { for (let j = 0; j < n; j++) { W[j] = Q[j]; improve(sim, S, W, path, T, R, j, L.evals, true); Q[j] = W[j]; W[j] = skew(Q[j], K[j]); } yield s * n * L.evals / all; }
     // бюджеты, урезанные по деньгам, пишем в прогноз как есть, чтобы потом сверить их с отчётом
     let log = []; sim.run(S, Q, path, T, null, log); Q.forEach((q, j) => { q[U0] = log[0].u[j]; q[M0] = log[0].m[j]; q[C0] = log[0].c[j]; q[R0] = log[0].r[j]; });
@@ -283,14 +338,17 @@ const Brain = (() => {
     });
     if (tries) { // пробуем прошлый план и все четыре стиля, продолжаем с лучшего: одно начало часто заводит в тупик
       let top = null;
-      for (const q of [own, ...BOOK.map(q => { const x = bend(q, M.BASE, P); return t > 1 ? shift(x, S.firms[i].K, t === T) : x; })]) { V[i] = q; const v = improve(sim, S, V, path, T, R, i, L.starts, L.free, k); if (!top || v > top.v) top = { v, q: V[i] }; }
+      for (const q of from) { V[i] = q; const v = improve(sim, S, V, path, T, R, i, L.starts, L.free, k); if (!top || v > top.v) top = { v, q: V[i] }; }
       V[i] = top.q; yield 1 - 2 * part / all;
     }
     for (let s = 1; s <= 2; s++) { improve(sim, S, V, path, T, R, i, part, L.free, k); yield 1 - (2 - s) * part / all; }
     const mind = pack([...Q, V[i]]); if (L.learn) for (const a of fix) for (const v of a) mind.push(Math.round(v * 1000) + 0);
     if (L.slip) for (const d of [M0, C0, R0]) V[i][d] *= exp(L.slip * 1.5 * R.n());
-    log = []; sim.run(S, V, path, T, null, log); const x = log[0], p0 = Math.round(x.p[i] * (1 + L.slip * .3 * R.n())); let bp = p0;
-    if (!L.slip) { let bv = -1e9; for (let p = Math.max(P.pMin, p0 - 2); p <= p0 + 3; p++) { const v = gain(sim.run(S, V, path, T, { i, p }), i, k); if (v > bv) { bv = v; bp = p; } } }
+    log = []; sim.run(S, V, path, T, null, log); const x = log[0], p0 = Math.round(x.p[i] * (1 + L.slip * .3 * R.n()) * (t === 1 && L.first || 1)); let bp = p0;
+    if (!L.slip || L.hold) { // цена распродажи, рядом с ней или заметно выше: иногда выгоднее придержать склад
+      let bv = -1e9; const list = L.slip ? [p0] : [-2, -1, 0, 1, 2, 3].map(z => p0 + z); if (L.hold) for (const z of [1.12, 1.3, 1.6, 2, 2.8, 4]) list.push(Math.round(p0 * z));
+      for (const p of list) { if (p < P.pMin || p > P.pMax) continue; const v = gain(sim.run(S, V, path, T, { i, p }), i, k); if (v > bv) { bv = v; bp = p; } }
+    }
     return { d: fit(S, i, { p: bp, q: x.u[i] * S.firms[i].K / 40, m: x.m[i], c: x.c[i], r: x.r[i] }, P), mind };
   }
 
