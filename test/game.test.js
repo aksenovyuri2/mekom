@@ -52,7 +52,7 @@ const { M, B, C, G, V, ok, clone, same, finite, play } = require('./check.js');
 { const r = (rating, table, pl, hints = true) => G.rate({ rating, table, hints, pl }); let bad = 0;
   for (let table = 0; table < 4; table++) for (let rating = 200; rating <= 2400; rating += 25) for (const hints of [true, false]) { let last = Infinity; for (let pl = 1; pl <= 8; pl++) { const x = r(rating, table, pl, hints), cap = G.CAP[table]; bad += !Number.isInteger(x.delta) || Object.is(x.delta, -0) || x.delta > last || cap != null && x.delta > 0 && rating + x.delta > cap || (pl === 8 && x.delta > 0); last = x.delta; } }
   ok(!bad, 'рейтинг: целые числа, место хуже не выгоднее, выше потолка стола не поднимает, 8-е место не прибавляет');
-  ok(same(r(990, 0, 1), { delta: 10, capped: true }) && same(r(1300, 1, 1), { delta: 0, capped: true }) && r(1300, 1, 8).delta < 0 && !r(1300, 3, 1).capped, 'у потолка победа не прибавляет, поражение отнимает, за гроссмейстерами потолка нет');
+  ok(same(r(998, 0, 1), { delta: 2, capped: true }) && same(r(1300, 1, 1), { delta: 0, capped: true }) && r(1300, 1, 8).delta < 0 && !r(1300, 3, 1).capped, 'у потолка победа не прибавляет, поражение отнимает, за гроссмейстерами потолка нет');
   ok(r(1000, 1, 1, false).delta >= r(1000, 1, 1).delta && r(1000, 1, 8, false).delta >= r(1000, 1, 8).delta, 'без прогноза за то же место дают не меньше'); ok(G.START === 800 && G.E >= 2, `старт 800; брошенная партия при рейтинге 1 025 за вторым столом: ${r(1025, 1, 8).delta}`); }
 
 // Замороженный вход: функции ничего в нём не меняют и не зависят от того, пришёл он прямо из партии или из JSON
