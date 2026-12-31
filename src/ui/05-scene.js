@@ -266,12 +266,12 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   function tiny(on) { if (names && names.small !== on) { names.small = on; box0.querySelector('.names').classList.toggle('tiny', on); size8(); } return on; }
   function frame() { // положение камеры для нынешнего кадра
     const S = SHOT[shotK], r = rect(), az = AZ + S.da + front * 45, e = S.el * R, se = Math.sin(e), ce = Math.cos(e), named = S.names && names, small = tiny(r.w < 470), wd = i => named && !small ? names[i].w : named ? 16 : 0, gap = small ? 4 : 11; let s = Math.min(r.w / 28.7, r.h / 17), cx = 0, top = 0, bot = 0, sign = 1, L = 0, Rt = 0, more = 0;
-    const pad = named ? small ? 20 : 25 : 2;
+    const pad = named ? small ? 20 : 25 : 2, nh = named ? Math.max(20, names[0].h - 5) : 20; // с номером места имя выше
     for (let n = 0; n < 3; n++) {
       sign = Math.max(1, (shotK === 'home' ? 14 : 18) / (.9 * s)); top = bot = L = Rt = 0;
       for (let k = 0; k < 8; k++) { const a = (22.5 + 45 * k - az) * R, x = 14.1 * Math.sin(a), y = 14.1 * Math.cos(a) * se; top = Math.max(top, -y); bot = Math.max(bot, y + .95 * ce); L = Math.max(L, -x); Rt = Math.max(Rt, x);
-        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? (20 + more) / s : 0), -(9.5 * q + 3.18 * Math.sin((k * 45 - az) * R)) * se + (.5 + Math.max(f.lab.to, f.labNext.to) / FLOOR * st.floor.to) * ce + 6 / s); }
-      if (named && !small) { const B = names.map((e, i) => ({ x: Math.sin((i * 45 - az) * R) * SIGN * s, w: e.w, q: Math.cos((i * 45 - az) * R) })).filter(e => e.q < -.25).sort((p, q) => p.x - q.x); more = B.some((e, i) => i && e.x - B[i - 1].x < (e.w + B[i - 1].w) / 2 + 8) ? 19 : 0; }
+        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? (nh + more) / s : 0), -(9.5 * q + 3.18 * Math.sin((k * 45 - az) * R)) * se + (.5 + Math.max(f.lab.to, f.labNext.to) / FLOOR * st.floor.to) * ce + 6 / s); }
+      if (named && !small) { const B = names.map((e, i) => ({ x: Math.sin((i * 45 - az) * R) * SIGN * s, w: e.w, q: Math.cos((i * 45 - az) * R) })).filter(e => e.q < -.25).sort((p, q) => p.x - q.x); more = B.some((e, i) => i && e.x - B[i - 1].x < Math.max(e.w, B[i - 1].w) / 2 + 12) ? nh : 0; }
       const free = r.h - (named ? pad : 4); s = Math.min(free / (top + bot), r.w / (L + Rt));
       if (named) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const a = -Math.sin((i * 45 - az) * R), b = Math.sin((j * 45 - az) * R); if (a > .5 && b > .5) s = Math.min(s, (r.w - 2 * gap - wd(i) - wd(j)) / (OUT * (a + b))); }
     }
@@ -300,7 +300,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   // Имя не пересекает ни табличек, ни других имён, ни заголовка. Передние и боковые стоят за краем острова, задние над своей табличкой.
   // Занято: сдвигаем вдоль неё, потом ставим сбоку от неё, потом строкой выше. Выбираем ближайшее свободное, прежнее место держим, чтобы имя не прыгало
   function spots() {
-    const c = st.cam, v = rect(), small = names.small, back = [], hit = (p, q, m) => p.l < q.r + m && p.r > q.l - m && p.t < q.b + m && p.b > q.t - m, busy = st.firms.map((f, i) => i).filter(i => st.firms[i].h.to > .02).map(i => plate(i, true));
+    const c = st.cam, v = rect(), small = names.small, back = [], hit = (p, q, m, mx = m) => p.l < q.r + mx && p.r > q.l - mx && p.t < q.b + m && p.b > q.t - m, busy = st.firms.map((f, i) => i).filter(i => st.firms[i].h.to > .02).map(i => ({ ...plate(i, true), i })); // вплотную к чужой карточке имя читается как её, поэтому от чужих отступ больше
     names.forEach((e, i) => {
       const r = (i * 45 - c.az) * R, k = Math.sin(r), q = Math.cos(r); if (q < -.25) { back.push({ e, i }); return; }
       const a = place(i, 0, TABLE, OUT), x = a[0] + k * (small ? 4 : 11), y = a[1] + (small ? 3 : 6), ax = -50 + 50 * clamp(k * 1.5, -1, 1), ay = q < .3 ? -50 + 50 * Math.max(0, q / .3) : 0, l = x + e.w * ax / 100, t = y + e.h * ay / 100; at(e.el, x, y, ax, ay); busy.push({ l, t: t + 3, r: l + e.w, b: t + e.h - 3 });
@@ -309,9 +309,10 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     for (const p of back) { p.own = plate(p.i, true); p.edge = place(p.i, 0, 0, OUT)[1]; p.y = Math.min(p.own.t, p.edge) - 3; } back.sort((p, q) => q.y - p.y);
     for (const { e, i, own, edge, y } of back) {
       const mid = (own.l + own.r) / 2, cw = own.r - own.l, ch = own.b - own.t, C = [], far = (e.w + cw) / 2, box = ([dx, dy]) => ({ l: mid + dx - e.w / 2, r: mid + dx + e.w / 2, t: y + dy - e.h + 3, b: y + dy - 3 });
-      for (const [up, cost] of [[0, 0], [-21, 34], [-42, 70]]) for (let k = 0; k <= far - 8; k += 3) for (const g of k ? [1, -1] : [1]) C.push([g * k, up, k + cost]);
-      for (const g of [1, -1]) for (const z of [0, .5, 1]) C.push([g * (far + 5), own.t - y + e.h - 3 + z * (ch - e.h + 6), 26 + e.w * .3 + z]);
-      const free = d => { const b = box(d); return b.l > Math.min(v.x, 4) && b.r < Math.max(v.x + v.w, W - 4) && b.t > v.y - 8 && !busy.some(q => hit(b, q, q === own ? 0 : 3)); }, was = e.at && C.find(d => d[0] === e.at[0] && Math.abs(d[1] - e.at[1]) < 1), best = C.filter(free).sort((p, q) => p[2] - q[2])[0] || C[0], d = was && was[2] < best[2] + 10 && free(was) ? was : best;
+      for (const [up, cost] of [[0, 0], [3 - e.h, 34], [6 - 2 * e.h, 70]]) for (let k = 0; k <= far - 8; k += 3) for (const g of k ? [1, -1] : [1]) C.push([g * k, up, k + cost]);
+      for (const g of [1, -1]) for (const z of [0, .5, 1]) C.push([g * (far + 5), own.t - y + e.h - 3 + z * (ch - e.h + 6), 26 + e.w * .3 + z + (g < 0 ? 6 : 0)]);
+      for (const d of C) { const b = box(d); for (const q of busy) if (q.i != null && q.i !== i && b.t < q.b + 60 && b.b > q.b && b.l < q.r && b.r > q.l) { d[2] += 22; break; } } // на чужих столбах имя тоже читается чужим
+      const free = d => { const b = box(d); return b.l > Math.min(v.x, 4) && b.r < Math.max(v.x + v.w, W - 4) && b.t > v.y - 8 && !busy.some(q => q.i === i ? hit(b, q, 0) : hit(b, q, 3, q.i == null ? 3 : 18)); }, was = e.at && C.find(d => d[0] === e.at[0] && Math.abs(d[1] - e.at[1]) < 1), best = C.filter(free).sort((p, q) => p[2] - q[2])[0] || C[0], d = was && was[2] < best[2] + 10 && free(was) ? was : best;
       if (e.at && (d[0] !== e.at[0] || Math.abs(d[1] - e.at[1]) > 1)) { e.el.classList.add('hop'); clearTimeout(e.hop); e.hop = setTimeout(() => e.el.classList.remove('hop'), 260); } e.at = d; busy.push(box(d));
       const now = plate(i, false); at(e.el, (now.l + now.r) / 2 + d[0], Math.min(now.t, edge) - 3 + d[1], -50, -100);
     }
