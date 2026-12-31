@@ -176,7 +176,7 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 
 /* Разделы. Низ колонки затухает: видно, что ниже есть ещё */
 #sheet::after{content:"";order:1;position:sticky;bottom:0;flex:none;height:112px;margin-top:-112px;background:linear-gradient(#0000,var(--bg) 54%);pointer-events:none}#pane{padding-bottom:116px}#back{order:2;align-self:flex-start;margin:-56px 0 0;border:0;background:none;z-index:1;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:var(--mut)}
-#sheet,.tale{container-type:inline-size}#pane h2{margin-bottom:10px;font-size:clamp(26px,2.3vw,36px)}#pane .lead{font-size:17px;margin:0 0 16px;max-width:60ch}#pane h3{margin:22px 0 6px}#pane .box:first-child h3,.rules h3:first-child{margin-top:0}#pane .late{color:var(--me);font-weight:500;margin-bottom:10px}
+#sheet,.tale{container-type:inline-size}#pane h2{margin-bottom:10px;font-size:clamp(24px,1.9vw,34px)}#sheet.up{-webkit-mask-image:linear-gradient(#0000,#000 40px);mask-image:linear-gradient(#0000,#000 40px)}#pane .lead{font-size:17px;margin:0 0 16px;max-width:60ch}#pane h3{margin:22px 0 6px}#pane .box:first-child h3,.rules h3:first-child{margin-top:0}#pane .late{color:var(--me);font-weight:500;margin-bottom:10px}
 .said{margin-bottom:16px}.was{margin-bottom:16px}.was b{color:var(--hot);font-weight:500}.fact{margin:4px 0 20px}.fact p{margin-top:8px;font-size:15px;color:var(--mut)}.kv th{padding-top:0}
 .own{display:none}td small.own{color:var(--mut)}@media(max-width:999px){.own{display:revert}.sum1{display:none}td small.own{display:block;font-size:15px;line-height:1.3}tr.me small.own{color:inherit}}@container(max-width:519px){#pane .far{display:none}}@media(min-width:1000px){#pane .far{display:revert}}@media(min-width:1000px){#pane .box table:not(.kv) :is(th,td):not(:first-child){padding-left:9px}#pane .box table:not(.kv) td:not(:first-child){white-space:nowrap}}@container(max-width:419px){#pane .far{display:none}}
 /* Своя строка видна всегда: пока таблица на экране, она стоит над «Вернуться к решениям» */
@@ -2408,6 +2408,7 @@ function pane(live) {
   E('pane').innerHTML = { sum: tSum, firm: tFirm, guess: tGuess, spy: tSpy, ch: tCharts, rules: tRules }[tab]();
   if (tab === 'guess') guessBind(); if (tab === 'sum' && sideQ.matches) requestAnimationFrame(() => { const r = Q('.box .me', E('pane')), b = E('sheet'); if (r) b.scrollTop += Math.max(0, r.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 56); }); if (tab === 'rules') { E('teach').onclick = () => tutor(!teach()); Stage.mark(Object.fromEntries(LOOKS.map(x => [x[0], x[3]]))); } if (tab === 'ch') drawAll(E('pane'), G.hist);
 }
+E('sheet').addEventListener('scroll', () => E('sheet').classList.toggle('up', E('sheet').scrollTop > 6), { passive: true }); // сверху тоже затухает: видно, что текст выше есть
 E('pane').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { who = +b.dataset.who; leaf(); aim(); Q(`[data-side="${b.dataset.side}"]`, E('pane'))?.focus({ preventScroll: true }); } };
 
 // Цена, при которой товар разошёлся бы ровно: считаем уже по известным решениям всех фирм
