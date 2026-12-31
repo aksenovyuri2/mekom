@@ -7,7 +7,6 @@ const Game = (() => {
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
   const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
-  const BONUS = B.BONUS ?? 60; // на столько сильнее считаем стол, если играть без прогноза. Число даёт калибровка ботов
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
   // Места фирм по РИФ, при равенстве выше та, что раньше в списке
   const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };
@@ -23,7 +22,7 @@ const Game = (() => {
   const BLUR = [.035, .045, .055, .065];
   // В первом периоде отчётов о соперниках ещё нет, поэтому к опросу добавляем обычаи стола, известные всем:
   // s - разброс цен, r - какая доля свободных денег уходит в НИОКР. Замер и новые числа: node test/first.test.js
-  const FIRST = [{ s: .18, r: .11 }, { s: .25, r: .2 }, { s: .17, r: .3 }, { s: .22, r: .3 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
+  const FIRST = [{ s: .18, r: .11 }, { s: .29, r: .28 }, { s: .18, r: .38 }, { s: .21, r: .29 }], FAN = [0, -1.5, -1, -.5, 0, .5, 1, 1.5];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
     const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;
@@ -82,7 +81,7 @@ const Game = (() => {
 
   // Рейтинг после партии: доля обойдённых соперников против ожидаемой. Победа не поднимает его выше потолка стола
   function rate({ rating, table, hints, pl }) {
-    const power = B.POWER[table] + (hints ? 0 : BONUS), e = 1 / (1 + B.pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
+    const power = B.POWER[table] + (hints ? 0 : B.BONUS), e = 1 / (1 + B.pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }
@@ -119,6 +118,6 @@ const Game = (() => {
       return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
     });
   }
-  return { E, START, CAP, BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
+  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
 })();
 if (typeof module !== 'undefined') module.exports = { Game };
