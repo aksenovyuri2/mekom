@@ -36,7 +36,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 #score{margin-bottom:14px;font-size:18px}
 #form{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp{margin-top:6px;font-size:18px;line-height:1.35}#cont{margin-top:14px}#opts{margin-top:24px}#opts fieldset p{margin:-2px 0 12px}
 .start{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:14px;padding-bottom:8px}.open .start{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin-top:0;padding:12px 0}
-#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}
+#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}.line{flex-wrap:wrap}.line>div:first-child{flex:1 1 300px}.byhand{flex:1 1 100%;margin-top:12px}.byhand textarea{display:block;width:100%;max-width:460px;margin-top:8px;padding:10px 12px;border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:16px/1.4 var(--body);resize:none}
 #past{margin-top:44px}#past h2{margin-bottom:10px}#past table{margin-top:4px}#foot{margin-top:36px;color:var(--mut);font-size:15px}
 
 /* Партия */

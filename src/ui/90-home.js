@@ -34,6 +34,7 @@ function home() {
   E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
   E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
   E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">${pl === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  dayLine();
   const c = CUP[PROF.cup], play = on && g.kind === 'cup';
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';

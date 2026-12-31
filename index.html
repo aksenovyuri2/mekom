@@ -57,7 +57,7 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 #score{margin-bottom:14px;font-size:18px}
 #form{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp{margin-top:6px;font-size:18px;line-height:1.35}#cont{margin-top:14px}#opts{margin-top:24px}#opts fieldset p{margin:-2px 0 12px}
 .start{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:14px;padding-bottom:8px}.open .start{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin-top:0;padding:12px 0}
-#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}
+#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}.line{flex-wrap:wrap}.line>div:first-child{flex:1 1 300px}.byhand{flex:1 1 100%;margin-top:12px}.byhand textarea{display:block;width:100%;max-width:460px;margin-top:8px;padding:10px 12px;border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:16px/1.4 var(--body);resize:none}
 #past{margin-top:44px}#past h2{margin-bottom:10px}#past table{margin-top:4px}#foot{margin-top:36px;color:var(--mut);font-size:15px}
 
 /* Партия */
@@ -152,6 +152,7 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
       <div class="start"><button class="go" id="go" type="submit"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
     <p id="lastgame" hidden></p>
+    <div class="line" id="day" hidden></div>
     <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
     <div id="past"></div>
     <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
@@ -1309,11 +1310,11 @@ low.addEventListener('change', seat); slim.addEventListener('change', seat); sea
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${CUP[G.cup].pass}-го`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'repeat' ? ', повтор, без рейтинга' : ''); clock();
+  E('mode').textContent = (G.kind !== 'repeat' && slot(G) === 'daily' ? `Партия дня №${dayOf(G)}, ` : '') + (G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${CUP[G.cup].pass}-го`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'repeat' ? ', повтор, без рейтинга' : ''); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
-setInterval(() => { if (!E('home').hidden) home.tick?.(); if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
+setInterval(() => { if (!E('home').hidden) { home.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
   const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
@@ -1431,6 +1432,7 @@ function finish() {
   if (G.kind !== 'repeat') {
     const { delta, capped } = Game.rate({ rating: PROF.rating, table: G.table, hints: G.hints, pl }), first = note(G, { pl, rif, delta }, () => { // проход тура, медаль или кубок сначала
       if (G.cup === 2) { if (pl <= 3) PROF.medals = [...PROF.medals, { pl, d: Date.now() }]; PROF.cup = 0; } else if (G.cup != null) PROF.cup = pl <= CUP[G.cup].pass ? G.cup + 1 : 0;
+      if (G.kind === 'daily') PROF.daily = [{ no: dayOf(G), d: Date.now(), pl, rif, pos: G.hist.slice(1).map(R => ranks(R).p[ME]) }, ...PROF.daily].slice(0, 30);
     });
     Object.assign(G.result, { delta: first ? delta : 0, capped, rating: PROF.rating });
   }
@@ -1457,14 +1459,14 @@ function final() {
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
   const medal = G.cup === 2 && pl <= 3 ? ['Золото кубка', 'Серебро кубка', 'Бронза кубка'][pl - 1] : '', mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx * .98).toFixed(1)}%"></b><i style="width:${(100 * b / mx * .98).toFixed(1)}%"></i>`; };
   const cupT = !c ? '' : G.cup === 2 ? (medal ? medal + '. ' : 'До медали не хватило места в тройке. ') : pass ? `${c.n} пройден, дальше ${CUP[G.cup + 1].n.toLowerCase()}. ` : `${c.n} не пройден: нужно было место не ниже ${c.pass}-го. `;
-  const text = G.kind === 'repeat' ? `В прошлый раз было ${G.was.pl}-е, РИФ ${num(G.was.rif)}, сейчас ${num(me.rif)}.` : `${cupT}РИФ ${num(me.rif)}, прибыль за партию ${usd(me.ret - G.hist[0].firms[ME].ret)}. Рейтинг ${num(res.rating)}${res.capped && !res.delta ? '' : ` (${sgn(res.delta)})`}. ${res.capped ? `Выше за этим столом не подняться, пробуйте «${TABLES[G.table + 1].n}». ` : ''}Стол «${TABLES[G.table].n}», рынок «${G.sc.s.name}».`;
-  const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`;
-  E('final').innerHTML = `<div class="podium house"><h1>${pl === 1 ? 'Вы победили' : `${pl}-е место${G.kind === 'repeat' ? '' : ' из восьми'}`}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : c ? 'Кубок заново' : 'Новая партия'}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div></div>
+  const text = G.kind === 'repeat' ? `В прошлый раз было ${G.was.pl}-е, РИФ ${num(G.was.rif)}, сейчас ${num(me.rif)}.` : `${cupT}РИФ ${num(me.rif)}, прибыль за партию ${usd(me.ret - G.hist[0].firms[ME].ret)}. Рейтинг ${num(res.rating)}${res.capped && !res.delta ? '' : ` (${sgn(res.delta)})`}. ${res.capped ? `Выше за этим столом не подняться, пробуйте «${TABLES[G.table + 1].n}». ` : ''}${G.kind === 'daily' ? `Партия дня №${dayOf(G)}, стол` : 'Стол'} «${TABLES[G.table].n}», рынок «${G.sc.s.name}».`;
+  const day = G.kind === 'daily' && PROF.daily.find(x => x.no === dayOf(G)), fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`;
+  E('final').innerHTML = `<div class="podium house"><h1>${pl === 1 ? 'Вы победили' : `${pl}-е место${G.kind === 'repeat' ? '' : ' из восьми'}`}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${day ? 'Скопировать результат' : pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : c ? 'Кубок заново' : 'Новая партия'}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div></div>
   <section id="rev"></section>
   <h2>Итоговая таблица</h2><div class="box" style="margin-top:12px"><div class="key"><span>накопленная прибыль</span><span class="o">остальные пять показателей</span></div><div class="bars">${o.map((i, k) => `<div class="${i === ME ? 'me' : ''}"><span>${k + 1}</span><b>${esc(nameOf(i))}</b><div class="tr">${bar(R.firms[i])}</div><em>${num(R.firms[i].rif)}</em></div>`).join('')}</div></div>${W.length ? `<ul class="why">${W.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
   ${fold('dP', 'Лучшая цена и выпуск при ваших вложениях')}${fold('dC', 'Графики партии')}${fold('dD', 'Решения всех фирм')}`;
-  const o1 = { name: G.name, table: G.table, scen: G.scen, T: G.T, timer: G.timer, hints: G.hints }, k1 = pass ? G.cup + 1 : 0, home1 = () => { calm(); G = null; show('home'); };
-  E('fH').onclick = home1; E('fN').onclick = () => fresh('game', c ? () => cupGame(k1, o1) : () => begin(o1)); if (E('fA')) E('fA').onclick = again;
+  const o1 = slot(G) === 'daily' ? form() : { name: G.name, table: G.table, scen: G.scen, T: G.T, timer: G.kind === 'repeat' ? form().timer : G.timer, hints: G.hints }, k1 = pass ? G.cup + 1 : 0, home1 = () => { calm(); G = null; show('home'); };
+  E('fH').onclick = home1; E('fN').onclick = e => day ? copy(e.target, day) : fresh('game', c ? () => cupGame(k1, o1) : () => begin(o1)); if (E('fA')) E('fA').onclick = again;
   let fv = G.T; const all = () => { const D = Q('div', E('dD')), H = G.hist[fv]; D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === fv}">${i + 1}</button>`).join('')}</div><div class="box scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`; };
   const fill1 = { dP: D => { D.innerHTML = `<div class="box">${byPeriod()}</div>`; }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: all };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
@@ -1550,6 +1552,35 @@ function replay() {
   return Game.can(f, d, P).ok ? d : Brain.fit(G.S, ME, d, P);
 }
 
+// --- Партия дня: одна на всех, сутки по Москве, одна попытка ---------------------------------
+const SITE = 'https://aksenovyuri2.github.io/mekom/'; // в тексте для друзей всегда этот адрес, даже из артефакта
+const today = () => Scenario.daily(Date.now()), dayOf = g => +String(g.id).slice(1);
+const brag = x => `МЭКОМ против ботов, партия дня №${x.no}\n${x.pl}-е место из ${N}, РИФ ${x.rif}\nПо периодам: ${x.pos.join(' ')}\n${SITE}`;
+// Писать в буфер браузер даёт только из нажатия. Не дал: показываем текст, чтобы скопировать руками
+async function copy(b, x) {
+  const was = b.dataset.was = b.dataset.was || b.textContent, box = b.closest('.line, .podium');
+  try { await navigator.clipboard.writeText(brag(x)); b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = was; }, 3000); } catch {
+    if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Результат партии дня"></textarea></div>');
+    const t = Q('textarea', box); t.value = brag(x); t.focus(); t.select();
+  }
+}
+const until = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return [h ? h + ' ч' : '', m % 60 ? m % 60 + ' мин' : ''].filter(Boolean).join(' '); };
+function playDay() { const d = today(); fresh('daily', () => begin({ seed: d.seed, id: 'd' + d.no, kind: 'daily', table: d.table, scen: d.scen, T: d.T, timer: 0, hints: true, name: form().name })); }
+// Строка на начальном экране: не начата, идёт, сыграна. Вчерашнюю незаконченную можно доиграть, результат уйдёт в её номер
+function dayLine() {
+  const d = today(), box = E('day'), g = held('daily'), t = g ? g.moves.length : 0, live = g && !g.done, on = live && g.kind === 'daily' && (t || dayOf(g) === d.no), old = on && dayOf(g) !== d.no, x = PROF.daily.find(y => y.no === d.no), mine = g && dayOf(g) === d.no;
+  dayLine.no = d.no; box.hidden = d.no < 1; if (box.hidden) return;
+  const link = (id, s) => ` <button class="link in" type="button" id="${id}">${s}</button>`, plan = `${TABLES[d.table].n}, «${market(d.scen)}», ${pers1(d.T)}.`;
+  const [h, p, b] = on && t ? [`Партия дня №${dayOf(g)}, период ${t + 1} из ${g.T}`, old ? `Результат уйдёт в её номер. Сегодня уже №${d.no}.${link('dayNew', 'Начать сегодняшнюю')}` : `${TABLES[g.table].n}, «${g.sc.s.name}», вы на ${ranks(g.hist[t]).p[ME]}-м месте.`, 'Доиграть']
+    : x ? [`Партия дня №${x.no}: ${x.pl}-е место, РИФ ${num(x.rif)}`, `Следующая в полночь по Москве, через <span id="dayleft">${until(d.left)}</span>.${mine && g.done ? link('dayOpen', 'Открыть разбор') : mine && live ? link('dayOpen', `Продолжить повтор, период ${t + 1} из ${g.T}`) : ''}`, 'Скопировать результат']
+    : [`Партия дня №${d.no}`, `${plan} Рынок и соперники сегодня у всех одни.`, 'Сыграть'];
+  box.innerHTML = `<div><b>${h}</b><p>${p}</p></div><button class="alt" type="button" id="dayGo">${b}</button>`;
+  E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, x) : playDay();
+  if (E('dayNew')) E('dayNew').onclick = playDay; if (E('dayOpen')) E('dayOpen').onclick = () => resume('daily');
+}
+// Раз в секунду на начальном экране: в полночь номер сменится сам
+function dayTick() { const d = today(); if (d.no !== dayLine.no) home(); else if (E('dayleft')) E('dayleft').textContent = until(d.left); }
+
 // --- Подсказки первой партии --------------------------------------------------------------
 // PROF.tutor: null пока не сыграно ни одной партии, 'on' включены в «Правилах», 'off' скрыты или уже не нужны
 const teach = () => PROF.tutor === 'on' || !PROF.tutor && rookie();
@@ -1605,6 +1636,7 @@ function home() {
   E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
   E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
   E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">${pl === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  dayLine();
   const c = CUP[PROF.cup], play = on && g.kind === 'cup';
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
