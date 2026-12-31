@@ -23,5 +23,9 @@ function ask(h, p, y, onY, n, onN) { const D = E('dlg'); E('dh').textContent = h
 const nameOf = i => i === ME ? G.name : G.names[i - 1];
 const ranks = R => { const o = R.firms.map((_, i) => i).sort((a, b) => R.firms[b].rif - R.firms[a].rif || a - b), p = []; o.forEach((i, k) => { p[i] = k + 1; }); return { o, p }; };
 
-function show(id) { if (id !== 'final') { calm(); solo?.stop(); } for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') { open = all = grid = false; home(); } else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
-
+function show(id) {
+  if (id !== 'final') { calm(); solo?.stop(); } for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; root.dataset.screen = id; scrollTo(0, 0); shut = Date.now(); phase = ''; if (id !== 'game') Stage.note(null);
+  if (id === 'home') { open = all = grid = false; home(); homeStage(); } else if (id === 'game') { sheet = false; E('sheet').hidden = E('done').hidden = true; E('desk').hidden = false; E('game').className = ''; turn(); } else final();
+}
+// Экран решений целиком: новый период, другая партия, возврат с начального экрана
+function turn(tau) { Stage.mood({ fog: G.scen === 'fog' ? .55 : 0, scen: '' }); Stage.best(null); news(); steps(); desk(true); tabs(); pane(); board(); stage(tau); aim(1.3); }

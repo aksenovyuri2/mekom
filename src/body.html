@@ -1,10 +1,10 @@
+<div id="stage"><canvas role="img" aria-label="Макет рынка: восемь фабрик вокруг площади"></canvas><div class="names off" aria-hidden="true"></div><div class="tags off" aria-hidden="true"></div></div>
+
 <section id="home">
-  <div class="cover house">
-    <h1>МЭКОМ против ботов</h1>
-    <p>Семь соперников, пять решений за период. Выигрывает самый высокий РИФ.</p>
-    <svg id="device" viewBox="0 0 520 720" role="img" aria-label="Прибор мэкометр: стрелка показывает РИФ, на ручке пять положений: цена, выпуск, инвестиции, маркетинг и НИОКР"></svg>
-  </div>
-  <div class="setup">
+  <button class="lamp" type="button" data-lamp></button>
+  <div class="view" aria-hidden="true"></div>
+  <div class="hero">
+    <h1>МЭКОМ<br>против ботов</h1>
     <p id="score" hidden></p>
     <section id="call" hidden>
       <h2 id="callh"></h2>
@@ -34,11 +34,18 @@
       <div class="start"><button class="go" id="go" type="button"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
     <p id="lastgame" hidden></p>
+  </div>
+  <div id="strip">
     <div class="line" id="leagueline"><div><b>Лига</b><p id="lnote"></p></div><button class="alt" type="button" id="lnew">Начать сезон</button></div>
     <div class="line" id="day" hidden></div>
     <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
+    <div id="recent"></div>
+  </div>
+  <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
+  <section id="archive" hidden>
     <h2 id="mine">Ваши партии</h2>
     <p class="mut" id="where"></p>
+    <div id="past"></div>
     <details id="carry"><summary>Перенести партии в другой браузер</summary><div>
       <p class="mut">В коде рейтинг, список партий, кубок и лига. Партии сложатся, повторов не будет. Незаконченная партия остаётся там, где начата.</p>
       <button class="alt" id="cCopy" type="button">Скопировать код</button>
@@ -49,36 +56,40 @@
       <button class="alt" id="cAdd" type="button">Добавить партии</button>
       <p id="cGot" role="status"></p>
     </div></details>
-    <div id="past"></div>
-    <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
-  </div>
+    <button class="link" id="arch0" type="button">Свернуть список</button>
+  </section>
 </section>
 
 <section id="game" hidden>
-  <header class="top house">
-    <h2>МЭКОМ</h2><ol class="steps" id="steps"></ol><span id="mode"></span><span class="sp"></span><button class="link" id="quit" type="button">Выйти</button>
-    <p id="flash" hidden></p>
+  <header class="top">
+    <b class="logo">МЭКОМ</b><span id="mode"></span><button class="lamp" type="button" data-lamp></button><button class="link" id="quit" type="button">Выйти</button>
   </header>
-  <div id="desk" class="house">
-    <div id="left"><svg class="dial" id="dial" viewBox="0 0 400 186" role="img"></svg></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Разделы"></div>
+  <div id="when" class="avoid">
+    <h1 id="wt"></h1><span id="clock" hidden></span>
+    <ol class="steps" id="steps"></ol>
+    <p id="flash" hidden></p>
+  </div>
+  <div class="view" aria-hidden="true"></div>
+  <div id="desk">
+    <div id="left">
+      <p id="tutor" hidden><span id="tutext"></span> <button class="link in" id="untutor" type="button">Скрыть подсказки</button></p>
+      <div id="event" hidden></div>
+      <div id="news"></div>
+    </div>
     <div id="right">
-      <div id="decs" style="display:contents"></div>
-      <dl class="facts" id="facts"></dl>
-      <div id="spend"></div>
+      <div id="decs"></div>
       <div id="dock">
+        <dl class="facts" id="facts"></dl>
+        <div id="guess" hidden></div>
         <p id="cash"></p>
-        <div class="guess" id="guess" hidden></div>
-        <div id="act"><p id="brief"></p><div class="shut"><button class="go" id="close" type="button">Закрыть период</button><span id="clock" hidden></span></div><div id="say" role="status"></div></div>
+        <div id="act"><p id="brief"></p><button class="go" id="close" type="button">Закрыть период</button><p id="say" role="status"></p></div>
       </div>
     </div>
   </div>
-  <div id="sheet">
-    <p id="tutor" hidden><span id="tutext"></span> <button class="link in" id="untutor" type="button">Скрыть подсказки</button></p>
-    <div class="event" id="event" hidden></div>
-    <div class="head" id="head"><div class="news" id="news"></div></div>
-    <div class="tabs" id="tabs" role="tablist"></div>
-    <div id="pane" role="tabpanel" tabindex="-1"></div>
-  </div>
+  <div id="done" hidden></div>
+  <aside id="sheet" hidden><div id="pane" role="tabpanel" tabindex="-1"></div><button class="link" id="back" type="button">Вернуться к решениям</button></aside>
+  <section id="board" aria-label="Таблица восьми фирм"><div class="heads" aria-hidden="true"><i>Место</i><i>РИФ</i><i>Цена</i><i>Доля</i></div><ol id="cols"></ol></section>
 </section>
 
 <section id="final" hidden></section>
