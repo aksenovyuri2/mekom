@@ -2148,7 +2148,7 @@ Stage.onpick = i => { if (E('game').hidden || !G) return; if (Stage.busy) { Stag
 // --- Макет за столом ----------------------------------------------------------------------------
 // Без прогноза здесь нет ни одного числа, которое зависит от спроса: во дворе товар к продаже (склад и выпуск), на ленте и на площади прошлые продажи
 function stage(tau) {
-  if (!G || E('game').hidden) return; const R = G.hist[curV()], pl = ranks(R).p, f = G.S.firms[ME], old = view != null || phase === 'done', d = G.draft; Stage.names(R.firms.map((_, i) => nameOf(i)), R.t && !(phase === 'done' && view == null) ? pl : null);
+  if (!G || E('game').hidden) return; const R = G.hist[curV()], pl = ranks(R).p, f = G.S.firms[ME], old = view != null || phase === 'done' || sheet && DATED.includes(tab), d = G.draft; Stage.names(R.firms.map((_, i) => nameOf(i)), R.t && !(phase === 'done' && view == null) ? pl : null);
   if (old) { const x = R.firms[ME]; Stage.show(R, { lost: x.lost || 0 }, tau); Stage.note(x.inv > 0 ? { yard: `на складе ${num(x.inv)}` } : null); Stage.signs(phase === 'done' && view == null ? 'place' : 'price', phase === 'done' && view == null ? { t: pl, h: R.firms.map(x => Math.max(1, x.rif)) } : null); return; }
   const P = G.sc.at(G.S.t + 1); if (!P) return; const K2 = f.K + d.c - P.dep * f.K, me = { price: d.p, cap: M.size(f.K), next: M.size(K2), lab: f.Hr, labNext: f.Hr + d.r, mkt: d.m, yard: f.inv + d.q, sold: last().firms[ME].sold, lost: 0 };
   const more = Math.floor(M.size(K2)) - Math.floor(M.size(f.K)), note = { wire: more ? `${more > 0 ? '+' : '−'}${pcs(Math.abs(more))}` : '', lab: d.r ? '+' + usd(d.r) : '', yard: f.inv + d.q ? `к продаже ${num(f.inv + d.q)}` : '' };
