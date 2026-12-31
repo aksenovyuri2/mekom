@@ -120,16 +120,17 @@ const Scenario = (() => {
     return { s, plan, real, seen, w, at: t => plan[t], news: list.map(({ t, id, title, text, tag }) => ({ t, id, title, text, tag })) };
   }
 
+  // ДЕНЬ ПОСЛЕ ВЫПУСКА (год, месяц с нуля, число). С этих суток по Москве партия дня идёт на новых рынках, до них у всех на прежних
+  const FRESH = Date.UTC(2027, 0, 1);
   // Партия дня: одна на всех, сутки по Москве (UTC+3), первая 31 декабря 2026 года. В будни «Городской турнир»,
   // в выходные «Финал чемпионата». Рынки по кругу, «Классика» каждое второе воскресенье: за столом послабее её берёт один и тот же план
   const DAY = 864e5, MSK = 108e5, FIRST = Date.UTC(2026, 11, 31) / DAY, mod = (a, n) => (a % n + n) % n;
   function daily(ms) {
     const day = Math.floor((ms + MSK) / DAY), no = day - FIRST + 1, L = Scenario.DAILY, week = mod(day + 4, 7); // 0 - воскресенье, 6 - суббота
     const calm = L.includes('classic') && !week && !mod(Math.floor(no / 7), 2), ring = L.filter(x => x !== 'classic');
-    return { no, seed: Math.floor(B.rng(no * 7919 + 2027)() * 0x7fffffff), table: week % 6 ? 1 : 2, scen: calm ? 'classic' : ring[mod(no - 1, ring.length)], T: 6, e: no < Scenario.FRESH ? 3 : 4, left: (day + 1) * DAY - MSK - ms };
+    return { no, seed: Math.floor(B.rng(no * 7919 + 2027)() * 0x7fffffff), table: week % 6 ? 1 : 2, scen: calm ? 'classic' : ring[mod(no - 1, ring.length)], T: 6, e: day < FRESH / DAY ? 3 : 4, left: (day + 1) * DAY - MSK - ms };
   }
-  // FRESH: с какой партии дня идут новые рынки. В день выпуска все играют на прежних, поэтому это номер следующих суток.
   // NEWS: false выключает новости. Менять здесь, в ядре: Worker собирает рынок сам и правок со страницы не увидит
-  return { LIST, EVENTS, build, daily, FRESH: 2, NEWS: true, DAILY: ['brands', 'boom', 'tight', 'tech', 'fog', 'classic'] };
+  return { LIST, EVENTS, build, daily, FRESH, NEWS: true, DAILY: ['brands', 'boom', 'tight', 'tech', 'fog', 'classic'] };
 })();
 if (typeof module !== 'undefined') module.exports = { Scenario };
