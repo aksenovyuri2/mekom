@@ -9,13 +9,15 @@ function steps() {
   const t = G.S.t + 1, now = phase === 'done' ? t - 1 : t; // «Период 5» и яркая чёрточка всегда об одном
   E('wt').innerHTML = `Период ${now} <small>из ${G.T}</small>`;
   E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${k < now ? 'ok' : k === now ? 'on' : ''}" ${k === now ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
-  E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0], ...(w[1] ? w[1].split(', ') : []).map(x => ', ' + x)]); // запятая уходит вместе со своей частью
+  E('steps').style.setProperty('--n', G.T); E('mode').innerHTML = parts(placeView().split(', ').map((x, i) => (i ? ', ' : '') + x)); // запятая уходит вместе со своей частью
   E('mode').title = placeView(); clock(); fitTop();
 }
-// «Городской турнир, «Перегрев»» занимает место, которое осталось в шапке от вкладок или от периода с часами. Не влезла и первая часть: строки нет
+// Где играем: место, которое осталось в шапке от вкладок или от периода с часами. Сначала шрифт уже, чтобы влезло всё, потом хвост прячется кусками.
+// Первая часть видна всегда, в крайнем случае с многоточием
 function fitTop() {
-  const m = E('mode'); if (E('game').hidden || phoneQ.matches) return; m.style.marginLeft = Math.ceil((wideQ.matches ? E('tabs') : E('when')).getBoundingClientRect().right - m.parentNode.getBoundingClientRect().left + 22) + 'px';
-  m.style.visibility = m.firstChild && m.firstChild.offsetWidth > m.clientWidth ? 'hidden' : ''; for (const e of m.children) e.style.visibility = e.offsetTop > m.firstChild.offsetTop + 4 ? 'hidden' : '';
+  const m = E('mode'), a = m.firstChild; if (E('game').hidden || phoneQ.matches || !a) return; m.style.marginLeft = Math.ceil((wideQ.matches ? E('tabs') : E('when')).getBoundingClientRect().right - m.parentNode.getBoundingClientRect().left + 22) + 'px';
+  const set = k => { m.style.fontStretch = k ? k + '%' : ''; }, low = e => e.offsetTop > a.offsetTop + 4, whole = () => a.scrollWidth <= a.clientWidth + 1, K = [0, 71, 67, 63, 59], all = [...m.children];
+  let k = K.find(x => { set(x); return whole() && !all.some(low); }); if (k == null) k = K.find(x => { set(x); return whole(); }); set(k ?? 59); for (const e of all) e.style.visibility = low(e) ? 'hidden' : '';
 }
 addEventListener('resize', fitTop); document.fonts?.ready.then(() => { if (G) fitTop(); });
 E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
