@@ -17,7 +17,7 @@ async function fresh(k, go) {
   if (busy) return; busy = true; await Promise.race([cloud.wait, new Promise(f => setTimeout(f, 3000))]); busy = false; // партия с другого устройства могла ещё не прочитаться
   const g = held(k), play = () => { hush(); G = null; go(); };
   if (!g || g.done || !g.moves.length || g.kind === 'repeat') { play(); return; }
-  askAlone(k, 'Бросить партию?', `Идёт период ${g.S.t + 1} из ${g.T}, вы на ${ranks(g.hist[g.S.t]).p[ME]}-м месте. Чтобы начать другую, эту надо закончить: самому или без вас, по вашим последним решениям.`);
+  askAlone(k, 'Бросить партию?', `Идёт период ${g.S.t + 1} из ${g.T}, вы на ${nth(ranks(g.hist[g.S.t]).p[ME], 'м')} месте. Чтобы начать другую, эту надо закончить: самому или без вас, по вашим последним решениям.`);
 }
 function ask(h, p, y, onY, n, onN) { const D = E('dlg'); E('dh').textContent = h; E('dp').textContent = p; for (const [b, t, f] of [['dy', y, onY], ['dn', n, onN]]) { E(b).textContent = t; E(b).onclick = () => { D.close(); f(); }; } D.onclick = e => { if (e.target === D) D.close(); }; if (!D.open) D.showModal(); }
 const nameOf = i => i === ME ? G.name : G.names[i - 1];

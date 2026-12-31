@@ -29,7 +29,7 @@ function home() {
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
   const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
   E('ct').textContent = on ? 'Партия не закончена' : rookie() && !side ? 'Первая партия' : 'Быстрая партия';
-  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${pl}-м месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
+  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${nth(pl, 'м')} месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
     : rookie() && !side ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') + (teach() ? ' По ходу будут подсказки.' : '') : what;
   home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
   E('go').textContent = on && !open ? 'Продолжить' : side ? 'Начать' : rookie() && !on ? 'Начать первую партию' : 'Начать партию'; E('go').className = side ? 'alt' : 'go';
@@ -37,11 +37,11 @@ function home() {
   E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('cont').hidden = !(on && open);
   // последняя законченная из обычной партии и партии лиги, или незаконченный повтор партии сезона
   const lg = held('league'), again1 = lg && !lg.done && lg.kind === 'repeat', [ls, lx] = again1 ? ['league', lg] : [['game', g], ['league', lg]].filter(x => x[1]?.done).sort((a, b) => (mem.get(b[0]).at || 0) - (mem.get(a[0]).at || 0))[0] || [], lp = lx && ranks(lx.hist[lx.S.t]).p[ME];
-  E('lastgame').hidden = !lx; if (lx) { E('lastgame').innerHTML = `${again1 ? `Повтор партии сезона, период ${lx.S.t + 1} из ${lx.T}.` : `Последняя партия: ${lp}-е место${lx.kind === 'repeat' ? ' в повторе' : ''}.`} <button class="link in" type="button">${again1 ? 'Продолжить' : lp === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume(ls); }
+  E('lastgame').hidden = !lx; if (lx) { E('lastgame').innerHTML = `${again1 ? `Повтор партии сезона, период ${lx.S.t + 1} из ${lx.T}.` : `Последняя партия: ${nth(lp)} место${lx.kind === 'repeat' ? ' в повторе' : ''}.`} <button class="link in" type="button">${again1 ? 'Продолжить' : lp === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume(ls); }
   dayLine();
   const c = CUP[PROF.cup], play = on && g.kind === 'cup';
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
-  E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
+  E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${nth(c.pass, 'го')}.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
   const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
   E('where').textContent = cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : holds ? 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.' : 'Браузер не хранит данные: закроете страницу, и партии пропадут.';

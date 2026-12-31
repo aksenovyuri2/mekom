@@ -1,7 +1,7 @@
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.kind === 'daily' ? `Партия дня №${dayOf(G)}, ` : G.kind === 'league' ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}, ` : '') + (G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${CUP[G.cup].pass}-го`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'repeat' ? ', повтор, без рейтинга' : ''); clock();
+  E('mode').textContent = (G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'repeat' ? ', повтор, без рейтинга' : ''); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
@@ -9,8 +9,10 @@ setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.();
 function news() {
   const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
-  E('flash').hidden = !N1; E('flash').textContent = N1 ? 'Новость: ' + N1.tag : ''; // на телефоне карточка ниже шкал, поэтому сверху метка
-  E('event').hidden = !N1; if (N1) E('event').innerHTML = `<h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p>`;
+  // на телефоне карточка ниже шкал, поэтому сверху метка. Она стоит, пока новость действует
+  const live = G.sc.news.filter(x => { const e = Scenario.EVENTS.find(y => y.id === x.id) || {}; return x.t <= t && t < x.t + (e.lag || 0) + (e.len || 99); }).reverse().map(x => x.t < t ? x.tag.replace('скоро ', '') : x.tag);
+  E('flash').hidden = !live.length; E('flash').textContent = live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '';
+  E('event').hidden = !N1; if (N1) E('event').innerHTML = `<small>Новость периода ${t}</small><h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p>`;
   E('news').innerHTML = `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
@@ -34,7 +36,7 @@ function story(v) {
   const f = G.hist[v].firms[ME], a = ranks(G.hist[v]).p[ME], b = ranks(G.hist[v - 1]).p[ME], x = fair(v), fp = Math.max(1, Math.round(x));
   let s = f.lost > 0 ? `Заказали ${pcs(f.orders)}, товара было ${num(f.goods)}: ${num(f.lost)} ${plu(f.lost, 'заказ ушёл', 'заказа ушло', 'заказов ушло')} впустую. ` : f.inv > 0 ? `Продано ${pcs(f.sold)} из ${num(f.goods)}, на складе осталось ${num(f.inv)}. ` : `Весь товар продан: ${pcs(f.sold)} `;
   if (f.goods > 0 && Math.abs(fp - f.p) >= 1 && (f.lost > f.goods * .02 || f.inv > f.goods * .02)) s += fp <= 5 ? 'Распродать всё не вышло бы ни при какой разумной цене. ' : `Ровно всё разошлось бы при цене $${fp}. `;
-  return s + (v === 1 ? `Вы на ${a}-м месте.` : a < b ? `Вы поднялись с ${b}-го места на ${a}-е.` : a > b ? `Вы опустились с ${b}-го места на ${a}-е.` : `Место прежнее, ${a}-е.`);
+  return s + (v === 1 ? `Вы на ${nth(a, 'м')} месте.` : a < b ? `Вы поднялись с ${nth(b, 'го')} места на ${nth(a)}.` : a > b ? `Вы опустились с ${nth(b, 'го')} места на ${nth(a)}.` : `Место прежнее, ${nth(a)}.`);
 }
 // Прогноз и факт: что обещал чёрный блок при закрытии и одна причина расхождения
 function facts(v) {

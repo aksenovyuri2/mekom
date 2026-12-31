@@ -6,6 +6,7 @@ const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const share = x => String(Math.round(x * 1000) / 10).replace('.', ',') + '%'; // веса бывают с десятыми
 const cents = x => '$' + x.toFixed(2).replace('.', ','), pct = x => Math.round(x * 100) + '%', sgn = x => (Math.round(x) > 0 ? '+' : '') + num(x);
 const plu = (n, a, b, c) => { const d = Math.abs(n) % 100, e = d % 10; return d > 10 && d < 20 ? c : e === 1 ? a : e > 1 && e < 5 ? b : c; };
+const nth = (n, end = 'е') => `${n}\u2060-\u2060${end}`; // «1-м» не рвётся по дефису. Знака U+2011 в шрифте нет
 const pcs = x => num(x) + '\u00a0шт.';
 const clone = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) }), cl = (x, a, b) => Math.min(b, Math.max(a, x));
 

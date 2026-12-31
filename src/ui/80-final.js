@@ -31,15 +31,15 @@ function byPeriod() {
 // Заголовок финала, пояснение и чёрная кнопка: повтор, партия дня, кубок, лига, обычная партия
 function headline(pl, me) {
   const res = G.result, c = G.cup != null ? CUP[G.cup] : null, pass = c && G.cup < 2 && pl <= c.pass, s = PROF.league, k = G.kind === 'league' ? spot(s, G) : -1, n = s ? League.cur(s) : 0, day = G.kind === 'daily' && PROF.daily.find(x => x.no === dayOf(G)), cap = res.capped && !res.delta;
-  const h = pl === 1 ? 'Вы победили' : `${pl}-е место${G.kind === 'repeat' ? '' : ' из восьми'}`, rating = `${num(res.rating)}${res.twice ? ', эта партия уже была засчитана' : cap ? '' : ` (${sgn(res.delta)})`}`, plain = { b: 'Новая партия', go: () => fresh('game', () => begin(form())) };
+  const h = pl === 1 ? 'Вы победили' : `${nth(pl)} место${G.kind === 'repeat' ? '' : ' из восьми'}`, rating = `${num(res.rating)}${res.twice ? ', эта партия уже была засчитана' : cap ? '' : ` (${sgn(res.delta)})`}`, plain = { b: 'Новая партия', go: () => fresh('game', () => begin(form())) };
   const turn = !s ? plain : n === League.GAMES ? { b: `Начать сезон ${s.no + 1}`, go: () => { calm(); G = null; newSeason(); show('home'); grid = true; home(); } } : { b: `Играть партию ${n + 1}`, go: playSeason }; // что дальше в лиге
-  if (G.kind === 'repeat') return { h, p: `В прошлый раз было ${G.was.pl}-е, РИФ ${num(G.was.rif)}, сейчас ${num(me.rif)}.`, ...(slot(G) === 'league' ? turn : plain) };
+  if (G.kind === 'repeat') return { h, p: `В прошлый раз было ${nth(G.was.pl)}, РИФ ${num(G.was.rif)}, сейчас ${num(me.rif)}.`, ...(slot(G) === 'league' ? turn : plain) };
   if (G.kind === 'league') {
     const over = n === League.GAMES && k === n - 1, [eh, ep] = over ? seasonEnd(s) : [], tail = `РИФ ${num(me.rif)}, рейтинг ${rating}.${res.capped ? ' Выше за этим столом не подняться.' : ''}`;
-    return over ? { h: eh, p: `${ep} В последней партии ${pl}-е место, ${tail}`, ...turn, over } : { h: `${pl}-е место, ${pts(League.PTS[pl - 1])}`, p: `${k < 0 ? `Сезон ${G.lg[0]}, партия ${G.lg[1]}.` : stand(s, after(n))} ${tail}`, ...turn };
+    return over ? { h: eh, p: `${ep} В последней партии ${nth(pl)} место, ${tail}`, ...turn, over } : { h: `${nth(pl)} место, ${pts(League.PTS[pl - 1])}`, p: `${k < 0 ? `Сезон ${G.lg[0]}, партия ${G.lg[1]}.` : stand(s, after(n))} ${tail}`, ...turn };
   }
   const medal = G.cup === 2 && pl <= 3 ? ['Золото кубка', 'Серебро кубка', 'Бронза кубка'][pl - 1] : '', o1 = { name: G.name, timer: G.timer, hints: G.hints };
-  const cupT = !c ? '' : G.cup === 2 ? (medal ? medal + '. ' : 'До медали не хватило места в тройке. ') : pass ? `${c.n} пройден, дальше ${CUP[G.cup + 1].n.toLowerCase()}. ` : `${c.n} не пройден: нужно было место не ниже ${c.pass}-го. `;
+  const cupT = !c ? '' : G.cup === 2 ? (medal ? medal + '. ' : 'До медали не хватило места в тройке. ') : pass ? `${c.n} пройден, дальше ${CUP[G.cup + 1].n.toLowerCase()}. ` : `${c.n} не пройден: нужно было место не ниже ${nth(c.pass, 'го')}. `;
   return { h, p: `${cupT}РИФ ${num(me.rif)}, прибыль за партию ${usd(me.ret - G.hist[0].firms[ME].ret)}. Рейтинг ${rating}. ${res.capped ? `Выше за этим столом не подняться, пробуйте «${TABLES[G.table + 1].n}». ` : ''}${G.kind === 'daily' ? `Партия дня №${dayOf(G)}, стол` : 'Стол'} «${TABLES[G.table].n}», рынок «${G.sc.s.name}».`,
     ...(day ? { b: 'Скопировать результат', go: e => copy(e.target, day) } : c ? { b: pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : 'Кубок заново', go: () => fresh('game', () => cupGame(pass ? G.cup + 1 : 0, o1)) } : plain) };
 }

@@ -18,7 +18,7 @@ function review() {
 function words(V, pl, top) {
   const T = V.length - 1, cost = k => V[k - 1] - V[k], L = V.map((_, k) => k).slice(1).sort((a, b) => cost(b) - cost(a)), [w, w2] = L, n = num, start = V[0] - V[2], nx = L.find(k => k > 2), solo = cost(nx) < start / 5, early = w < 3;
   if (V[0] - V[T] < .05 * Math.abs(V[0])) return ['Почти без потерь', `Лучшая игра дала бы РИФ ${n(V[0])}, у вас ${n(V[T])}.`];
-  if (pl === 1) return ['Вы победили. Запас оставался ' + (early ? 'на старте' + (solo ? '' : ` и в периоде ${nx}`) : 'в периоде ' + w), `Лучшие ходы там дали бы ещё ${n(early ? start + (solo ? 0 : cost(nx)) : cost(w))} РИФ.`];
+  if (pl === 1) return ['Запас оставался ' + (early ? 'на старте' + (solo ? '' : ` и в периоде ${nx}`) : 'в периоде ' + w), `Лучшие ходы там дали бы ещё ${n(early ? start + (solo ? 0 : cost(nx)) : cost(w))} РИФ.`];
   if (early && solo) return ['Партия ушла на старте', `Решения первых двух периодов действуют до конца партии и стоили ${n(start)} РИФ из ${n(V[0] - V[T])} потерянных. Дальше вы играли ровно.`];
   if (early) return [`Партия ушла на старте и в периоде ${nx}`, `Решения первых двух периодов действуют до конца партии и стоили ${n(start)} РИФ. Потом дороже всего обошёлся период ${nx}, ещё ${n(cost(nx))}. Победитель набрал ${n(top)}, у вас ${n(V[T])}.`, nx];
   if (cost(w2) >= .8 * cost(w)) { const [a, b] = [w, w2].sort((x, y) => x - y); return ['Партия уходила понемногу', `Дороже других обошлись периоды ${a} и ${b}: минус ${n(cost(a))} и минус ${n(cost(b))} РИФ.`]; }
@@ -29,7 +29,7 @@ function advice(k, when = 'В следующий раз') {
   const [a, b] = G.review.gain[k - 1], me = G.moves[k - 1][ME], x = G.review.best[k - 1], far = f => Math.abs(x[f] - me[f]), round = v => { const s = v < 5000 ? 100 : 500; return usd(Math.round(v / s) * s); };
   if (Math.max(a, b, G.review.V[k - 1] - G.review.V[k]) < 1) return ['Здесь вы почти ничего не потеряли.', ''];
   const why = a > b * 1.5 ? 'Главная причина: вложения.' : b > a * 1.5 ? 'Главная причина: цена, выпуск и маркетинг.' : 'Понемногу во всём.', put = (f, to, of) => x[f] < 100 ? `не тратьте деньги на ${of}, у вас ушло ${usd(me[f])}` : `${f === 'm' ? 'потратьте' : 'вложите'} ${to} около ${round(x[f])}${me[f] ? ` вместо ${usd(me[f])}` : ', у вас там ноль'}`;
-  const act = a > b ? (far('c') >= far('r') ? put('c', 'в фабрику', 'фабрику') : put('r', 'в НИОКР', 'НИОКР')) : far('p') < 2 && far('q') < .03 * me.q && far('m') > 500 ? put('m', 'на маркетинг', 'маркетинг') : `поставьте около $${x.p} и выпустите ${pcs(x.q)}`;
+  const act = a > b ? (far('c') >= far('r') ? put('c', 'в фабрику', 'фабрику') : put('r', 'в НИОКР', 'НИОКР')) : far('p') < 2 && far('q') < .03 * me.q && far('m') > 500 ? put('m', 'на маркетинг', 'маркетинг') : `поставьте около $${x.p} и выпустите около ${pcs(Math.round(x.q / 10) * 10)}`;
   return [why, `${when} ${act}`.replace(/\.?$/, '.')];
 }
 function verdict() {
@@ -73,7 +73,7 @@ function replay() {
   const f = G.S.firms[ME], P = G.sc.at(G.S.t + 1), d = { ...G.script[G.S.t] };
   if (strayed()) { let K = M.REF.K; for (let i = 0; i < G.S.t; i++) K += G.script[i].c - P.dep * K; d.q = Math.round(d.q / K * f.K); }
   d.q = Math.min(d.q, Math.floor(M.size(f.K)));
-  const { ok, need, hard } = Game.can(f, d, P); if (!ok) d.c = Math.max(0, Math.floor(d.c - need + hard));
-  return Game.can(f, d, P).ok ? d : Brain.fit(G.S, ME, d, P);
+  const { ok, need, hard } = Game.can(f, d, P); if (ok) return d;
+  const x = { ...d, c: Math.max(0, Math.floor(d.c - need + hard)) }; return lessen(d, Game.can(f, x, P).ok ? x : Brain.fit(G.S, ME, x, P));
 }
 

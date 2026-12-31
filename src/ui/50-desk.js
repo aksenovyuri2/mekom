@@ -54,7 +54,17 @@ function desk(full) {
   const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
   E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
   const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : end ? 'Закрыть последний период' : 'Закрыть период ' + t;
-  E('say').className = ok ? '' : 'no'; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}. Уменьшите расходы.` : broke ? '' : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Соперники сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+  const cut = ok && !broke && G.less && ['c', 'r', 'm', 'q'].every(k => d[k] === G.less[k]) && G.less.say;
+  E('say').className = !ok ? 'no' : cut ? 'cut' : ''; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}. Уменьшите расходы.` : broke ? '' : cut ? cut : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Соперники сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+}
+
+// Прошлые решения не по карману: урезаем сразу, по тому же правилу, что часы и «Доиграть без меня»
+function afford(d) { const P = G.sc.at(G.S.t + 1); return Game.can(G.S.firms[ME], d, P).ok ? d : lessen(d, Brain.fit(G.S, ME, d, P)); }
+// d: чего хотели, x: на что хватило. Строка стоит, пока игрок не тронул урезанное. Меньше $10 это округление
+const CUTS = { c: 'Инвестиции уменьшены', r: 'НИОКР уменьшены', m: 'Маркетинг уменьшен', q: 'Выпуск уменьшен' };
+function lessen(d, x) {
+  const L = Object.keys(CUTS).filter(k => d[k] - x[k] >= 10).map((k, i) => `${i ? CUTS[k].replace(/ .*/, '').replace(/^[МВ]/, c => c.toLowerCase()) : CUTS[k]} до ${k === 'q' ? pcs(x.q) : usd(x[k])}`);
+  if (L.length) G.less = { ...x, say: L.join(', ').replace(/\.$/, '') + ': столько даёт банк.' }; return x;
 }
 
 // Второе нажатие подряд и зажатый Enter период не закрывают
@@ -70,7 +80,7 @@ function close(force) {
   late = force ? `Время вышло, отправлено: цена ${usd(d.p)}, выпуск ${pcs(d.q)}, маркетинг ${usd(d.m)}, инвестиции ${usd(d.c)}, НИОКР ${usd(d.r)}.${over ? ' На всё денег не хватало, часть расходов урезана.' : ''}` : ''; 
   view = null; tab = 'sum';
   if (G.S.t === G.T) { finish(); return; }
-  G.draft = G.script ? replay() : Game.carry(d, K0, G.S.firms[ME].K);
+  G.less = null; G.draft = G.script ? replay() : afford(Game.carry(d, K0, G.S.firms[ME].K));
   save(); think(); news(); steps(); dial(); desk(true); tabs(); pane();
   if (innerWidth < 941) E('sheet').scrollIntoView({ block: 'start' }); else scrollTo({ top: 0 });
 }

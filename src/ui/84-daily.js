@@ -17,8 +17,8 @@ function dayLine() {
   const d = today(), box = E('day'), g = held('daily'), t = g ? g.moves.length : 0, live = g && !g.done, on = live && g.kind === 'daily' && (t || dayOf(g) === d.no), old = on && dayOf(g) !== d.no, x = PROF.daily.find(y => y.no === d.no), mine = g && dayOf(g) === d.no;
   dayLine.no = d.no; box.hidden = d.no < 1; if (box.hidden) return;
   const link = (id, s) => ` <button class="link in" type="button" id="${id}">${s}</button>`, plan = `${TABLES[d.table].n}, «${market(d.scen)}», ${pers1(d.T)}.`;
-  const [h, p, b] = on && t ? [`Партия дня №${dayOf(g)}, период ${t + 1} из ${g.T}`, old ? `Результат уйдёт в её номер. Сегодня уже №${d.no}.${link('dayNew', 'Начать сегодняшнюю')}` : `${TABLES[g.table].n}, «${g.sc.s.name}», вы на ${ranks(g.hist[t]).p[ME]}-м месте.`, 'Доиграть']
-    : x ? [`Партия дня №${x.no}: ${x.pl}-е место, РИФ ${num(x.rif)}`, `Следующая в полночь по Москве, через <span id="dayleft">${until(d.left)}</span>.${mine && g.done ? link('dayOpen', 'Открыть разбор') : mine && live ? link('dayOpen', `Продолжить повтор, период ${t + 1} из ${g.T}`) : ''}`, 'Скопировать результат']
+  const [h, p, b] = on && t ? [`Партия дня №${dayOf(g)}, период ${t + 1} из ${g.T}`, old ? `Результат уйдёт в её номер. Сегодня уже №${d.no}.${link('dayNew', 'Начать сегодняшнюю')}` : `${TABLES[g.table].n}, «${g.sc.s.name}», вы на ${nth(ranks(g.hist[t]).p[ME], 'м')} месте.`, 'Доиграть']
+    : x ? [`Партия дня №${x.no}: ${nth(x.pl)} место, РИФ ${num(x.rif)}`, `Следующая в полночь по Москве, через <span id="dayleft">${until(d.left)}</span>.${mine && g.done ? link('dayOpen', 'Открыть разбор') : mine && live ? link('dayOpen', `Продолжить повтор, период ${t + 1} из ${g.T}`) : ''}`, 'Скопировать результат']
     : [`Партия дня №${d.no}`, `${plan} Рынок и соперники сегодня у всех одни.`, 'Сыграть'];
   box.innerHTML = `<div><b>${h}</b><p>${p}</p></div><button class="alt" type="button" id="dayGo">${b}</button>`;
   E('dayGo').onclick = e => on ? resume('daily') : x ? copy(e.target, x) : playDay();
