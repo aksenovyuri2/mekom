@@ -1210,17 +1210,23 @@ const mem = {
 };
 const SLOTS = ['game', 'daily', 'league'], slot = g => ({ d: 'daily', l: 'league' })[String(g.id)[0]] || 'game'; // партия дня, партия лиги и их повторы лежат отдельно от обычной
 const cloud = {
-  ref: null, busy: {}, dirty: {}, timer: {}, wait: null, // wait: аккаунт прочитан или его нет
-  push(k) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), k === 'profile' ? 0 : 1200); },
-  async read(k) { const s = await this.ref(k).get(); try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; } },
+  ref: null, busy: {}, dirty: {}, timer: {}, lag: {}, old: false, wait: null, // wait: аккаунт прочитан или его нет
+  push(k, ms = k === 'profile' ? 0 : 1200) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), ms); },
+  slower(k) { return this.lag[k] = Math.min(6e4, (this.lag[k] || 2500) * 2); }, // нет связи: повторяем через 5, 10, 20 секунд и дальше раз в минуту
+  // Без связи хранилище отвечает из кэша, в том числе «не найдено». sure: писать поверх такого ответа нельзя
+  async read(k, sure) {
+    const s = await this.ref(k).get(); if (s.metadata?.fromCache) { if (sure) throw new Error('нет связи'); this.old = true; }
+    try { return s.exists ? JSON.parse(s.data().json) : null; } catch { return null; }
+  },
   async flush(k) {
-    if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false;
+    if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false; let ms;
     try {
-      const c = await this.read(k), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
+      const c = await this.read(k, true), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
       if (k === 'profile') blend(c);
       if (k !== 'profile' && ahead(c, v)) { mem.put(k, c); sync(k, c); } else if (v) { const w = mem.get(k); await this.ref(k).set({ at: w.at || 0, json: JSON.stringify(w) }); }
-    } catch { /* запись в браузере уже есть */ }
-    this.busy[k] = false; if (this.dirty[k]) this.push(k);
+      this.lag[k] = 0;
+    } catch { this.dirty[k] = true; ms = this.slower(k); } // запись в браузере уже есть, в аккаунт положим, когда вернётся связь
+    this.busy[k] = false; if (this.dirty[k]) this.push(k, ms);
   },
   async open() {
     try {
@@ -1230,7 +1236,9 @@ const cloud = {
     } catch { /* без аккаунта играем с памятью браузера */ }
   },
   async pull() { // забираем то, что новее нашего: на другом устройстве могли доиграть, бросить или начать
-    const [p, ...got] = await Promise.all(['profile', ...SLOTS].map(k => this.read(k)));
+    this.old = false; clearTimeout(this.timer.pull); let got = [], p;
+    try { [p, ...got] = await Promise.all(['profile', ...SLOTS].map(k => this.read(k))); } catch { this.old = true; }
+    if (this.old) this.timer.pull = setTimeout(() => this.pull(), this.slower('pull')); else this.lag.pull = 0;
     if (blend(p)) this.dirty.profile = true;
     SLOTS.forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b && !ahead(mine, g) || ahead(g, mine)) { mem.put(k, g); sync(k, g); } else if (mine && (b > a || ahead(mine, g))) this.dirty[k] = true; });
     this.flushAll(); if (!E('home').hidden) home();
