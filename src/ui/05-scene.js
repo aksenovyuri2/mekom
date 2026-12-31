@@ -314,7 +314,8 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   }
   function mark8() {
     const e = box0.querySelector('.marks'); if (!e || !marks) return; const small = rect().w < 470; e.classList.toggle('off', front !== 0); e.classList.toggle('tiny', small);
-    Object.keys(marks).forEach((k, i) => { const [u, y, v, fx, fy, nx, ny] = ends[k](), a = place(0, u, y, v), x2 = a[0] + (small ? nx : fx), y2 = a[1] + (small ? ny : fy), g = e.firstChild.children; g[i * 2].setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`); g[i * 2 + 1].setAttribute('cx', a[0].toFixed(1)); g[i * 2 + 1].setAttribute('cy', a[1].toFixed(1)); at(e.children[i + 1], x2, y2, small ? -50 : (small ? nx : fx) < 0 ? -100 : 0, -50); });
+    Object.keys(marks).forEach((k, i) => { const [u, y, v, fx, fy, nx, ny] = ends[k](), a = place(0, u, y, v), el = e.children[i + 1], w = el.offsetWidth, dx = small ? nx : fx, x2 = small ? a[0] + dx : dx < 0 ? Math.max(w + 6, a[0] + dx) : Math.min(W - w - 6, a[0] + dx), y2 = a[1] + (small ? ny : fy), g = e.firstChild.children;
+      g[i * 2].setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`); g[i * 2 + 1].setAttribute('cx', a[0].toFixed(1)); g[i * 2 + 1].setAttribute('cy', a[1].toFixed(1)); at(el, x2, y2, small ? -50 : dx < 0 ? -100 : 0, -50); });
   }
 
   // --- Время ------------------------------------------------------------------------------

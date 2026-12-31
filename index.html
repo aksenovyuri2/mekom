@@ -163,7 +163,7 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 .near{display:none}td .near{color:var(--mut)}@container(max-width:519px){.far{display:none}td .near{display:block;font-size:15px;line-height:1.3}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}.two .kv td:last-child{white-space:nowrap}@container(max-width:499px){.two{grid-template-columns:minmax(0,1fr)}}
 .spy{display:flex;align-items:center;gap:6px}.spy h2{flex:1;margin:0!important}.spy button{width:44px;height:44px;font-size:24px;color:var(--mut);display:grid;place-items:center}.spy button:hover{color:var(--me)}.spy+.lead{margin-top:6px!important}
-.duel{table-layout:fixed}.duel th:first-child{width:42%}.duel tr:not(.part) td:last-child,.duel th:last-child{color:var(--me)}.duel td:nth-child(2){font-weight:500}.duel td small{font-size:15px}.part td{font-size:15px;color:var(--mut);border-top:1px solid var(--ink);padding:5px 0}tbody tr:first-child.part td{border-top:0}.duel .part+tr td{border-top-color:var(--line)}
+.duel{table-layout:fixed}.duel th:first-child{width:44%}.duel tr:not(.part) td:last-child,.duel th:last-child{color:var(--me)}.duel td:nth-child(2){font-weight:500}.duel td small{font-size:15px}.part td{font-size:15px;color:var(--mut);border-top:1px solid var(--ink);padding:5px 0}tbody tr:first-child.part td{border-top:0}.duel .part+tr td{border-top-color:var(--line)}
 .ass{display:grid;gap:4px}.ass>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.ass label{font-size:17px}.ass output{font-size:22px;font-weight:350}.ass .scale{grid-area:2/1/3/3;margin:-6px 0 -8px}#cn{font-size:15px;margin-bottom:10px;max-width:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:14px}.legend span::before{content:"";display:inline-block;width:26px;height:0;border-top:3px solid var(--mine);vertical-align:4px;margin-right:8px}.legend .dash::before{border-top:2px dashed var(--ink)}.legend .grey{color:var(--mut)}.legend .grey::before{border-top:1px solid var(--dim)}.legend .me{color:var(--me)}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;margin-bottom:14px}.charts .ch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px}.charts h3{margin:0!important;font-size:16px}.charts svg{grid-column:1/-1;touch-action:pan-y;cursor:crosshair}.rd{display:flex;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}.rd span{color:var(--mut)}.rd .me{color:var(--me);font-weight:550}.rd em{font-style:normal}.charts+.mut{font-size:15px}
@@ -174,6 +174,7 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 
 /* Таблица сезона: места по партиям, очки, черты перехода */
 .season th{white-space:nowrap}.season .pos{white-space:nowrap;letter-spacing:0;font-size:0;width:1%}.season .pos span{display:inline-block;width:24px;text-align:center;font-size:17px}.season .rif{font-size:20px;font-weight:450;width:1%}.season td>small{display:block;line-height:1.3;margin-top:1px}.season .cut td{border-top:2px solid var(--ink);font-size:15px;color:var(--mut);padding:5px 0 9px}.season .cut+tr td{border-top:0}.season~p{margin-top:12px;font-size:15px}
+@container(max-width:349px){.duel td:first-child{font-stretch:66%}.duel td small{display:block;line-height:1.1}}
 @container(max-width:419px){.season .pos span{width:18px;font-size:16px}.season td>small{font-stretch:64%}.season td:not(:first-child),.season th:not(:first-child){padding-left:10px}}
 
 /* Выноски «Как читать макет»: видны, пока открыты «Правила» */
@@ -1654,7 +1655,8 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   }
   function mark8() {
     const e = box0.querySelector('.marks'); if (!e || !marks) return; const small = rect().w < 470; e.classList.toggle('off', front !== 0); e.classList.toggle('tiny', small);
-    Object.keys(marks).forEach((k, i) => { const [u, y, v, fx, fy, nx, ny] = ends[k](), a = place(0, u, y, v), x2 = a[0] + (small ? nx : fx), y2 = a[1] + (small ? ny : fy), g = e.firstChild.children; g[i * 2].setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`); g[i * 2 + 1].setAttribute('cx', a[0].toFixed(1)); g[i * 2 + 1].setAttribute('cy', a[1].toFixed(1)); at(e.children[i + 1], x2, y2, small ? -50 : (small ? nx : fx) < 0 ? -100 : 0, -50); });
+    Object.keys(marks).forEach((k, i) => { const [u, y, v, fx, fy, nx, ny] = ends[k](), a = place(0, u, y, v), el = e.children[i + 1], w = el.offsetWidth, dx = small ? nx : fx, x2 = small ? a[0] + dx : dx < 0 ? Math.max(w + 6, a[0] + dx) : Math.min(W - w - 6, a[0] + dx), y2 = a[1] + (small ? ny : fy), g = e.firstChild.children;
+      g[i * 2].setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`); g[i * 2 + 1].setAttribute('cx', a[0].toFixed(1)); g[i * 2 + 1].setAttribute('cy', a[1].toFixed(1)); at(el, x2, y2, small ? -50 : dx < 0 ? -100 : 0, -50); });
   }
 
   // --- Время ------------------------------------------------------------------------------
@@ -1977,13 +1979,14 @@ let sheet = false, phase = '', who = 0;
 const root = document.documentElement, wideQ = matchMedia('(min-width:1340px)'), pairQ = matchMedia('(min-width:700px)'), sideQ = matchMedia('(min-width:1000px)'), phoneQ = matchMedia('(max-width:699px)');
 if (window.claude) root.classList.add('chat'); // в claude.ai поверх правого нижнего угла висит кнопка чата
 const parts = a => a.filter(Boolean).map(x => `<span>${x}</span>`).join(''); // кусок, который не влезает в строку, прячется целиком, а не обрывается
+const DATED = ['sum', 'firm', 'spy']; // разделы за период: отметки листают открытый, переход между ними период не сбрасывает
 function steps() {
   const t = G.S.t + 1, k0 = phase === 'done' ? t - 1 : 0;
   E('wt').innerHTML = `Период ${k0 || t} <small>из ${G.T}</small>`;
-  E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && tab === 'sum' && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
+  E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
   E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0] + (w[1] ? ',' : ''), ...(w[1] || '').split(', ').map((x, i, a) => x + (i < a.length - 1 ? ',' : ''))]); E('mode').title = placeView(); clock();
 }
-E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet('sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
+E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 61); } }
 setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
@@ -1995,7 +1998,7 @@ function news() {
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n], i) => `<button type="button" role="tab" id="t-${k}" aria-controls="pane" aria-selected="${sheet && k === tab}" tabindex="${(sheet ? k === tab : !i) ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
-E('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); if (sheet && k === tab && view == null) shutSheet(); else { view = null; openSheet(k); } E('t-' + k).focus({ preventScroll: true }); };
+E('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); if (sheet && k === tab && view == null) shutSheet(); else openSheet(k, sheet && k !== tab && DATED.includes(k)); E('t-' + k).focus({ preventScroll: true }); };
 E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = Math.max(0, L.indexOf(document.activeElement.id?.slice(2))), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { openSheet(L[(i + d + L.length) % L.length]); E('t-' + tab).focus(); } };
 const curV = () => view ?? G.hist.length - 1;
 

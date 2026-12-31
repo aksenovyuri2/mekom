@@ -81,14 +81,17 @@ function final() {
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
   E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = false; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
 // Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
 function finalStage(d = 1.2) {
   Stage.mood(); Stage.face(0);
   if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
-  Stage.shot('final', Q('.view', E('final')), d);
+  finalShot(d);
 }
+// Камера подходит к вашему участку, когда ход выбрали ступенью разбора или когда на телефоне прилипла только полоска макета
+let near = false, slimmed = false;
+const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
   const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
@@ -98,13 +101,13 @@ function every() {
 // --- Линейка: партия от старта до конца ------------------------------------------------------
 // at: что на макете. 0 старт, 1..T периоды, T + 1 очки сезона. Контур лучшего хода виден, только когда период выбрал игрок
 let at = 0, byHand = false;
-function reel(v, by) {
-  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by;
+function reel(v, by, close) { // close: ход выбрали в разборе
+  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by; if (near !== !!(close && b)) { near = !near; finalShot(.8); }
   const say = P ? stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${nth(p[ME])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
   E('fnow').textContent = say; E('fR').value = v; E('fR').setAttribute('aria-valuetext', say); E('fR').style.setProperty('--x', `calc(7px + (100% - 14px) * ${(v / +E('fR').max).toFixed(4)})`);
   for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; });
   Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: x.lost || 0 });
-  if (!v) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
+  if (!v || near || slimmed) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
   let note = null; if (b) { // чем лучший ход отличается: сколько мощности и НИОКР
     const S = G.snaps[k - 1].firms[ME], cap = M.size(S.K + b.c - G.sc.at(k).dep * S.K), more = Math.round(cap - x.sizeNext), r = Math.round((b.r - G.moves[k - 1][ME].r) / 100) * 100;
     Stage.best({ cap, lab: S.Hr + b.r, mkt: b.m }); note = { wire: Math.abs(more) > 9 ? `${more > 0 ? '+' : '−'}${pcs(Math.abs(more))}` : '', lab: Math.abs(r) > 99 ? (r > 0 ? '+' : '') + usd(r) : '' };
@@ -122,7 +125,13 @@ function dock(on) {
   const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
   if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
 }
-for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) dock(true); });
+for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) { dock(true); squash(); } });
+// Прилип: макет сжимается, чтобы разбор было где читать. Высоту на странице держит отступ, текст не прыгает
+function squash() {
+  const f = Q('.duo .fin', E('final')); if (!f) return; const pin = Q('.vw', f).offsetTop, on = slim.matches && Stage.ok && scrollY > pin + (slimmed ? 4 : 24); if (on === slimmed && f.classList.contains('slim') === on) return;
+  slimmed = on; const h = f.offsetHeight; f.style.marginBottom = ''; f.classList.toggle('slim', on); if (on) f.style.marginBottom = h - f.offsetHeight + 'px'; reel(at, byHand, near); finalShot(0);
+}
+addEventListener('scroll', () => { if (!E('final').hidden) squash(); }, { passive: true });
 document.fonts?.ready.then(() => { if (!E('final').hidden) dock(true); });
 
 function cupGame(k, o = form()) { const c = CUP[k]; begin({ name: o.name, table: c.table, scen: c.scen[Math.floor(Math.random() * c.scen.length)], T: 8, timer: o.timer, hints: o.hints, cup: k }); }
