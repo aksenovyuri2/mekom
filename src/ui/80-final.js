@@ -63,7 +63,7 @@ function final() {
     <header class="top"><b class="logo">МЭКОМ</b><span class="mode">${text.includes(G.sc.s.name) ? '' : placeView()}</span><button class="lamp" type="button" data-lamp></button></header>
     <div class="ttl"><h1>${h}</h1><p>${text}</p></div>
     <div class="vw"><div class="view" aria-hidden="true"></div><p id="fcap" hidden>Контур: лучший ход</p><ol class="eight" id="f8"></ol></div>
-    <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Проиграть партию</button></div>
+    <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Смотреть с начала</button></div>
     <div class="rule" style="--n:${n + 1}"><i>Место</i><ol id="rP">${stop(k => k > G.T ? final.pts.pl[ME] : k ? ranks(G.hist[k]).p[ME] : '')}</ol><i>Период</i><ol id="rT">${stop(k => k > G.T ? 'сезон' : k || 'старт')}</ol><div><input type="range" id="fR" min="0" max="${n}" step="1" aria-label="Период партии на макете"></div></div>
   </div>
   <div class="tale">
@@ -81,8 +81,8 @@ function final() {
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
   E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
-  Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+  Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true);
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; review(); finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
 // Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
 function finalStage(d = 1.2) {
@@ -94,8 +94,11 @@ function finalStage(d = 1.2) {
 const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
-  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
-  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div><div class="scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k], { o } = ranks(H), minus = x => x.profit < 0 ? 'neg' : '';
+  const table = (heads, cells) => `<table class="tight"><thead><tr><th>Фирма</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${o.map(i => `<tr class="${i === ME ? 'me' : ''}"><td><b>${esc(nameOf(i))}</b></td>${cells(H.firms[i]).join('')}</tr>`).join('')}</tbody></table>`, td = (v, c = '') => `<td class="${c}">${v}</td>`;
+  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div>
+  ${table(['Цена', 'Выпуск', 'Маркетинг', 'Инвестиции', 'НИОКР'], x => [td('$' + x.p), td(num(x.q)), td(usd(x.m)), td(usd(x.c)), td(usd(x.r))])}
+  ${table(['Заказы', 'Продано', 'Прибыль', 'РИФ'], x => [td(num(x.orders)), td(num(x.sold)), td(usd(x.profit), minus(x)), td(num(x.rif))])}`;
 }
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------
@@ -116,7 +119,7 @@ function reel(v, by, close) { // close: ход выбрали в разборе
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
   if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
-// Проиграть до отметки n. Без макета и в режиме «меньше движения» сразу конец
+// Показать партию от старта до отметки n. Без макета и в режиме «меньше движения» сразу конец
 function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
 E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });

@@ -47,7 +47,7 @@ function verdict() {
     const b = Q('button', E('move')); if (b) b.onclick = () => k > 1 ? back(k) : again();
   };
   verdict.choose = k => { if (k === pick) return; const f = svg.contains(document.activeElement); pick = k; draw(); move(); if (f) Q(`[data-k="${k}"]`, svg)?.focus(); };
-  svg._d = draw; draw(); move(); ro.observe(svg);
+  svg._d = draw; draw(); move(); ro.observe(svg); if (byHand) reel(at, true); // период выбрали, пока разбор считался
 }
 // Ступени вниз от потолка на старте до итога. Подписи ставим там, где они ничего не закрывают
 function stairs(svg, V, sel, worst, name, ref, choose) {
