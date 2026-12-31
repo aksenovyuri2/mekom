@@ -3,7 +3,7 @@
 function pane(live) {
   if (live && tab === 'guess') { guessLive(); return; }
   E('pane').innerHTML = { sum: tSum, firm: tFirm, guess: tGuess, spy: tSpy, ch: tCharts, rules: tRules }[tab]();
-  if (tab === 'guess') guessBind(); if (tab === 'rules') E('teach').onclick = () => tutor(!teach()); if (tab === 'ch') drawAll(E('pane'), G.hist);
+  if (tab === 'guess') guessBind(); if (tab === 'rules') { E('teach').onclick = () => tutor(!teach()); Stage.mark(Object.fromEntries(LOOKS.map(x => [x[0], x[3]]))); } if (tab === 'ch') drawAll(E('pane'), G.hist);
 }
 E('pane').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { Stage.onpick(+b.dataset.who); Q(`[data-side="${b.dataset.side}"]`, E('pane'))?.focus({ preventScroll: true }); } };
 

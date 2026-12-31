@@ -79,9 +79,15 @@ function final() {
   const fill1 = { dP: D => { D.innerHTML = byPeriod(); }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: every };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
-  E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').hidden = !Stage.ok || still.matches; E('fplay').onclick = () => play(n);
+  E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const end = over ? n : G.T, first = final.fresh; final.fresh = false; reel(end); Stage.shot('final', Q('.view', E('final')), 1.2); if (first) play(end); // камера встаёт по конечным высотам табличек
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = false; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+}
+// Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
+function finalStage(d = 1.2) {
+  Stage.mood(); Stage.face(0);
+  if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
+  Stage.shot('final', Q('.view', E('final')), d);
 }
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
@@ -91,9 +97,9 @@ function every() {
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------
 // at: что на макете. 0 старт, 1..T периоды, T + 1 очки сезона. Контур лучшего хода виден, только когда период выбрал игрок
-let at = 0;
+let at = 0, byHand = false;
 function reel(v, by) {
-  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v;
+  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by;
   const say = P ? stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${nth(p[ME])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
   E('fnow').textContent = say; E('fR').value = v; E('fR').setAttribute('aria-valuetext', say); E('fR').style.setProperty('--x', `calc(7px + (100% - 14px) * ${(v / +E('fR').max).toFixed(4)})`);
   for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; });

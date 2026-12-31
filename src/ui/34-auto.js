@@ -9,7 +9,7 @@ function askAlone(k, title, text) {
 // Экран ожидания: заголовок и полоса. Отдаёт функцию, которой говорят, сколько готово
 function waiting(text) {
   dock(); E('final').innerHTML = `<div class="fin podium solo"><header class="top"><b class="logo">МЭКОМ</b><span class="mode">${placeView()}</span></header><div class="ttl"><h1 role="status">${text(0)}</h1><div class="wait"><i></i></div></div><div class="vw"><div class="view" aria-hidden="true"></div></div></div>`;
-  dock(true); Stage.best(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); Stage.shot('final', Q('.view', E('final')));
+  dock(true); finalStage();
   return x => { const h = Q('h1', E('final')), b = Q('.wait i', E('final')); if (h && b) { h.textContent = text(x); b.style.width = pct(x); } };
 }
 function autoplay() {
