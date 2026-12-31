@@ -25,12 +25,12 @@ E('arch0').onclick = () => { all = false; home(); scrollTo(0, 0); E('allB')?.foc
 // Фраза после текста карточки: ждёт сколько нужно или часы, они идут
 const rest = (v, id) => v.on ? ` <span id="${id}">${v.clock ? left(v.clock) : v.wait}</span>` : '';
 function home() {
-  const call = callCard(), season = seasonCard(call), side = call || season, f = form(), v = quickView(side), score = scoreView();
+  const call = callCard(), season = seasonCard(call), side = call || season, f = form(), v = quickView(side && !open), score = scoreView();
   E('score').hidden = !score; E('score').textContent = score.replace(' · ', ', ');
   for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
-  E('ct').textContent = v.title; E('cp').innerHTML = v.text + (side && !open && !v.clock ? '' : rest(v, 'cl')); home.tick = v.clock ? () => { E('cl').textContent = left(v.clock); } : null;
-  E('go').textContent = v.go; E('go').className = side ? 'alt' : 'go'; E('more').textContent = v.more; E('more').setAttribute('aria-expanded', open);
+  E('ct').textContent = v.title; E('cp').innerHTML = v.text + ((side || open) && !v.clock ? '' : rest(v, 'cl')); home.tick = v.clock ? () => { E('cl').textContent = left(v.clock); } : null;
+  E('go').textContent = v.go; E('go').className = side && !open ? 'alt' : 'go'; E('more').textContent = v.more; E('more').setAttribute('aria-expanded', open);
   // место главного действия занято вызовом или сезоном: быстрая партия уходит в нижний ряд, к остальным режимам
   { const F = E('form'), low = side && !open, a = document.activeElement; if (low !== (F.parentNode === E('strip'))) { if (low) E('strip').prepend(F); else E('season').after(F); if (F.contains(a)) a.focus({ preventScroll: true }); } }
   E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('home').className = [open && 'setup', all && 'list', side && 'busy', call && 'called', call && season && 'both', call && !season && !open && 'five'].filter(Boolean).join(' '); E('cont').hidden = !(v.on && open);

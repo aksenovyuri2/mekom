@@ -387,6 +387,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     box0.querySelector('.names').onclick = e => { const n = e.target.closest('span'); if (n) api.onpick?.([...n.parentNode.children].indexOf(n)); };
     fit(); return true;
   }
+  function card(i) { const c = st.cam, r = (i * 45 - c.az) * R, [hw, hh] = half(st.sign, st.card.to), e = c.el * R; return [SIGN * Math.sin(r) - hw, -(Y0 + .5 + st.firms[i].h.to + 2 * hh) * Math.cos(e) + SIGN * Math.cos(r) * Math.sin(e), 2 * hw, 2 * hh * Math.cos(e)].map(x => Math.round(x * c.s * 10) / 10); }
   function pick(x, y) { const c = st.cam, A = axes(c), o = add(sc(A.R, (x - c.cx) / c.s), sc(A.U, -(y - c.cy) / c.s)), t = (.4 - o[1]) / A.F[1], p = add(o, sc(A.F, t)), r = Math.hypot(p[0], p[2]); if (r < 4.4 || r > 14) return -1; return ((Math.round(Math.atan2(p[0], p[2]) / (45 * R)) % 8) + 8) % 8; }
   const api = {
     init, show, signs, shot, fit, names: nameList, note, mark: markList, get ok() { return !!gl; }, get front() { return front; }, onpick: null,
@@ -394,7 +395,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     mood({ fog = 0, scen = '' } = {}) { to(st.fog, fog, calm.matches ? 0 : .5); tween(st.tint, { tight: [.34, .74, 1.7], boom: [1.5, .92, .6] }[scen] || [1, 1, 1], calm.matches ? 0 : .8); },
     night(n) { tween(st, { night: n }, calm.matches || !warm ? 0 : 1.1); warm = true; }, run() { if (!calm.matches) { st.vel = 15; st.fade = .42; wake(); } }, nudge() { if (!calm.matches) { st.vel = Math.max(st.vel, 1.5); st.fade = .3; wake(); } },
     after(t, f) { if (!gl || calm.matches) { f(); return; } jobs.push({ t, f }); wake(); }, drop() { jobs = []; }, skip() { st.vel = 0; if (jobs.length || tweens.length) { advance(6); wake(); } }, get busy() { return jobs.length > 0; },
-    idle() { if (!calm.matches) { st.spin = 1.3; st.till = 60; wake(); } }, state: () => { if (gl) build(P || look(st.night)); return st.firms.map((f, i) => ({ ...f.seen, bays: +f.cap.to / BAY, yard: f.yard.to / CRATE, sold: f.sold.to / CRATE, floors: f.lab.to / FLOOR, lamps: f.mkt.to / LAMP, next: f.next.to / BAY, floorsNext: f.labNext.to / FLOOR, lost: f.lost.to, text: f.text[f.flip.to & 1], h: f.h.to })); },
+    idle() { if (!calm.matches) { st.spin = 1.3; st.till = 60; wake(); } }, state: () => { if (gl) build(P || look(st.night)); return st.firms.map((f, i) => ({ ...f.seen, bays: +f.cap.to / BAY, yard: f.yard.to / CRATE, sold: f.sold.to / CRATE, floors: f.lab.to / FLOOR, lamps: f.mkt.to / LAMP, next: f.next.to / BAY, floorsNext: f.labNext.to / FLOOR, lost: f.lost.to, text: f.text[f.flip.to & 1], h: f.h.to, box: card(i) })); },
     // для снимков: ручные часы, fine: сколько шагов уточнения
     manual(ms, fine) { man = true; cancelAnimationFrame(raf); raf = 0; if (!G.w) fit(); if (fine) { for (let k = 0; k < fine; k++) refine(); gl.finish(); return ns; } advance(ms / 1000); fast(); label8(); gl.finish(); return cnt; }, set quality(n) { want = n; }, get cam() { return st.cam; }
   };
