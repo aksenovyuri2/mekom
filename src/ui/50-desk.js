@@ -28,26 +28,32 @@ function touched() { desk(); if (tab === 'guess') pane(true); clearTimeout(saveT
 // Прогноз при ходе d: соперники из предположений G.as, рынок по условиям, которые знают все
 const guess = d => Game.guess({ S: G.S, prev: last(), path: G.sc.seen(G.S.t + 1), T: G.T, as: G.as, d: d || G.draft });
 
+const BUDGET = 'Сколько сможете потратить в следующем периоде вместе с обычным кредитом.';
 function desk(full) {
-  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K);
+  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K), end = t === G.T;
   if (!P) return;
   if (full) { // денежный тупик: остаётся только цена
     const lock = Game.can(f, d, P).broke; if (lock) d.q = d.m = d.c = d.r = 0;
     DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
   }
-  const dep = P.dep * f.K, cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
+  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
   E('h-p').textContent = d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
-  E('h-c').textContent = d.c < dep ? 'фабрика уменьшится' : ''; E('h-r').textContent = 'копится до конца';
-  E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Следующая штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(f.K + d.c - dep))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
-  const pc = cu * d.q, own = Math.max(0, f.net + dep), all = [['Выпуск', pc, '#1a1a1a'], ['Маркетинг', d.m, '#57534a'], ['Инвестиции', d.c, '#8a8475'], ['НИОКР', d.r, '#c9c2b0']], spend = pc + d.m + d.c + d.r, full100 = Math.max(own + (f.net + dep < 0 ? f.net + dep : 0) + hard, spend, 1), lim = Math.max(0, f.net + dep + P.limit);
-  E('cash').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)"></u></div><small class="${need > P.limit ? 'no' : ''}">${broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : need <= 0 ? `Хватает своих денег, останется ${usd(f.net + dep - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит выше предела на ${usd(need - P.limit)}: эта часть под 99% годовых` : `Нужен кредит ${usd(need)}, банк даёт не больше ${usd(hard)}`}</small>`;
-  const g = E('guess'); g.hidden = !G.hints;
-  if (G.hints) {
-    if (!G.sealed) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
-    else { const x = guess(); g.innerHTML = `<dl class="facts"><div><dt>Заказы</dt><dd class="${x.orders < x.goods * .85 ? 'bad' : ''}">${num(x.orders)}</dd></div><div><dt>Прибыль</dt><dd class="${x.profit < 0 ? 'bad' : ''}">${usd(x.profit)}</dd></div><div><dt>РИФ</dt><dd>${Math.round(x.firm.rif)}</dd></div></dl><small>${x.orders > x.goods ? `Товара не хватит: заказов на ${pcs(x.orders - x.goods)} больше.` : x.inv > 0 ? `Останется на складе ${pcs(x.inv)}` : 'Всё распродастся.'} Это при средней цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>`; Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
-  }
-  const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : t === G.T ? 'Закрыть последний период' : 'Закрыть период ' + t;
-  E('say').className = ok ? '' : 'no'; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}: столько банк не даст. Уменьшите расходы.` : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Все семь соперников сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+  E('h-c').innerHTML = end ? 'в РИФ зачтётся только мощность' : more > 0 ? `<i>потом </i>+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}` : more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится';
+  E('h-r').textContent = `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, x => x.Hr) / N)}`;
+  E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
+  const pc = cu * d.q, cash = f.net + dep, all = [['Выпуск', pc, '#1a1a1a'], ['Маркетинг', d.m, '#57534a'], ['Инвестиции', d.c, '#8a8475'], ['НИОКР', d.r, '#c9c2b0']], spend = pc + d.m + d.c + d.r, full100 = Math.max(cash + hard, spend, 1), lim = Math.max(0, cash + P.limit);
+  E('spend').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)" title="Предел обычного кредита"></u></div>`;
+  E('cash').className = need > P.limit ? 'no' : ''; E('cash').textContent = broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : need <= 0 ? `Своих денег хватает, останется ${usd(cash - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит ${usd(need)}, из них ${usd(need - P.limit)} под 99% годовых` : `Нужно ${usd(need)}, банк даёт до ${usd(hard)}`;
+  const g = E('guess'), x = G.hints && G.sealed && guess(), cell = (n, v, no, tip) => `<div${tip ? ` title="${tip}"` : ''}><dt>${n}</dt><dd class="${no ? 'bad' : ''}">${v}</dd></div>`; g.hidden = !G.hints;
+  if (x) {
+    g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.orders < x.goods * .85)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small>${x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся'} при цене соперников $${G.as.p}, <button class="link in" id="tog" type="button">поменять</button></small>${end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
+    Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  } else if (G.hints) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
+  // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
+  const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
+  E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
+  const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : end ? 'Закрыть последний период' : 'Закрыть период ' + t;
+  E('say').className = ok ? '' : 'no'; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}. Уменьшите расходы.` : broke ? '' : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Все семь соперников сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
 }
 
 // Второе нажатие подряд и зажатый Enter период не закрывают

@@ -14,7 +14,7 @@
         <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
         <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" maxlength="14" autocomplete="off" value="Моя фирма"></div>
       </div>
-      <label class="chk"><input type="checkbox" id="hints" checked><span>Разведка и прогноз. Видно, что соперники решали раньше, и есть опрос рынка с погрешностью. Без них всё как на турнире: только отчёты и ваш расчёт.</span></label>
+      <label class="chk"><input type="checkbox" id="hints" checked><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
       <div class="row"><button class="go" type="submit">Начать партию</button><button class="alt" type="button" id="cup"></button></div>
       <p class="mut" id="cupnote" style="margin-top:10px"></p>
     </form>
@@ -31,8 +31,12 @@
     <div id="right">
       <div id="decs" style="display:contents"></div>
       <dl class="facts" id="facts"></dl>
-      <div class="cash" id="cash"></div>
-      <div id="act"><div class="guess" id="guess" hidden></div><div class="shut"><button class="go" id="close" type="button">Закрыть период</button><span id="clock" hidden></span></div><div id="say" role="status"></div></div>
+      <div id="spend"></div>
+      <div id="dock">
+        <p id="cash"></p>
+        <div class="guess" id="guess" hidden></div>
+        <div id="act"><p id="brief"></p><div class="shut"><button class="go" id="close" type="button">Закрыть период</button><span id="clock" hidden></span></div><div id="say" role="status"></div></div>
+      </div>
     </div>
   </div>
   <div id="sheet">

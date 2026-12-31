@@ -1,7 +1,7 @@
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + (G.cup === 2 ? ', медали за три места' : ', нужно место не ниже ' + CUP[G.cup].pass) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»'; clock();
+  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + (G.cup === 2 ? ', медали за три места' : ', нужно место не ниже ' + CUP[G.cup].pass) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); c.classList.toggle('hot', s < 31); } }
@@ -11,7 +11,7 @@ function news() {
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
   E('news').innerHTML = (N1 ? `<div class="event"><h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p></div>` : '') + `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.`;
 }
-const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз'], ['spy', 'Разведка']] : []), ['ch', 'Графики'], ['rules', 'Правила']];
+const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
 E('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.id.slice(2); tabs(); pane(); E('t-' + tab).focus(); } };
 E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = L.indexOf(tab), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { tab = L[(i + d + L.length) % L.length]; tabs(); pane(); E('t-' + tab).focus(); } };
@@ -53,7 +53,7 @@ function tSpy() {
   if (G.hist.length < 2) return '<p class="lead">Разведка заработает после первого периода: здесь будут решения соперников за прошлые периоды.</p>';
   if (view === 0) view = null;
   const v = curV(), R = G.hist[v], { o } = ranks(R);
-  return `${pers(1)}<p class="lead">Что фирмы решили в периоде ${v}. Текущие решения соперников скрыты до закрытия периода.</p><div class="box scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>НИОКР всего</th><th>Мощность дальше</th><th>Склад</th><th>Деньги минус займы</th></tr></thead><tbody>${o.map(i => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)} <small>${pct(x.u)}</small></td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${usd(x.Hr)}</td><td>${num(x.sizeNext)}</td><td>${num(x.inv)}</td><td class="${x.net < 0 ? 'neg' : ''}">${usd(x.net)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  return `${pers(1)}<p class="lead">Что фирмы решили в периоде ${v}. Текущие решения соперников скрыты до закрытия периода.</p><div class="box scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>НИОКР всего</th><th>Маркетинг всего</th><th>Мощность дальше</th><th>Склад</th><th>Деньги минус займы</th></tr></thead><tbody>${o.map(i => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)} <small>${pct(x.u)}</small></td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${usd(x.Hr)}</td><td>${usd(x.Hm)}</td><td>${num(x.sizeNext)}</td><td>${num(x.inv)}</td><td class="${x.net < 0 ? 'neg' : ''}">${usd(x.net)}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const ASS = [['p', 'Средняя цена соперников', v => '$' + v, .4, 1.8, 1], ['g', 'Их товар на продажу', pcs, .5, 1.6, 10], ['m', 'Их маркетинг, всего', usd, 0, 3, 500]];
 function tGuess() {
