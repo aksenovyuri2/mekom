@@ -16,7 +16,7 @@ a{color:inherit;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 table,dl,.dec input,#clock,output{font-variant-numeric:tabular-nums}
 table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--mut);text-align:right;padding:6px 8px;vertical-align:bottom;line-height:1.15}td{text-align:right;padding:9px 8px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
-.neg{color:var(--red)}.mut{color:var(--mut)}.me .mut{color:var(--ink)}
+.neg{color:var(--red)}.mut{color:var(--mut)}.me .mut{color:var(--ink)}.me .neg{color:light-dark(#c81e0c,#ffa294)}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:26px;width:min(460px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog p{margin:10px 0 20px}dialog .go,.setup .go{background:var(--ink);color:var(--card)}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
 /* Начальный экран */
