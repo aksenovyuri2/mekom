@@ -18,7 +18,7 @@ setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.();
 // Условия периода в две строки: новость или спрос с банком. Вкусы покупателя стоят у самих решений
 function news() {
   const v = marketView(), n = v.news, end = v.t === v.T; E('flash').hidden = !v.flash; E('flash').textContent = v.flash; E('left').title = `${v.demand}. ${v.bank}. ${v.taste}.`;
-  E('event').hidden = !n; if (n) E('event').innerHTML = `<b>${n.title}.</b> ${n.text}`;
+  E('event').hidden = !n && !v.turn; E('event').innerHTML = [n && `<b>${n.title}.</b> ${n.text}`, v.turn && `<b>Середина партии.</b> ${v.turn}`].filter(Boolean).join(' ');
   E('news').innerHTML = end ? 'Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.' : `${v.demand.replace('Спрос на рынке:', 'Спрос')}. ${v.bank.replace(', предел кредита ', ', кредит до ').replace(/, налог .*$/, '')}.<span class="tall"> Налог${v.bank.split('налог')[1]}. ${v.taste}.</span>`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];

@@ -26,7 +26,9 @@ function marketView() {
   const t = G.S.t + 1, P = G.sc.at(t), W = last().P, was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%', ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
   // на телефоне карточка новости ниже шкал, поэтому сверху метка. Она стоит, пока новость действует
   const live = G.sc.news.filter(x => { const e = Scenario.EVENTS.find(y => y.id === x.id) || {}; return x.t <= t && t < x.t + (e.lag || 0) + (e.len || 99); }).reverse().map(x => x.t < t ? x.tag.replace('скоро ', '') : x.tag);
-  return { t, T: G.T, news: G.sc.news.find(x => x.t === t) || null, flash: live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '',
+  const turn = G.sc.s.turn && t > 1 && G.sc.at(t - 1).wP !== P.wP; // перелом «Перегрева» известен заранее, поэтому это не новость
+  return { t, T: G.T, news: G.sc.news.find(x => x.t === t) || null, flash: [live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '', turn ? 'Вкусы сменились' : ''].filter(Boolean).join('. '),
+    turn: turn ? `Вкусы сменились, как и было известно с начала. Выбор теперь такой: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.` : '',
     demand: n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, low: a, high: b,
     bank: `Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}`, taste: `Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}`, weights: { p: P.wP, m: P.wM, r: P.wR } };
 }
