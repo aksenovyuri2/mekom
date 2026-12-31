@@ -1880,10 +1880,11 @@ function seasonEnd(s) {
     medal ? `За столом гроссмейстеров. ${same}` : go > 0 ? `Вы садитесь за стол «${TABLES[nx.table].n}». ${same}` : go < 0 ? `Следующий сезон за столом «${TABLES[nx.table].n}». ${same}` : `Остаётесь за столом «${TABLES[s.table].n}»${miss ? `, до ${s.table === TOP ? 'медали' : 'повышения'} не хватило ${miss} ${plu(miss, 'очка', 'очков', 'очков')}` : ''}. ${same}`];
 }
 // Таблица сезона: места по партиям, очки, две черты. Повадки соперников только там, где они держатся весь сезон
+const about = v => usd(Math.round(v / 100) * 100); // средние за сезон до сотен
 function standings(s) {
   const O = League.table(s), H = League.habits(s), k = League.cur(s), top = s.table === TOP, up = O.filter(x => x.zone > 0).length, low = O.findIndex(x => x.zone < 0), far = x => Math.abs(x) < 5 ? 'цена как у рынка' : `цена на ${Math.abs(x)}% ${x < 0 ? 'ниже' : 'выше'} рынка`;
-  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${usd(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
-  const slow = H.games && H.start[0] < .7 * H.rest ? `<p>За первые два периода вы вкладываете в фабрику в среднем ${usd(H.start[0])}, соперники ${usd(H.rest)}.</p>` : '';
+  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${about(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
+  const slow = H.games && H.start[0] < .7 * H.rest ? `<p>За первые два периода вы вкладываете в фабрику в среднем ${about(H.start[0])}, соперники ${about(H.rest)}.</p>` : '';
   return `<table class="season"><thead><tr><th>Фирма</th><th>Места</th><th>Очки</th></tr></thead><tbody>${O.map((x, i) => (i === low && low > 0 ? cut(`Ниже черты: ${INTO[s.table - 1]}`) : '') + row(x) + (i === up - 1 ? cut(top ? 'Выше черты: медали лиги' : `Выше черты: ${INTO[s.table + 1]}`) : '')).join('')}</tbody></table>${k < League.GAMES ? `<p>Дальше: ${s.mk.slice(k).map(id => `«${market(id)}»`).join(', ')}.</p>` : ''}${slow}${H.games && s.table > 1 ? '<p class="mut">За этим столом соперники меняют план под рынок, постоянных повадок у них нет.</p>' : ''}`;
 }
 // Итог сезона, до трёх строк
