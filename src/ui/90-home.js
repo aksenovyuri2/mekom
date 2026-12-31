@@ -1,25 +1,46 @@
 // --- Начальный экран -------------------------------------------------------------------
 {
-  const rad = (name, v, on, html) => `<label><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''}>${html}</label>`, f = mem.get('form') || {};
-  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, i === (f.table ?? 1), `<b>${t.n}</b><i>${Game.CAP[i] ? 'потолок ' + num(Game.CAP[i]) : 'без потолка'}</i><small>${t.d}</small>`)).join('');
-  E('scens').innerHTML = Scenario.LIST.map((s, i) => rad('scen', s.id, s.id === (f.scen || 'classic'), `<b>${s.name}</b><i></i><small>${s.about}</small>`)).join('');
-  E('lens').innerHTML = [6, 8, 10, 12].map(n => rad('T', n, n === (f.T || 8), n)).join('');
-  E('times').innerHTML = [[0, 'Без часов'], [10, '10 мин'], [5, '5 мин'], [3, '3 мин']].map(([v, l]) => rad('timer', v, v === (f.timer || 0), l)).join('');
-  if (f.name) E('firm').value = f.name; if (f.hints === false) E('hints').checked = false;
+  const rad = (name, v, html) => `<label><input type="radio" name="${name}" value="${v}">${html}</label>`;
+  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, `<b>${t.n}</b><i>${Game.CAP[i] ? 'потолок ' + num(Game.CAP[i]) : 'без потолка'}</i><small>${t.d}</small>`)).join('');
+  E('scens').innerHTML = Scenario.LIST.map(s => rad('scen', s.id, `<b>${s.name}</b><i></i><small>${s.about}</small>`)).join('');
+  E('lens').innerHTML = [6, 8, 10, 12].map(n => rad('T', n, n)).join('');
+  E('times').innerHTML = [[0, 'Без часов'], [10, '10 мин'], [5, '5 мин'], [3, '3 мин']].map(([v, l]) => rad('timer', v, l)).join('');
 }
-const form = () => { const d = new FormData(E('form')); return { table: +d.get('table'), scen: d.get('scen'), T: +d.get('T'), timer: +d.get('timer'), hints: E('hints').checked, name: E('firm').value.trim() || 'Моя фирма' }; };
-E('form').onsubmit = e => { e.preventDefault(); const f = form(); fresh('game', () => begin(f)); };
-E('form').onchange = () => mem.set('form', form());
-E('cup').onclick = () => fresh('game', () => cupGame(PROF.cup));
+let open = false, all = false; // раскрыты настройки, раскрыт список партий
+const rookie = () => !PROF.games.length && !PROF.gone[0], market = id => (Scenario.LIST.find(s => s.id === id) || Scenario.LIST[0]).name, pers1 = n => `${n} ${plu(n, 'период', 'периода', 'периодов')}`;
+// Запоминаем только то, что игрок выбрал сам. Остальное подсказываем: после первой партии рынок с новостями, после первой победы стол сильнее
+function form() {
+  const f = { ...(rookie() ? { table: 0, scen: 'classic', T: 6 } : { table: PROF.games.some(x => x.pl === 1) ? 1 : 0, scen: 'boom', T: 8 }), timer: 0, hints: true, ...mem.get('form') };
+  return { ...f, table: TABLES[f.table] ? f.table : 1, T: [6, 8, 10, 12].includes(f.T) ? f.T : 8, name: f.name || 'Моя фирма' };
+}
+E('form').onchange = e => { const { name, value, type, checked } = e.target; mem.set('form', { ...mem.get('form'), [name]: type === 'checkbox' ? checked : name === 'name' ? value.trim() : name === 'scen' ? value : +value }); home(); };
+E('form').onsubmit = e => { e.preventDefault(); const g = held('game'); if (g && !g.done && !open) resume('game'); else fresh('game', () => begin(form())); };
+E('more').onclick = () => { open = !open; home(); };
 E('cont').onclick = () => resume('game');
+E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
+const left = g => { const s = Math.ceil((g.till - Date.now()) / 1000); return s > 0 ? `Время хода идёт, осталось ${mmss(s)}.` : 'Время хода вышло, период закроется с вашими последними решениями.'; };
 function home() {
-  const g = held('game'); E('resume').hidden = !g;
-  if (g) { const pl = ranks(g.hist[g.hist.length - 1]).p[ME], w = `${TABLES[g.table].n}, «${g.sc.s.name}»`; E('rs1').textContent = g.done ? `Последняя партия: ${pl}-е место` : `Партия не закончена: период ${g.S.t + 1} из ${g.T}`; E('rs2').textContent = g.done ? w : w + (g.S.t ? `, сейчас ${pl}-е место` : ''); E('cont').textContent = g.done ? 'Открыть разбор' : 'Продолжить'; E('cont').className = g.done ? 'alt' : 'go'; }
-  E('cup').textContent = PROF.cup ? 'Кубок: ' + CUP[PROF.cup].n.toLowerCase() : 'Играть кубок';
-  E('cupnote').textContent = PROF.cup ? `Вы прошли дальше. ${CUP[PROF.cup].n}: ${PROF.cup === 2 ? 'медали за первые три места' : 'нужно место не ниже ' + CUP[PROF.cup].pass}.` : 'Кубок: отборочный тур, полуфинал и финал, столы всё сильнее. В отборе нужно место не ниже 4.';
-  const L = PROF.games, md = ['золото', 'серебро', 'бронза'], m = PROF.medals.map(x => md[x.pl - 1]);
-  E('past').innerHTML = `<div class="row" style="gap:28px"><div><div class="big">${PROF.rating}</div>ваш рейтинг</div>${L.length ? `<div><div class="big">${L.length}</div>${plu(L.length, 'партия', 'партии', 'партий')}</div><div><div class="big">${L.filter(x => x.pl === 1).length}</div>${plu(L.filter(x => x.pl === 1).length, 'победа', 'победы', 'побед')}</div>` : '<p class="mut">Стартовый, как у новой команды на турнирах. Меняется после каждой партии: важно, скольких соперников вы обошли и насколько они сильны.</p>'}</div>${m.length ? `<p style="margin-top:12px">Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table style="margin-top:14px"><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td>${TABLES[x.table].n}<br><small>«${(Scenario.LIST.find(s => s.id === x.scen) || {}).name}», ${x.T} ${plu(x.T, 'период', 'периода', 'периодов')}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif ?? '—'}</td><td>${sgn(x.delta)}</td></tr>`).join('')}</tbody></table>` : ''}<p class="mut" style="margin-top:22px;font-size:15px">Неофициальный тренажёр по модели МЭКОМ и MESE. Формулы и отличия от оригинала есть в игре, во вкладке «Правила».</p>`;
+  const g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
+  E('score').hidden = !n; E('score').textContent = `Рейтинг ${num(PROF.rating)} · ${n} ${plu(n, 'партия', 'партии', 'партий')}, ${w} ${plu(w, 'победа', 'победы', 'побед')}`;
+  for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
+  E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
+  const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
+  E('ct').textContent = on ? 'Партия не закончена' : rookie() ? 'Первая партия' : 'Быстрая партия';
+  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${pl}-м месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
+    : rookie() ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') : what;
+  home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
+  E('go').textContent = on && !open ? 'Продолжить' : rookie() && !on ? 'Начать первую партию' : 'Начать партию';
+  E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
+  E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
+  E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">Открыть разбор</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  const c = CUP[PROF.cup], play = on && g.kind === 'cup';
+  E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
+  E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
+  E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
+  const L = PROF.games, m = PROF.medals.map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
+  E('past').innerHTML = `<h2>Ваши партии</h2>${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
+  const b = Q('button', E('past')); if (b) b.onclick = () => { all = true; home(); };
 }
 // Прибор на обложке
 {

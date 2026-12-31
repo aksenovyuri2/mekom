@@ -34,19 +34,19 @@ const cloud = {
 };
 
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
-// cut: до какого момента старые партии уже убраны из списка в base
-const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
+// cut: до какого момента старые партии уже убраны из списка в base, gone: сколько их было и сколько побед
+const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
 function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
   if (p.v === 2) return { ...blank, ...p };
   const games = p.games.map(x => ({ id: 'o' + x.d, ...x })); // первая версия: рейтинг остаётся, номера партий по дате
   return { ...blank, ...p, v: 2, games, base: p.rating - M.sum(games, x => x.delta), cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: 'off' };
 }
-function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
+function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; p.gone = [p.gone[0] + 1, p.gone[1] + (x.pl === 1)]; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
 function join(a, b) { // повторы по id, побеждает ранняя запись
   const old = p => p.games.length ? p.games[p.games.length - 1].d : Infinity, n = (a.at || 0) >= (b.at || 0) ? a : b, m = a.cut !== b.cut ? (a.cut > b.cut ? a : b) : old(a) <= old(b) ? a : b;
   const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
-  return trim({ ...n, base: m.base, cut: m.cut, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
+  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
 }
 let PROF = profile(mem.get('profile'));
 const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);

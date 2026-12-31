@@ -1,11 +1,11 @@
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + (G.cup === 2 ? ', медали за три места' : ', нужно место не ниже ' + CUP[G.cup].pass) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); clock();
+  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${CUP[G.cup].pass}-го`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
-function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); c.classList.toggle('hot', s < 31); } }
-setInterval(() => { if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
+function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
+setInterval(() => { if (!E('home').hidden) home.tick?.(); if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
   const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';

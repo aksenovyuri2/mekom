@@ -23,5 +23,5 @@ function ask(h, p, y, onY, n, onN) { const D = E('dlg'); E('dh').textContent = h
 const nameOf = i => i === ME ? G.name : G.names[i - 1];
 const ranks = R => { const o = R.firms.map((_, i) => i).sort((a, b) => R.firms[b].rif - R.firms[a].rif || a - b), p = []; o.forEach((i, k) => { p[i] = k + 1; }); return { o, p }; };
 
-function show(id) { for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') home(); else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
+function show(id) { for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') { open = all = false; home(); } else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
 

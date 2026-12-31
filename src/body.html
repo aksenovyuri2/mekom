@@ -5,20 +5,27 @@
     <svg id="device" viewBox="0 0 520 720" role="img" aria-label="Прибор мэкометр: стрелка показывает РИФ, на ручке пять положений: цена, выпуск, инвестиции, маркетинг и НИОКР"></svg>
   </div>
   <div class="setup">
-    <div class="resume" id="resume" hidden><div><b id="rs1"></b><div id="rs2"></div></div><button class="go" id="cont" type="button">Продолжить</button></div>
+    <p id="score" hidden></p>
     <form id="form">
-      <fieldset><legend>За каким столом играем</legend><div class="pick" id="tables"></div></fieldset>
-      <fieldset><legend>Рынок</legend><div class="pick two" id="scens"></div></fieldset>
-      <div class="opts">
-        <div><span class="lab">Периодов</span><div class="seg" id="lens"></div></div>
-        <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
-        <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" maxlength="14" autocomplete="off" value="Моя фирма"></div>
+      <h2 id="ct"></h2>
+      <p id="cp"></p>
+      <button class="alt" id="cont" type="button" hidden>Продолжить</button>
+      <div id="opts" hidden>
+        <fieldset><legend>Стол</legend><div class="pick" id="tables"></div></fieldset>
+        <fieldset><legend>Рынок</legend><p class="mut">На всех рынках, кроме «Классики», посреди партии выходят новости.</p><div class="pick two" id="scens"></div></fieldset>
+        <div class="opts">
+          <div><span class="lab">Периодов</span><div class="seg" id="lens"></div></div>
+          <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
+          <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" name="name" maxlength="14" autocomplete="off"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="hints" name="hints"><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
       </div>
-      <label class="chk"><input type="checkbox" id="hints" checked><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
-      <div class="row"><button class="go" type="submit">Начать партию</button><button class="alt" type="button" id="cup"></button></div>
-      <p class="mut" id="cupnote" style="margin-top:10px"></p>
+      <div class="start"><button class="go" id="go" type="submit"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
-    <div class="past" id="past"></div>
+    <p id="lastgame" hidden></p>
+    <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
+    <div id="past"></div>
+    <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
   </div>
 </section>
 

@@ -15,7 +15,7 @@
 html{scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);overflow-x:clip}
 h1,h2,h3{font-family:var(--num);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}h1{font-size:clamp(44px,6vw,64px)}h2{font-size:32px}h3{font-size:23px}
-p{margin:0;max-width:68ch}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+p{margin:0;max-width:68ch;text-wrap:pretty}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}.house :focus-visible{outline-color:#1a1a1a}
 a{color:inherit;text-underline-offset:3px}
 .go{border:0;border-radius:10px;background:#1a1a1a;color:#fff;font-weight:700;font-size:19px;min-height:52px;padding:10px 24px}.go:hover{background:#000}.go:disabled{background:#6b5a1c;color:#fff3c9;cursor:default}
@@ -27,11 +27,11 @@ a{color:inherit;text-underline-offset:3px}
 table,dl,.dec input,#clock,output{font-variant-numeric:tabular-nums}
 table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--mut);text-align:right;padding:6px 8px;vertical-align:bottom;line-height:1.15}td{text-align:right;padding:9px 8px;border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 .neg{color:var(--red)}.mut{color:var(--mut)}.me .mut{color:var(--ink)}
-dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:26px;width:min(460px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog p{margin:10px 0 20px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:26px;width:min(460px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog p{margin:10px 0 20px}dialog .go,.setup .go{background:var(--ink);color:var(--card)}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
 /* Начальный экран */
-#home{display:grid;grid-template-columns:46% 54%;min-height:100dvh;background:linear-gradient(90deg,var(--y) 46%,var(--card) 46%)}
-.cover{display:flex;flex-direction:column;overflow:hidden;position:sticky;top:0;height:100dvh;padding:clamp(20px,3.4vw,48px) clamp(16px,3.4vw,48px) 0}.cover p{font-size:20px;line-height:1.35;margin-top:12px;max-width:30ch}
+#home{display:grid;grid-template-columns:46% 54%;align-items:start;min-height:100dvh;background:linear-gradient(90deg,var(--y) 46%,var(--card) 46%)}
+.cover{display:flex;flex-direction:column;overflow:hidden;position:sticky;top:0;height:100dvh;padding:clamp(20px,3.4vw,48px) clamp(16px,3.4vw,48px) 0}.cover p{font-size:20px;line-height:1.35;margin-top:12px;max-width:34ch;text-wrap:balance}
 .cover svg{display:block;width:min(100%,470px);height:auto;margin:clamp(20px,4vh,44px) auto 0;flex:none}
 .setup{background:var(--card);padding:clamp(20px,3.4vw,48px) clamp(16px,3.4vw,56px)}
 .setup fieldset{border:0;padding:0;margin:0 0 26px}.setup legend,.setup .lab{font-weight:700;padding:0;margin-bottom:8px;display:block}
@@ -43,9 +43,11 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 .opts{display:flex;flex-wrap:wrap;gap:20px 36px;margin-bottom:26px}.opts>div>.lab{margin-bottom:8px}
 .setup input[type=text]{border:2px solid var(--line);border-radius:10px;background:none;height:48px;padding:0 14px;width:min(100%,260px)}
 .chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:56ch;margin-bottom:24px}.chk input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink);flex:none}
-.resume{background:var(--mine);border-radius:12px;padding:16px 18px;margin-bottom:28px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
-.setup .go{background:var(--ink);color:var(--card)}
-.past{margin-top:34px;border-top:2px solid var(--ink);padding-top:16px}.past .big{font:800 44px/1 var(--num)}
+#score{margin-bottom:14px;font-size:18px}
+#form{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp{margin-top:6px;font-size:18px;line-height:1.35}#cont{margin-top:14px}#opts{margin-top:24px}#opts fieldset p{margin:-2px 0 12px}
+.start{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:14px;padding-bottom:8px}.open .start{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin-top:0;padding:12px 0}
+#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}
+#past{margin-top:44px}#past h2{margin-bottom:10px}#past table{margin-top:4px}#foot{margin-top:36px;color:var(--mut);font-size:15px}
 
 /* Партия */
 #game{display:grid;grid-template-columns:minmax(360px,430px) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
@@ -97,11 +99,11 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 .key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--mut);margin:4px 8px 12px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:var(--ink)}.key .o::before{background:light-dark(#a9a79f,#77756e)}
 .why{font-size:18px;padding-left:20px;margin:8px 0 14px;max-width:74ch}.why li{margin-bottom:7px}
 
-@media(max-width:940px){html{scroll-padding-bottom:120px}#home{grid-template-columns:minmax(0,1fr);background:var(--card)}.cover{position:static;height:auto}.cover svg{width:min(78%,300px);margin-bottom:-215px}
+@media(max-width:940px){html{scroll-padding-bottom:120px}#home{grid-template-columns:minmax(0,1fr);background:var(--card)}.cover{position:static;height:auto;padding-top:20px}.cover p{max-width:none;margin-top:8px}.cover svg{width:260px;margin:14px auto -220px}
 #game{display:block}.top{padding-bottom:6px;gap:6px 16px}#desk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;align-items:start}#left,#right,#dock{display:contents}#cash,#guess,#act,#spend{grid-column:1/-1}#cash{margin-top:14px;order:1}#guess{order:2}#act{order:3;position:sticky;bottom:0;z-index:4;background:var(--y);padding:8px 0 10px}#spend{order:4;margin:4px 0 16px}.dial{grid-column:1;grid-row:1/3;margin-top:8px}.dec:nth-child(-n+2){grid-column:2}#facts{grid-template-columns:repeat(2,auto);align-self:center;margin-top:8px}}
 @media(min-width:941px) and (max-height:859px){.top{padding-block:7px}#desk{padding-top:0}.dec:first-child{margin-top:2px}#dock{order:1}#facts,#spend{order:2}#spend{margin-bottom:16px}}
 @media(min-width:641px) and (max-width:940px){.scale .x{display:none}}@media(min-width:641px) and (max-width:940px),(max-width:385px){.dec small i{display:none}}@media(max-width:940px) and (max-height:759px),(max-width:640px){#brief{display:block}#say:not(.no){display:none}}
-@media(max-width:640px){body{font-size:16px}#desk{display:flex;flex-direction:column;align-items:stretch}#facts{order:3}#spend{order:4}#act{order:5}#say{display:none}.top h2{font-size:25px}.steps li{width:22px;height:22px;font-size:13.5px}.steps{gap:3px}.top{gap:6px 14px}.wide{display:none}.only{display:block}.guess dd{font-size:25px}#facts{grid-template-columns:repeat(4,auto);align-self:stretch;margin-top:14px;gap:4px 8px}#facts dt{font-size:13px}#facts dd{font-size:20px}.guess small{font-size:14px;margin-top:5px}
+@media(max-width:640px){body{font-size:16px}.cover{padding-top:16px}.cover p{font-size:17px}.cover svg{width:200px;margin:12px auto -168px}#form{padding:16px 16px 6px}#cp,#score{font-size:16px}#score{margin-bottom:10px}.setup{padding-top:14px}.start{flex-direction:column;align-items:stretch}.open .start{margin-inline:-16px;padding:10px 16px 4px;gap:0}#cont{width:100%}.line{display:block}.line .alt{width:100%;margin-top:12px}#desk{display:flex;flex-direction:column;align-items:stretch}#facts{order:3}#spend{order:4}#act{order:5}#say{display:none}.top h2{font-size:25px}.steps li{width:22px;height:22px;font-size:13.5px}.steps{gap:3px}.top{gap:6px 14px}.wide{display:none}.only{display:block}.guess dd{font-size:25px}#facts{grid-template-columns:repeat(4,auto);align-self:stretch;margin-top:14px;gap:4px 8px}#facts dt{font-size:13px}#facts dd{font-size:20px}.guess small{font-size:14px;margin-top:5px}
 .scroll .name{position:sticky;left:0;background:var(--card);z-index:1}.scroll .me .name{background:var(--mine)}
 .stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:first-child{font-weight:750}.stack td:first-child::before{content:none}
 .bars>div{grid-template-columns:2ch minmax(70px,92px) minmax(0,1fr) 4ch;gap:8px}.go{width:100%}.row .alt{flex:1 1 auto}}
@@ -115,20 +117,27 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
     <svg id="device" viewBox="0 0 520 720" role="img" aria-label="Прибор мэкометр: стрелка показывает РИФ, на ручке пять положений: цена, выпуск, инвестиции, маркетинг и НИОКР"></svg>
   </div>
   <div class="setup">
-    <div class="resume" id="resume" hidden><div><b id="rs1"></b><div id="rs2"></div></div><button class="go" id="cont" type="button">Продолжить</button></div>
+    <p id="score" hidden></p>
     <form id="form">
-      <fieldset><legend>За каким столом играем</legend><div class="pick" id="tables"></div></fieldset>
-      <fieldset><legend>Рынок</legend><div class="pick two" id="scens"></div></fieldset>
-      <div class="opts">
-        <div><span class="lab">Периодов</span><div class="seg" id="lens"></div></div>
-        <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
-        <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" maxlength="14" autocomplete="off" value="Моя фирма"></div>
+      <h2 id="ct"></h2>
+      <p id="cp"></p>
+      <button class="alt" id="cont" type="button" hidden>Продолжить</button>
+      <div id="opts" hidden>
+        <fieldset><legend>Стол</legend><div class="pick" id="tables"></div></fieldset>
+        <fieldset><legend>Рынок</legend><p class="mut">На всех рынках, кроме «Классики», посреди партии выходят новости.</p><div class="pick two" id="scens"></div></fieldset>
+        <div class="opts">
+          <div><span class="lab">Периодов</span><div class="seg" id="lens"></div></div>
+          <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
+          <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" name="name" maxlength="14" autocomplete="off"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="hints" name="hints"><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
       </div>
-      <label class="chk"><input type="checkbox" id="hints" checked><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
-      <div class="row"><button class="go" type="submit">Начать партию</button><button class="alt" type="button" id="cup"></button></div>
-      <p class="mut" id="cupnote" style="margin-top:10px"></p>
+      <div class="start"><button class="go" id="go" type="submit"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
-    <div class="past" id="past"></div>
+    <p id="lastgame" hidden></p>
+    <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
+    <div id="past"></div>
+    <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
   </div>
 </section>
 
@@ -970,6 +979,7 @@ const E = id => document.getElementById(id), Q = (s, r = document) => r.querySel
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = new Intl.NumberFormat('ru-RU'), num = x => nf.format(Math.round(x) || 0).replace('-', '−');
 const usd = x => (Math.round(x) < 0 ? '−' : '') + '$' + nf.format(Math.abs(Math.round(x)));
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const share = x => String(Math.round(x * 1000) / 10).replace('.', ',') + '%'; // веса бывают с десятыми
 const cents = x => '$' + x.toFixed(2).replace('.', ','), pct = x => Math.round(x * 100) + '%', sgn = x => (Math.round(x) > 0 ? '+' : '') + num(x);
 const plu = (n, a, b, c) => { const d = Math.abs(n) % 100, e = d % 10; return d > 10 && d < 20 ? c : e === 1 ? a : e > 1 && e < 5 ? b : c; };
@@ -984,7 +994,7 @@ const TABLES = [
 const CUP = [
   { n: 'Отборочный тур', table: 1, scen: ['classic', 'brands'], pass: 4 },
   { n: 'Полуфинал', table: 2, scen: ['boom', 'tight', 'tech'], pass: 3 },
-  { n: 'Финал кубка', table: 3, scen: ['brands', 'fog', 'classic'], pass: 1 }];
+  { n: 'Финал', table: 3, scen: ['brands', 'fog', 'classic'], pass: 1 }];
 const NAMES = ['Нониус', 'Верньер', 'Тумблер', 'Клемма', 'Реостат', 'Щуп', 'Калибр', 'Диод', 'Кулон', 'Катод', 'Анод', 'Шунт', 'Рычаг', 'Дроссель'];
 const PARTS = ['Накопленная прибыль', 'Маркетинг и НИОКР', 'Мощность', 'Загрузка около 80%', 'Доля рынка', 'Рост продаж'];
 
@@ -1024,19 +1034,19 @@ const cloud = {
 };
 
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
-// cut: до какого момента старые партии уже убраны из списка в base
-const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
+// cut: до какого момента старые партии уже убраны из списка в base, gone: сколько их было и сколько побед
+const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
 function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
   if (p.v === 2) return { ...blank, ...p };
   const games = p.games.map(x => ({ id: 'o' + x.d, ...x })); // первая версия: рейтинг остаётся, номера партий по дате
   return { ...blank, ...p, v: 2, games, base: p.rating - M.sum(games, x => x.delta), cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: 'off' };
 }
-function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
+function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; p.gone = [p.gone[0] + 1, p.gone[1] + (x.pl === 1)]; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
 function join(a, b) { // повторы по id, побеждает ранняя запись
   const old = p => p.games.length ? p.games[p.games.length - 1].d : Infinity, n = (a.at || 0) >= (b.at || 0) ? a : b, m = a.cut !== b.cut ? (a.cut > b.cut ? a : b) : old(a) <= old(b) ? a : b;
   const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
-  return trim({ ...n, base: m.base, cut: m.cut, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
+  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
 }
 let PROF = profile(mem.get('profile'));
 const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);
@@ -1124,7 +1134,7 @@ function ask(h, p, y, onY, n, onN) { const D = E('dlg'); E('dh').textContent = h
 const nameOf = i => i === ME ? G.name : G.names[i - 1];
 const ranks = R => { const o = R.firms.map((_, i) => i).sort((a, b) => R.firms[b].rif - R.firms[a].rif || a - b), p = []; o.forEach((i, k) => { p[i] = k + 1; }); return { o, p }; };
 
-function show(id) { for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') home(); else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
+function show(id) { for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') { open = all = false; home(); } else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
 
 // --- Стрелочный прибор ---------------------------------------------------------
 function face(max, W, cy, r, a0, extra = '') {
@@ -1226,11 +1236,11 @@ const low = matchMedia('(min-width:941px) and (max-height:859px)'), seat = () =>
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + (G.cup === 2 ? ', медали за три места' : ', нужно место не ниже ' + CUP[G.cup].pass) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); clock();
+  E('mode').textContent = (G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${CUP[G.cup].pass}-го`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
-function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); c.classList.toggle('hot', s < 31); } }
-setInterval(() => { if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
+function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
+setInterval(() => { if (!E('home').hidden) home.tick?.(); if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
   const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
   const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
@@ -1377,26 +1387,47 @@ function cupGame(k, o = form()) { const c = CUP[k]; begin({ name: o.name, table:
 
 // --- Начальный экран -------------------------------------------------------------------
 {
-  const rad = (name, v, on, html) => `<label><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''}>${html}</label>`, f = mem.get('form') || {};
-  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, i === (f.table ?? 1), `<b>${t.n}</b><i>${Game.CAP[i] ? 'потолок ' + num(Game.CAP[i]) : 'без потолка'}</i><small>${t.d}</small>`)).join('');
-  E('scens').innerHTML = Scenario.LIST.map((s, i) => rad('scen', s.id, s.id === (f.scen || 'classic'), `<b>${s.name}</b><i></i><small>${s.about}</small>`)).join('');
-  E('lens').innerHTML = [6, 8, 10, 12].map(n => rad('T', n, n === (f.T || 8), n)).join('');
-  E('times').innerHTML = [[0, 'Без часов'], [10, '10 мин'], [5, '5 мин'], [3, '3 мин']].map(([v, l]) => rad('timer', v, v === (f.timer || 0), l)).join('');
-  if (f.name) E('firm').value = f.name; if (f.hints === false) E('hints').checked = false;
+  const rad = (name, v, html) => `<label><input type="radio" name="${name}" value="${v}">${html}</label>`;
+  E('tables').innerHTML = TABLES.map((t, i) => rad('table', i, `<b>${t.n}</b><i>${Game.CAP[i] ? 'потолок ' + num(Game.CAP[i]) : 'без потолка'}</i><small>${t.d}</small>`)).join('');
+  E('scens').innerHTML = Scenario.LIST.map(s => rad('scen', s.id, `<b>${s.name}</b><i></i><small>${s.about}</small>`)).join('');
+  E('lens').innerHTML = [6, 8, 10, 12].map(n => rad('T', n, n)).join('');
+  E('times').innerHTML = [[0, 'Без часов'], [10, '10 мин'], [5, '5 мин'], [3, '3 мин']].map(([v, l]) => rad('timer', v, l)).join('');
 }
-const form = () => { const d = new FormData(E('form')); return { table: +d.get('table'), scen: d.get('scen'), T: +d.get('T'), timer: +d.get('timer'), hints: E('hints').checked, name: E('firm').value.trim() || 'Моя фирма' }; };
-E('form').onsubmit = e => { e.preventDefault(); const f = form(); fresh('game', () => begin(f)); };
-E('form').onchange = () => mem.set('form', form());
-E('cup').onclick = () => fresh('game', () => cupGame(PROF.cup));
+let open = false, all = false; // раскрыты настройки, раскрыт список партий
+const rookie = () => !PROF.games.length && !PROF.gone[0], market = id => (Scenario.LIST.find(s => s.id === id) || Scenario.LIST[0]).name, pers1 = n => `${n} ${plu(n, 'период', 'периода', 'периодов')}`;
+// Запоминаем только то, что игрок выбрал сам. Остальное подсказываем: после первой партии рынок с новостями, после первой победы стол сильнее
+function form() {
+  const f = { ...(rookie() ? { table: 0, scen: 'classic', T: 6 } : { table: PROF.games.some(x => x.pl === 1) ? 1 : 0, scen: 'boom', T: 8 }), timer: 0, hints: true, ...mem.get('form') };
+  return { ...f, table: TABLES[f.table] ? f.table : 1, T: [6, 8, 10, 12].includes(f.T) ? f.T : 8, name: f.name || 'Моя фирма' };
+}
+E('form').onchange = e => { const { name, value, type, checked } = e.target; mem.set('form', { ...mem.get('form'), [name]: type === 'checkbox' ? checked : name === 'name' ? value.trim() : name === 'scen' ? value : +value }); home(); };
+E('form').onsubmit = e => { e.preventDefault(); const g = held('game'); if (g && !g.done && !open) resume('game'); else fresh('game', () => begin(form())); };
+E('more').onclick = () => { open = !open; home(); };
 E('cont').onclick = () => resume('game');
+E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
+const left = g => { const s = Math.ceil((g.till - Date.now()) / 1000); return s > 0 ? `Время хода идёт, осталось ${mmss(s)}.` : 'Время хода вышло, период закроется с вашими последними решениями.'; };
 function home() {
-  const g = held('game'); E('resume').hidden = !g;
-  if (g) { const pl = ranks(g.hist[g.hist.length - 1]).p[ME], w = `${TABLES[g.table].n}, «${g.sc.s.name}»`; E('rs1').textContent = g.done ? `Последняя партия: ${pl}-е место` : `Партия не закончена: период ${g.S.t + 1} из ${g.T}`; E('rs2').textContent = g.done ? w : w + (g.S.t ? `, сейчас ${pl}-е место` : ''); E('cont').textContent = g.done ? 'Открыть разбор' : 'Продолжить'; E('cont').className = g.done ? 'alt' : 'go'; }
-  E('cup').textContent = PROF.cup ? 'Кубок: ' + CUP[PROF.cup].n.toLowerCase() : 'Играть кубок';
-  E('cupnote').textContent = PROF.cup ? `Вы прошли дальше. ${CUP[PROF.cup].n}: ${PROF.cup === 2 ? 'медали за первые три места' : 'нужно место не ниже ' + CUP[PROF.cup].pass}.` : 'Кубок: отборочный тур, полуфинал и финал, столы всё сильнее. В отборе нужно место не ниже 4.';
-  const L = PROF.games, md = ['золото', 'серебро', 'бронза'], m = PROF.medals.map(x => md[x.pl - 1]);
-  E('past').innerHTML = `<div class="row" style="gap:28px"><div><div class="big">${PROF.rating}</div>ваш рейтинг</div>${L.length ? `<div><div class="big">${L.length}</div>${plu(L.length, 'партия', 'партии', 'партий')}</div><div><div class="big">${L.filter(x => x.pl === 1).length}</div>${plu(L.filter(x => x.pl === 1).length, 'победа', 'победы', 'побед')}</div>` : '<p class="mut">Стартовый, как у новой команды на турнирах. Меняется после каждой партии: важно, скольких соперников вы обошли и насколько они сильны.</p>'}</div>${m.length ? `<p style="margin-top:12px">Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table style="margin-top:14px"><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${L.slice(0, 8).map(x => `<tr><td>${TABLES[x.table].n}<br><small>«${(Scenario.LIST.find(s => s.id === x.scen) || {}).name}», ${x.T} ${plu(x.T, 'период', 'периода', 'периодов')}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif ?? '—'}</td><td>${sgn(x.delta)}</td></tr>`).join('')}</tbody></table>` : ''}<p class="mut" style="margin-top:22px;font-size:15px">Неофициальный тренажёр по модели МЭКОМ и MESE. Формулы и отличия от оригинала есть в игре, во вкладке «Правила».</p>`;
+  const g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
+  E('score').hidden = !n; E('score').textContent = `Рейтинг ${num(PROF.rating)} · ${n} ${plu(n, 'партия', 'партии', 'партий')}, ${w} ${plu(w, 'победа', 'победы', 'побед')}`;
+  for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
+  E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
+  const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
+  E('ct').textContent = on ? 'Партия не закончена' : rookie() ? 'Первая партия' : 'Быстрая партия';
+  E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${pl}-м месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
+    : rookie() ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') : what;
+  home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
+  E('go').textContent = on && !open ? 'Продолжить' : rookie() && !on ? 'Начать первую партию' : 'Начать партию';
+  E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
+  E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
+  E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">Открыть разбор</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  const c = CUP[PROF.cup], play = on && g.kind === 'cup';
+  E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
+  E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
+  E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
+  const L = PROF.games, m = PROF.medals.map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
+  E('past').innerHTML = `<h2>Ваши партии</h2>${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
+  const b = Q('button', E('past')); if (b) b.onclick = () => { all = true; home(); };
 }
 // Прибор на обложке
 {
