@@ -33,7 +33,7 @@ function home() {
   E('go').textContent = v.go; E('go').className = side ? 'alt' : 'go'; E('more').textContent = v.more; E('more').setAttribute('aria-expanded', open);
   // место главного действия занято вызовом или сезоном: быстрая партия уходит в нижний ряд, к остальным режимам
   { const F = E('form'), low = side && !open, a = document.activeElement; if (low !== (F.parentNode === E('strip'))) { if (low) E('strip').prepend(F); else E('season').after(F); if (F.contains(a)) a.focus({ preventScroll: true }); } }
-  E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('home').className = [open && 'setup', all && 'list', side && 'busy', call && season && 'both'].filter(Boolean).join(' '); E('cont').hidden = !(v.on && open);
+  E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('home').className = [open && 'setup', all && 'list', side && 'busy', call && 'called', call && season && 'both', call && !season && !open && 'five'].filter(Boolean).join(' '); E('cont').hidden = !(v.on && open);
   const x = lastView(); E('lastgame').hidden = !x; if (x) { E('lastgame').innerHTML = `${x.text} <button class="link in" type="button">${x.link}</button>`; Q('button', E('lastgame')).onclick = () => resume(x.slot); }
   dayLine(); const c = cupView(); E('cupn').textContent = c.title; E('cupnote').textContent = c.text; E('cup').textContent = c.go;
   E('where').textContent = whereView(); E('cCopy').hidden = !total1() && !PROF.league; ready();
