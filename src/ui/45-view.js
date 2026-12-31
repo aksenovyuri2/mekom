@@ -2,14 +2,14 @@
 // Решение и его последствия при нынешних шкалах
 function deskView() {
   const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K), end = t === G.T, sealed = !!G.sealed;
-  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P), cash = f.net + dep, make = cu * d.q, spend = make + d.m + d.c + d.r;
+  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K, P) : 0, { ok, need, hard, broke } = Game.can(f, d, P), cash = f.net + dep, make = cu * d.q, spend = make + d.m + d.c + d.r;
   const x = G.hints && sealed && guess(), short = need - hard, cut = ok && !broke && G.less && ['c', 'r', 'm', 'q'].every(k => d[k] === G.less[k]) && G.less.say, owe = need > 0;
   return { t, end, ok, broke, need, hard, limit: P.limit, sealed, more,
     // подписи у шкал. Пояснение к инвестициям в двух частях: на узком экране первое слово прячут
     note: { p: tuned && tuned === d.p ? 'по прогнозу, вы меняли план' : d.p > 40 ? 'выше порога $40' : '', q: pct(d.q / sz) + ' мощности', m: 'на один период',
-      c: end ? ['', 'в РИФ зачтётся только мощность'] : more > 0 ? ['потом ', `+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}`] : ['', more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится'],
+      c: end ? ['', 'в РИФ зачтётся только мощность'] : more > 0 ? ['потом ', `+${pcs(more)}, штука дешевле на ${cents(P.cS * M.REF.K * (1 / f.K - 1 / K2))}`] : ['', more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится'],
       r: `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, y => y.Hr) / N)}` },
-    facts: [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]],
+    facts: [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K, P))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]],
     // расходы и до какой отметки хватает обычного кредита
     spend: { sum: spend, full: Math.max(cash + hard, spend, 1), usual: Math.max(0, cash + P.limit), parts: [['Выпуск', make], ['Маркетинг', d.m], ['Инвестиции', d.c], ['НИОКР', d.r]] },
     cash: { bad: broke || need > P.limit, long: broke, text: broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : !owe ? `Своих денег хватает, останется ${usd(cash - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит ${usd(need)}, из них ${usd(need - P.limit)} под 99% годовых` : `Нужно ${usd(need)}, банк даёт до ${usd(hard)}` },

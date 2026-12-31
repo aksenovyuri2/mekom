@@ -36,14 +36,14 @@ function desk(full) {
     const d = G.draft, lock = Game.can(G.S.firms[ME], d, G.sc.at(G.S.t + 1)).broke; if (lock) d.q = d.m = d.c = d.r = 0;
     DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
   }
-  const v = deskView(), x = v.guess, d = G.draft, f = G.S.firms[ME], w = marketView().weights, goods = f.inv + d.q, left = v.spend.usual - v.limit - v.spend.sum, owe = ['Кредит', Math.max(0, v.need), usd, v.need > v.limit];
+  const v = deskView(), x = v.guess, d = G.draft, f = G.S.firms[ME], P = G.sc.at(G.S.t + 1), w = marketView().weights, goods = f.inv + d.q, left = v.spend.usual - v.limit - v.spend.sum, owe = ['Кредит', Math.max(0, v.need), usd, v.need > v.limit];
   if (full) DEC.forEach(y => document.querySelectorAll(`[data-k="${y.k}"] .r`).forEach((e, j) => { e.style.left = atX(onScale(y, last().firms[j + 1][y.k])); e.hidden = G.hist.length < 2; }));
   // Коротко у решения, полностью во всплывающей подсказке. Доли выбора покупателя стоят у цены, маркетинга и НИОКР
   const say4 = { p: tuned && tuned === d.p ? ['по прогнозу, вы меняли план'] : [`${share(w.p)} выбора`, d.p > 40 ? 'выше порога $40' : ''], q: [v.note.q], m: [`${share(w.m)} выбора`, v.note.m], c: v.end ? ['в РИФ только мощность'] : v.more > 0 ? [`+${pcs(v.more)}`, 'штука −' + v.note.c[1].split(' на ')[1]] : v.more < 0 ? [`−${pcs(-v.more)} мощности`] : ['мощность та же'], r: [`${share(w.r)} выбора`, `всего ${usd(f.Hr + d.r)}`] };
   for (const k in say4) { E('h-' + k).innerHTML = parts(say4[k]); E('h-' + k).title = [].concat(v.note[k]).join(''); }
   // Четыре числа: с прогнозом про спрос, без прогноза только про деньги и фабрику
   const g = E('guess'), F = E('facts'); F.hidden = G.hints; g.hidden = !G.hints;
-  if (!G.hints) cells(F, [['Расходы', v.spend.sum, usd], v.need > 0 ? owe : ['Останется денег', left, usd, false, '', 'Останется'], ['Себестоимость', d.q ? M.unitCost(d.q, f.K) : null, cents], ['Следующая штука', d.q ? Math.max(0, M.marginalCost(d.q, f.K)) : null, cents, false, '', 'Ещё штука']]);
+  if (!G.hints) cells(F, [['Расходы', v.spend.sum, usd], v.need > 0 ? owe : ['Останется денег', left, usd, false, '', 'Останется'], ['Себестоимость', d.q ? M.unitCost(d.q, f.K, P) : null, cents], ['Следующая штука', d.q ? Math.max(0, M.marginalCost(d.q, f.K, P)) : null, cents, false, '', 'Ещё штука']]);
   else if (x) { if (!Q('.facts', g)) g.innerHTML = '<dl class="facts"></dl>'; cells(Q('.facts', g), [['Заказы', x.orders, num, x.few], ['Прибыль', x.profit, usd, x.profit < 0], ...(v.end ? [] : [['Бюджет потом', x.budget, usd, false, BUDGET]]), owe]); }
   else g.innerHTML = '<p class="mut">Соперники думают. Прогноз появится, когда все семь фирм сдадут решения.</p>';
   // Одна строка под числами
