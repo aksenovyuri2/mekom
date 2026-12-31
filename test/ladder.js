@@ -8,7 +8,7 @@ const n = 8, clone = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
 
 // Цена с самой большой прибылью в прогнозе. От цены зависят только продажи, поэтому полный отчёт не нужен
 function bestPrice(S, o, d, t, P) {
-  const f = S.firms[0], g = f.inv + d.q, pc = d.q > 0 ? M.unitCost(d.q, f.K) * d.q : 0, uc = g > 0 ? (f.invC + pc) / g : 0;
+  const f = S.firms[0], g = f.inv + d.q, pc = d.q > 0 ? M.unitCost(d.q, f.K, P) * d.q : 0, uc = g > 0 ? (f.invC + pc) / g : 0;
   let sg = g, spg = 0, sm = d.m, sh = f.Hr + d.r, A = 0, Y = 0;
   for (let j = 1; j < n; j++) { const x = o[j], q = S.firms[j].inv + x.q, y = x.m / x.p; sg += q; spg += x.p * q; sm += x.m; sh += S.firms[j].Hr + x.r; A += 1 / (x.p * x.p * x.p); Y += y * Math.sqrt(y); }
   const mR = M.REF.m * n, mE = sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm, cM = P.kM * Math.sqrt(mE / mR) * M.REF.p, eR = P.kR * sh / (t + 1) / (393.75 * n), h = P.wR * (f.Hr + d.r) / sh;

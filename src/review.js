@@ -37,7 +37,7 @@ const Review = (() => {
       let o = k * L, K = now[o], invC = now[o + 1], net = now[o + 2], ret = now[o + 3], sold = now[o + 4], all = now[o + 5], Hm = now[o + 6], Hr = now[o + 7], u = 0, grow = 1, mkt = 1;
       for (let j = 0; j < n; j++) inv[j] = now[o + 8 + j];
       for (let t = k; t <= T; t++) {
-        const g = turn[t], P = g.P, w = t * W, raw = X[w + RAW], sz = K / 40, dep = P.dep * K, own = net + dep + P.limit + (raw ? P.xlimit : 0), cost = q => q > 0 ? M.unitCost(q, K) * q : 0, by = raw ? 1 : 100;
+        const g = turn[t], P = g.P, w = t * W, raw = X[w + RAW], sz = K / 40, dep = P.dep * K, own = net + dep + P.limit + (raw ? P.xlimit : 0), cost = q => q > 0 ? M.unitCost(q, K, P) * q : 0, by = raw ? 1 : 100;
         if (t > k) { o = t * L; next[o] = K; next[o + 1] = invC; next[o + 2] = net; next[o + 3] = ret; next[o + 4] = sold; next[o + 5] = all; next[o + 6] = Hm; next[o + 7] = Hr; for (let j = 0; j < n; j++) next[o + 8 + j] = inv[j]; }
         let q = Math.min(Math.floor(sz + 1e-9), Math.max(0, Math.round(X[w + U] * sz))), m = Math.round(X[w + AD] / by) * by, c = Math.round(X[w + INV] / by) * by, r = Math.round(X[w + RD] / by) * by, pc = cost(q), over = pc + m + c + r - own;
         if (over > 1e-6) { // не хватает денег: режем инвестиции, НИОКР, маркетинг, потом выпуск

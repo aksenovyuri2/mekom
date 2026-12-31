@@ -6,7 +6,7 @@ const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
-  const ME = 0, E = 3, START = 800, CAP = [1000, 1250, 1500, null];
+  const ME = 0, E = 4, START = 800, CAP = [1000, 1250, 1500, null];
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
   // Места фирм по РИФ, при равенстве выше та, что раньше в списке
   const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };
@@ -41,7 +41,7 @@ const Game = (() => {
     const g = F.map((f, j) => j ? as.g * f.K / k0 : 0);
     for (let j = 1; j < S.n; j++) { a += L[j].p * g[j]; b += g[j]; }
     const k = a > 0 ? as.p / (a / b) : 1, fan = j => t === 1 && as.s ? 1 + as.s * FAN[j] : 1;
-    const lab = (f, q) => t === T ? 0 : t > 1 ? null : as.r == null ? 6000 : as.r * Math.max(0, f.net + P.dep * f.K + P.limit - (q > 0 ? M.unitCost(q, f.K) * q : 0));
+    const lab = (f, q) => t === T ? 0 : t > 1 ? null : as.r == null ? 6000 : as.r * Math.max(0, f.net + P.dep * f.K + P.limit - (q > 0 ? M.unitCost(q, f.K, P) * q : 0));
     return F.map((f, j) => { if (!j) return d; const q = Math.max(0, g[j] - f.inv); return { p: Math.max(1, L[j].p * k * fan(j)), q, m: as.m * (L[j].m + 400) / k1, c: L[j].c, r: lab(f, q) ?? L[j].r }; });
   }
 

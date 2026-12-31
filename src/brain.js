@@ -47,7 +47,7 @@ const Brain = (() => {
       let soldAll = S.soldAll, mkt = 1;
       const h = T - S.t, mR = 1050 * n, held = fix ? fix.i : -1;
       for (let k = 0; k < h; k++) {
-        const t = S.t + 1 + k, P = path[t], last = k === h - 1;
+        const t = S.t + 1 + k, P = path[t], last = k === h - 1, cS = P.cS * 21000, c0 = P.c0;
         let sg = 0, sm = 0, sh = 0;
         for (let i = 0; i < n; i++) {
           const q = plans[i], Ki = K[i], di = .05 * Ki, sz = .025 * Ki;
@@ -63,7 +63,7 @@ const Brain = (() => {
           let qty = ui * sz;
           if (k > 0 && inv[i] > 0) qty = Math.max(0, qty - inv[i]); // непроданное закрывает часть плана
           ui = qty / sz;
-          const d = ui - .8, cu = (d > 0 ? 69 : 138) * d * d + 315000 / Ki + 3;
+          const d = ui - .8, cu = (d > 0 ? 69 : 138) * d * d + cS / Ki + c0;
           let pc = cu * qty, sp = pc + ci - di + mi + ri;
           const room = P.limit + net[i];
           if (sp > room) { // денег не хватает: режем инвестиции, потом НИОКР, маркетинг и выпуск
@@ -220,7 +220,7 @@ const Brain = (() => {
   function novice(S, i, bot, prev, t, P, R) {
     const f = S.firms[i], s = STYLE[bot.style], sz = f.K / 40, dep = .05 * f.K, last = prev.firms[i], jit = k => 1 + R.n() * LEVELS[bot.lv].slip * k;
     const want = t === 1 ? sz * s.u : last.orders * 1.03;
-    const q = Math.round(clamp((want - f.inv) * jit(.4), sz * .2, sz * Math.min(1, s.u + .05))), pc = M.unitCost(q, f.K) * q;
+    const q = Math.round(clamp((want - f.inv) * jit(.4), sz * .2, sz * Math.min(1, s.u + .05))), pc = M.unitCost(q, f.K, P) * q;
     const money = Math.max(0, f.net + dep + P.limit * .6 - pc);
     const m = Math.min(12000, money * s.mk * jit(1.5)), r = Math.min(9000, money * s.rd * .8 * jit(1.5));
     const c = want > .72 * sz ? clamp((money - m - r) * .6, 0, dep + 9000) * jit(1) : dep * .4;

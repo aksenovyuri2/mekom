@@ -16,7 +16,7 @@ function miss(games, habits) { // заказы на деле против про
 }
 for (let table = 0; table < 4; table++) {
   const games = Array.from({ length: N }, (_, g) => { const T = [6, 8, 8, 10, 12][g % 5], seed = FROM + g * 37 + table, { S, R } = M.start(8), path = C.build(C.LIST[g % 6].id, T, seed, G.E).seen(1), D = B.decide({ S, prev: R, path, T, bots: B.seats(table, seed), seed, minds: null }).D; return { S, prev: R, path, T, D, a: G.total(S, D) }; });
-  const f = games[0].S.firms[1], free = (d, P) => f.net + P.dep * f.K + P.limit - M.unitCost(d.q, f.K) * d.q, r = Math.round(100 * mean(games.flatMap(g => g.D.slice(1).map(d => d.r / free(d, g.path[1]))))) / 100;
+  const f = games[0].S.firms[1], free = (d, P) => f.net + P.dep * f.K + P.limit - M.unitCost(d.q, f.K, P) * d.q, r = Math.round(100 * mean(games.flatMap(g => g.D.slice(1).map(d => d.r / free(d, g.path[1]))))) / 100;
   let s = 0; while (s < .5 && mean(miss(games, { s, r })) < 0) s = Math.round(100 * s + 1) / 100;
   const now = miss(games, G.FIRST[table]), old = miss(games, {}), b = mean(now), k = WAYS.length;
   // Погрешность среднего считаем по партиям: ошибки шести игроков в одной партии связаны. У гроссмейстеров на 48 партиях она около 4 пунктов

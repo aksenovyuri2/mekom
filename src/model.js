@@ -14,18 +14,19 @@ const Model = (() => {
     rate: 0.10, limit: 30000,    // годовая ставка и основной предел кредита
     xrate: 0.99, xlimit: 5000,   // экстренный кредит сверх предела
     tax: 0.25, store: 1, dep: 0.05,
+    cS: 15, c0: 3,          // себестоимость штуки: cS дешевеет вместе с ростом фабрики, c0 не зависит от неё
     cap: 50000,             // предел каждой статьи: маркетинг, инвестиции, НИОКР
     pMin: 1, pMax: 200
   };
 
   const size = K => K / REF.unit;
-  const unitCost = (q, K) => {
+  const unitCost = (q, K, P = BASE) => {
     const u = q / size(K), d = u - 0.8;
-    return (d > 0 ? 69 : 138) * d * d + 15 * REF.K / K + 3;
+    return (d > 0 ? 69 : 138) * d * d + P.cS * REF.K / K + P.c0;
   };
-  const marginalCost = (q, K) => {
+  const marginalCost = (q, K, P = BASE) => {
     const u = q / size(K), d = u - 0.8;
-    return (d > 0 ? 69 : 138) * 2 * u * d + unitCost(q, K);
+    return (d > 0 ? 69 : 138) * 2 * u * d + unitCost(q, K, P);
   };
 
   // Общий спрос и заказы каждой фирмы (без округления).
@@ -59,7 +60,7 @@ const Model = (() => {
 
   // Сколько денег нужно занять в начале периода при таком решении
   function need(f, d, P) {
-    const pc = d.q > 0 ? unitCost(d.q, f.K) * d.q : 0;
+    const pc = d.q > 0 ? unitCost(d.q, f.K, P) * d.q : 0;
     const dep = P.dep * f.K;
     return Math.max(0, pc + d.c - dep + d.m + d.r - f.net);
   }
@@ -81,14 +82,14 @@ const Model = (() => {
     const t = S.t;
     const F = S.firms.map((f, i) => {
       const d = D[i], dep = P.dep * f.K, sz = size(f.K);
-      const cu = d.q > 0 ? unitCost(d.q, f.K) : 0;
+      const cu = d.q > 0 ? unitCost(d.q, f.K, P) : 0;
       const pc = cu * d.q;
       const early = f.net - (pc + d.c - dep + d.m + d.r);
       const loan = Math.max(0, -early);
       const intCost = (P.rate + 0.01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit);
       const intInc = early > 0 ? P.rate / 8 * early : 0;
       f.Hm += d.m; f.Hr += d.r;
-      return { ...d, dep, size: sz, u: d.q / sz, cu, mc: d.q > 0 ? marginalCost(d.q, f.K) : 0, pc,
+      return { ...d, dep, size: sz, u: d.q / sz, cu, mc: d.q > 0 ? marginalCost(d.q, f.K, P) : 0, pc,
         inv0: f.inv, goods: f.inv + d.q, goodsC: f.invC + pc, early, loan, intCost, intInc, K0: f.K };
     });
     const o = new Float64Array(n);

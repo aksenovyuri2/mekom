@@ -1,7 +1,7 @@
 // Партии прошлых выпусков: те же рынки и те же числа, что были в опубликованной игре, и доигрываются до конца.
 // Эталон old.json. Записи v:1 сняты с коммита b68e799, партии с e: 2 с первого выпуска, bd6e44f:
 // node test/old.test.js --make <папка b68e799> <файл с сохранениями v:1>, потом --make2 <папка bd6e44f>
-const fs = require('fs'), path = require('path'), file = path.join(__dirname, 'old.json'), hash = x => require('crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+const fs = require('fs'), path = require('path'), file = path.join(__dirname, 'old.json'), hash = x => require('crypto').createHash('sha256').update(JSON.stringify(x, (k, v) => k === 'cS' || k === 'c0' ? undefined : v)).digest('hex').slice(0, 16);
 const LEN = [6, 8, 10, 12], SEEDS = 30, places = R => R.firms.map(f => R.firms.filter(x => x.rif > f.rif).length + 1);
 // Рынок и партия со случайными и крайними ходами: отпечаток всех чисел отчёта
 function print({ M, B, C }, id, T, build) {
@@ -32,7 +32,8 @@ if (process.argv[2] === '--make') {
   const check = (name, marks, build) => { const bad = Object.keys(marks).filter(k => { const [id, T] = k.split(' '); return print(L, id, +T, build) !== marks[k]; }); ok(!bad.length, `${name}: ${Object.keys(marks).length * SEEDS} партий${bad.length ? ', расходятся ' + bad.join(', ') : ''}`); };
   for (const e of [undefined, 1]) check(`рынки и отчёты как в самой первой версии, e ${e}`, marks, (a, b, c) => C.build(a, b, c, e));
   check('рынки, новости и отчёты как в первом выпуске, e 2', marks2, (a, b, c) => C.build(a, b, c, 2));
-  ok(C.LIST.every(s => LEN.every(T => same(JSON.stringify(C.build(s.id, T, 99, G.E)).replaceAll(`"e":${G.E}`, '"e":2'), JSON.stringify(C.build(s.id, T, 99, 2))))), `у нынешнего движка (E = ${G.E}) рынки и новости те же, что у первого выпуска`);
+  ok(C.LIST.every(s => LEN.every(T => same(JSON.stringify(C.build(s.id, T, 99, 3)).replaceAll('"e":3', '"e":2'), JSON.stringify(C.build(s.id, T, 99, 2))))), 'у второго выпуска, e 3, рынки и новости те же, что у первого');
+  ok(C.LIST.every(s => C.build(s.id, 8, 99, 3).plan.every(P => P.cS === 15 && P.c0 === 3)), 'себестоимость на прежних рынках прежняя: 15 и 3');
   for (const s of [...saves, ...saves2]) {
     const e = s.e, sc = C.build(s.scen, s.T, s.seed, e), { S, hist } = replay(L, sc, s.moves), n = s.moves.length, name = e ? 'первый выпуск' : 'v:1'; let minds = s.minds ?? null, sealed = s.sealed; const moves = [...s.moves];
     ok(!!sc.news.length === !!e && same(hist.map(R => R.firms.map(f => [f.rif, f.profit])), s.want), `${name}, «${sc.s.name}», ${n} из ${s.T} периодов: РИФ и прибыль те же, РИФ игрока ${Math.round(hist[n].firms[0].rif)}`);
