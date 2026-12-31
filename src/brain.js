@@ -303,13 +303,15 @@ const Brain = (() => {
   // Кто сидит за столом: уровни семи соперников
   const TABLES = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1], [1, 1, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3, 3]];
   // Сила столов для рейтинга. Числа подобраны по прогонам, см. test/ladder.js
-  const POWER = [740, 1000, 1230, 1400];
+  const POWER = [730, 1000, 1180, 1380];
+  // Без прогноза играть труднее: стол считаем сильнее на столько. Замер: простому игроку прогноз даёт около 200, сильному около 40
+  const BONUS = 100;
   // Рассадка по зерну партии: уровни и стили перемешаны
   function seats(table, seed) {
     const R = rng(seed + 5), mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const lv = mix(TABLES[table]), st = mix([0, 0, 1, 1, 2, 3, 3]);
     return [null, ...lv.map((l, i) => ({ lv: l, style: st[i] }))];
   }
-  return { Sim, rng, ln, exp, pow, TABLES, POWER, BOOK, LEVELS, STYLE, seats, shift, improve, steps, decide, fit, clearing, F: { U0, M0, C0, R0, R1, RD, G1, GD, M1, U1, UL, ML, CL, LEN } };
+  return { Sim, rng, ln, exp, pow, TABLES, POWER, BONUS, BOOK, LEVELS, STYLE, seats, shift, improve, steps, decide, fit, clearing, F: { U0, M0, C0, R0, R1, RD, G1, GD, M1, U1, UL, ML, CL, LEN } };
 })();
 if (typeof module !== 'undefined') module.exports = { Brain };
