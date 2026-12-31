@@ -3,7 +3,7 @@ const { M, B, C, G, ok, clone, same, finite, play } = require('./check.js');
 
 // Денежный тупик: шаги из задания. «Дорогие деньги», весь кредит истрачен, а товар не продан
 { const first = { p: 200, q: 525, m: 0, c: 18000, r: 0 }, seen = [];
-  const calm = () => [null, ...Array.from({ length: 7 }, () => ({ p: 45, q: 470, m: 3000, c: 5000, r: 2000 }))];
+  const calm = () => [null, ...Array.from({ length: 7 }, () => ({ p: 30, q: 480, m: 3000, c: 5000, r: 2000 }))];
   const go = o => play({ scen: 'tight', seed: 11, ...o, who: ({ t, f, x, sc }) => {
     const P = sc.at(t), z = { p: 25, q: 0, m: 0, c: 0, r: 0 }, a = G.can(f, z, P); seen.push(a);
     if (a.broke) { const b = [{ q: 1 }, { m: 100 }, { c: 100 }, { r: 100 }].map(y => G.can(f, { ...z, ...y }, P).ok), c = G.can(f, { ...z, p: 200 }, P).ok; if (b.some(Boolean) || !c || !a.ok) seen.bad = true; if (!same(B.fit(x.S, 0, { p: 25, q: 300, m: 5000, c: 5000, r: 5000 }, P), z)) seen.fit = true; }

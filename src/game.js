@@ -6,8 +6,6 @@ const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null], BONUS = 60; // BONUS: на столько сильнее считаем стол, если играть без прогноза
-  // ВРЕМЕННО, до READY 1 ботов: прежняя сила столов и обычные exp, pow
-  const POWER = B.POWER || [800, 1000, 1220, 1400], exp = B.exp || Math.exp, pow = B.pow || Math.pow;
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
 
   // Сводка по соперникам: средняя цена, товар на продажу, маркетинг. D - их решения или отчёты
@@ -21,7 +19,7 @@ const Game = (() => {
   const BLUR = [.035, .045, .055, .065];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
-    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * exp(s * 3.5 * R.n()) / 500) * 500;
+    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;
     return { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m) };
   }
 
@@ -76,7 +74,7 @@ const Game = (() => {
 
   // Рейтинг после партии: доля обойдённых соперников против ожидаемой. Победа не поднимает его выше потолка стола
   function rate({ rating, table, hints, pl }) {
-    const power = POWER[table] + (hints ? 0 : BONUS), e = 1 / (1 + pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
+    const power = B.POWER[table] + (hints ? 0 : BONUS), e = 1 / (1 + B.pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }
