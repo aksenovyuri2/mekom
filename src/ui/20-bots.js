@@ -11,6 +11,7 @@ function think() {
 function sealed(r) {
   G.sealed = r.D; G.minds = r.minds;
   if (G.hints) { G.survey = Game.survey({ S: G.S, D: r.D, table: G.table, seed: G.seed }); G.as = { ...G.survey }; }
+  tuned = 0; if (G.script && G.hints && G.draft.p === G.script[G.S.t].p && strayed()) { tune(); fill(); }
   save(); desk(); if (tab === 'guess') pane();
   if (wait) { wait = false; close(); }
 }

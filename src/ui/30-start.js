@@ -3,8 +3,9 @@
 function begin(o) {
   const seed = o.seed ?? (Math.random() * 2 ** 31) | 0, R = Brain.rng(seed + 77), pool = [...NAMES], { p, q, m, c, r } = M.REF;
   G = unpack({ v: 2, e: Game.E, id: o.id ?? seed, kind: o.kind || (o.cup != null ? 'cup' : 'free'), seed, table: o.table, scen: o.scen, T: o.T, timer: o.timer, till: Date.now() + o.timer * 6e4, hints: o.hints, cup: o.cup ?? null,
-    name: o.name || 'Моя фирма', names: Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: Brain.seats(o.table, seed), moves: [], draft: { p, q, m, c, r }, fc: [], done: false });
-  tab = 'sum'; view = null; wait = false; late = ''; save(); show('game'); think();
+    name: o.name || 'Моя фирма', names: Array.from({ length: 7 }, () => pool.splice(Math.floor(R() * pool.length), 1)[0]), bots: Brain.seats(o.table, seed), moves: [], draft: { p, q, m, c, r }, fc: [], script: o.script, was: o.was, done: false });
+  if (G.script) G.draft = replay();
+  tab = 'sum'; view = null; wait = false; late = ''; tuned = 0; save(); show('game'); think();
 }
 // Партия, которая лежит в слоте. Засчитанную на другом устройстве незаконченной не считаем
 function held(k) { const g = unpack(mem.get(k)); return g && (g.done || !counted(g)) ? g : null; }
@@ -23,5 +24,5 @@ function ask(h, p, y, onY, n, onN) { const D = E('dlg'); E('dh').textContent = h
 const nameOf = i => i === ME ? G.name : G.names[i - 1];
 const ranks = R => { const o = R.firms.map((_, i) => i).sort((a, b) => R.firms[b].rif - R.firms[a].rif || a - b), p = []; o.forEach((i, k) => { p[i] = k + 1; }); return { o, p }; };
 
-function show(id) { for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') { open = all = false; home(); } else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
+function show(id) { if (id !== 'final') calm(); for (const k of ['home', 'game', 'final']) E(k).hidden = k !== id; scrollTo(0, 0); shut = Date.now(); if (id === 'home') { open = all = false; home(); } else if (id === 'game') { news(); steps(); dial(); desk(true); tabs(); pane(); } else final(); }
 

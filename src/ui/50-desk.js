@@ -37,7 +37,7 @@ function desk(full) {
     DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
   }
   const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
-  E('h-p').textContent = d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
+  E('h-p').textContent = tuned && tuned === d.p ? 'по прогнозу, вы меняли план' : d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
   E('h-c').innerHTML = end ? 'в РИФ зачтётся только мощность' : more > 0 ? `<i>потом </i>+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}` : more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится';
   E('h-r').textContent = `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, x => x.Hr) / N)}`;
   E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
@@ -65,9 +65,10 @@ function close(force) {
   const D = [d, ...G.sealed.slice(1)], sz = sizeNow();
   G.moves.push(D); G.snaps.push(clone(G.S)); G.hist.push(M.step(G.S, D, G.sc.real[t]));
   G.sealed = null; G.survey = null; G.as = null; G.till = document.hidden ? 0 : Date.now() + G.timer * 6e4; shut = Date.now();
-  late = force ? `Время вышло, отправлено: цена ${usd(d.p)}, выпуск ${pcs(d.q)}, маркетинг ${usd(d.m)}, инвестиции ${usd(d.c)}, НИОКР ${usd(d.r)}.${over ? ' На всё денег не хватало, часть расходов урезана.' : ''}` : ''; G.draft = { ...d, q: Math.floor(d.q / sz * sizeNow()) };
+  late = force ? `Время вышло, отправлено: цена ${usd(d.p)}, выпуск ${pcs(d.q)}, маркетинг ${usd(d.m)}, инвестиции ${usd(d.c)}, НИОКР ${usd(d.r)}.${over ? ' На всё денег не хватало, часть расходов урезана.' : ''}` : ''; 
   view = null; tab = 'sum';
   if (G.S.t === G.T) { finish(); return; }
+  G.draft = G.script ? replay() : { ...d, q: Math.floor(d.q / sz * sizeNow()) };
   save(); think(); news(); steps(); dial(); desk(true); tabs(); pane();
   if (innerWidth < 941) E('sheet').scrollIntoView({ block: 'start' }); else scrollTo({ top: 0 });
 }
