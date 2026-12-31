@@ -33,6 +33,8 @@ const { M, B, C, G, V, ok, clone, same, finite, play } = require('./check.js');
 
 // Опрос рынка
 { const g = play({ scen: 'brands', seed: 31 }), S = g.snaps[2], D = g.moves[2], a = G.total(S, D), e = [0, 1, 2, 3].map(table => { let s = 0; for (let k = 0; k < 400; k++) s += (G.survey({ S, D, table, seed: k * 31 }).p / a.p - 1) ** 2; return Math.sqrt(s / 400); }), x = { S, D: [null, ...D.slice(1)], table: 1, seed: 31 };
+  const z = M.start(8), Z = B.decide({ S: z.S, prev: z.R, path: g.sc.seen(1), T: 8, bots: g.bots, seed: 31, minds: null }).D, one = [0, 1, 2, 3].map(table => G.survey({ S: z.S, D: Z, table, seed: 5 })), two = G.survey({ S: z.S, D: Z.map(d => d && { ...d, r: 0, p: 50 }), table: 1, seed: 5 });
+  ok(one.every((x, i) => x.s === G.FIRST[i].s && x.r === G.FIRST[i].r) && two.s === one[1].s && two.r === one[1].r && !('s' in g.as[2]) && !('r' in g.as[2]), 'в первом периоде к опросу добавлены обычаи стола: от ходов соперников они не зависят, дальше их нет');
   ok(e.every((v, i) => Math.abs(v - G.BLUR[i]) < .2 * G.BLUR[i] + .005), 'опрос ошибается в цене на ' + e.map(v => (100 * v).toFixed(1) + '%').join(', ') + ' за столами 1-4'); ok(same(G.survey(x), G.survey(clone(x))) && same(G.survey(x), g.as[2]), 'опрос повторяется при том же зерне, ход игрока ему не нужен'); }
 
 // Причина ошибки прогноза: проверяем по 40 партиям, что названное число и правда двигает прогноз к факту

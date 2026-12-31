@@ -39,6 +39,11 @@ function head(r, g) {
   ok(sum >= .9 * N, `совет помог при заново думающих соперниках: ${sum} из ${N}`); const most = Math.max(...Object.values(heads)); ok(most <= Math.ceil(N / 3), `одинаковых заголовков не больше трети: ${most} из ${N}, разных ${Object.keys(heads).length}`); ok(cpu / N < 1.5, `8 периодов: ${(cpu / N).toFixed(2)} с процессора`);
   for (const T of [6, 10, 12]) { const g = play({ scen: 'fog', seed: 60 + T, T, table: 1 }), [r, sec] = time(() => V.run({ scen: 'fog', T, seed: g.seed, e: 2, moves: g.moves })); ok(r.V.length === T + 1 && finite(r) && r.V.every((y, j) => !j || y <= r.V[j - 1]) && sec < 5, `${T} периодов: ${sec.toFixed(2)} с процессора`); } }
 
-// 3. Тупик: партия, где игрок в первом же периоде истратил весь кредит
+// 3. Потолок достижим: ходим по советам разбора из периода в период и каждый раз разбираем заново
+{ let bad = 0, n = 0; for (let i = 0; i < 6; i++) { const g = play({ scen: C.LIST[i].id, seed: 900 + i, table: 1, who: rule(PL[i % 4]) }), moves = clone(g.moves), x = { scen: g.scen, T: 8, seed: g.seed, e: 2, moves }; let r = V.run(x); const top = r.V[0];
+  for (let k = 1; k <= 8; k++) { moves[k - 1][0] = r.best[k - 1]; r = V.run(x); n++; bad += r.V[k] < .97 * top - 3; } } // после совета потолок следующего периода почти тот же
+  ok(!bad, `если играть по советам, потолок держится до конца: ${n} ходов`); }
+
+// 4. Тупик: партия, где игрок в первом же периоде истратил весь кредит
 { const g = play({ scen: 'tight', seed: 11, who: ({ t }) => t === 1 ? { p: 200, q: 525, m: 0, c: 18000, r: 0 } : { p: 25, q: 0, m: 0, c: 0, r: 0 }, rivals: () => [null, ...Array.from({ length: 7 }, () => ({ p: 30, q: 480, m: 3000, c: 5000, r: 2000 }))] }), r = V.run({ scen: 'tight', T: 8, seed: 11, e: 2, moves: g.moves }), b = r.best[1];
   ok(finite(r) && r.V.every((y, j) => !j || y <= r.V[j - 1]) && !b.q && !b.m && !b.c && !b.r && b.p > 1, `после тупика разбор цел: в периоде 2 лучшее распродать склад по $${b.p}, потолок ${r.V.map(Math.round).join(' ')}`); }

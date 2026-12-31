@@ -30,7 +30,7 @@ const Review = (() => {
     }
     for (let j = 1; j < n; j++) { sK += Kj[j]; sH += Hj[j]; }
     // Состояние перед периодом: 8 чисел игрока и склады всех фирм. now - по лучшему плану, next - по пробному
-    const L = 8 + n, now = new Float64Array((T + 2) * L), next = new Float64Array((T + 2) * L), X = new Float64Array((T + 2) * W), inv = new Float64Array(n), made = [];
+    const L = 8 + n, now = new Float64Array((T + 2) * L), next = new Float64Array((T + 2) * L), X = new Float64Array((T + 2) * W), inv = new Float64Array(n), made = new Float64Array((T + 1) * 5);
     function load(t) { const S = snaps[t - 1], f = S.firms[0]; now.set([f.K, f.invC, f.net, f.ret, f.sold, S.soldAll, f.Hm, f.Hr, ...S.firms.map(x => x.inv)], t * L); }
     // Доигрываем партию по плану X с периода k. lock: в нём нельзя урезать инвестиции и НИОКР. Возвращает РИФ игрока
     function run(k, lock) {
@@ -50,7 +50,7 @@ const Review = (() => {
         let sg = g0, spg = 0; for (let j = 1; j < n; j++) { inv[j] += g.q[j]; sg += inv[j]; spg += g.p[j] * inv[j]; }
         const sm = g.m + m, H = g.H + Hr, eM = P.kM * Math.sqrt((sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm) / mR) * 30, eR = P.kR * H / (t + 1) / (393.75 * n), m15 = m * Math.sqrt(m), { A, Y } = g; let p = X[w + PR];
         if (!p) p = g0 > 0 ? Math.min(P.pMax, Math.max(P.pMin, Math.round(X[w + Z] * clearing(g, g0, spg, eM * sg, eR, m15, H > 0 ? P.wR * Hr / H : 0)))) : P.pMax;
-        made[t] = p; made[t + 50] = q; made[t + 100] = m; made[t + 150] = c; made[t + 200] = r;
+        o = t * 5; made[o] = p; made[o + 1] = q; made[o + 2] = m; made[o + 3] = c; made[o + 4] = r;
         const avg = sg > 0 ? (spg + p * g0) / sg : (g.sp + p) / n, tot = P.demand * n * (eM / avg + eR), a0 = 1 / (p * p * p), b0 = m15 / (p * Math.sqrt(p)), kA = tot / (A + a0), kY = Y + b0 > 0 ? tot / (Y + b0) : 0, kH = H > 0 ? tot / H : 0;
         let mine = P.wP * a0 * kA + P.wM * b0 * kY + P.wR * Hr * kH, sum = 0; if (p > 40) mine *= 40 / p;
         for (let j = 1; j < n; j++) { const x = Math.min(Math.round(g.a[j] * kA + g.b[j] * kY + g.r[j] * kH), inv[j]); inv[j] -= x; sum += x; }
@@ -75,7 +75,7 @@ const Review = (() => {
     return { X, T, n, moves, snaps, load, run,
       keep(k) { now.set(next.subarray((k + 1) * L, (T + 1) * L), (k + 1) * L); }, // пробный план принят
       mine(t) { const d = moves[t - 1][0]; X.set([d.q / (snaps[t - 1].firms[0].K / 40), d.m, d.c, d.r, 1, d.p, 1], t * W); },
-      made: t => ({ p: made[t], q: made[t + 50], m: made[t + 100], c: made[t + 150], r: made[t + 200] }) }; // ход, каким он вышел в последнем прогоне
+      made(t) { const [p, q, m, c, r] = made.subarray(t * 5, t * 5 + 5); return { p, q, m, c, r }; } }; // ход, каким он вышел в последнем прогоне
   }
 
   // Улучшаем план с периода k: случайная правка, прогон до конца, стало хуже - возвращаем как было.
@@ -130,9 +130,10 @@ const Review = (() => {
       const row = [];
       for (const only of [[INV, RD], [U, AD, Z]]) {
         E.X.set(top.x); const w = k * W, me = played.subarray(w, w + W); for (let y = 0; y < W; y++) if (y === RAW) E.X[w + y] = 0; else if (!only.includes(y) && (y !== PR || only[0] === INV)) E.X[w + y] = me[y];
-        const y = yield* go(E, k, [played, E.X.slice()], len(PART, h), B.rng(77 + k), only); row.push(y.v); if (y.v > top.v) top = y;
+        const y = yield* go(E, k, [played, E.X.slice()], len(PART, h), B.rng(77 + k), only); row.push(y.v); if (y.v > top.v) top = { ...y, lock: only[0] !== INV };
       }
-      V[k - 1] = Math.max(V[k], top.v); gain[k - 1] = row.map(v => Math.max(0, v - V[k])); plan = top.x; E.X.set(plan); E.load(k); E.run(k); best[k - 1] = E.made(k);
+      V[k - 1] = Math.max(V[k], top.v); gain[k - 1] = row.map(v => Math.max(0, v - V[k]));
+      E.X.set(top.x); E.load(k); E.run(k, top.lock); const d = best[k - 1] = E.made(k); E.X.set([d.q / (snaps[k - 1].firms[0].K / 40), d.m, d.c, d.r], k * W); plan = E.X.slice(); // в план пишем уже урезанный ход
     }
     const top = from => { let w = from; for (let k = from; k <= T; k++) if (V[k - 1] - V[k] > V[w - 1] - V[w]) w = k; return w; };
     return { V, best, gain, worst: top(1), start: V[0] - V[2], next: top(3) };
