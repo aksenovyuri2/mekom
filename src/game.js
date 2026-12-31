@@ -5,7 +5,8 @@
 const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
-  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null], BONUS = 60; // BONUS: на столько сильнее считаем стол, если играть без прогноза
+  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
+  const BONUS = B.BONUS ?? 60; // на столько сильнее считаем стол, если играть без прогноза. Число даёт калибровка ботов
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
 
   // Сводка по соперникам: средняя цена, товар на продажу, маркетинг. D - их решения или отчёты
