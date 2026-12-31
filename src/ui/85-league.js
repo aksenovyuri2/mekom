@@ -23,9 +23,9 @@ function seasonEnd(s) {
 const about = v => usd(Math.round(v / 100) * 100); // средние за сезон до сотен
 function standings(s) {
   const O = League.table(s), H = League.habits(s), k = League.cur(s), top = s.table === TOP, up = O.filter(x => x.zone > 0).length, low = O.findIndex(x => x.zone < 0), far = x => Math.abs(x) < 5 ? 'цена как у рынка' : `цена на ${Math.abs(x)}% ${x < 0 ? 'ниже' : 'выше'} рынка`;
-  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${about(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => p || '·').join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
+  const row = x => `<tr class="${x.i ? '' : 'me'}"><td>${H.games ? x.place + '. ' : ''}<b>${esc(x.i ? s.names[x.i - 1] : form().name)}</b>${x.i && H.games && s.table < 2 ? `<small>${far(H.price[x.i])}, на старте в фабрику ${about(H.start[x.i])}</small>` : ''}</td><td class="pos">${x.pos.map(p => `<span>${p || '·'}</span>`).join(' ')}</td><td class="rif">${x.pts}</td></tr>`, cut = t => `<tr class="cut"><td colspan="3">${t}</td></tr>`;
   const slow = H.games && H.start[0] < .7 * H.rest ? `<p>За первые два периода вы вкладываете в фабрику в среднем ${about(H.start[0])}, соперники ${about(H.rest)}.</p>` : '';
-  return `<table class="season"><thead><tr><th>Фирма</th><th>Места</th><th>Очки</th></tr></thead><tbody>${O.map((x, i) => (i === low && low > 0 ? cut(`Ниже черты: ${INTO[s.table - 1]}`) : '') + row(x) + (i === up - 1 ? cut(top ? 'Выше черты: медали лиги' : `Выше черты: ${INTO[s.table + 1]}`) : '')).join('')}</tbody></table>${k < League.GAMES ? `<p>Дальше: ${s.mk.slice(k).map(id => `«${market(id)}»`).join(', ')}.</p>` : ''}${slow}${H.games && s.table > 1 ? '<p class="mut">За этим столом соперники меняют план под рынок, постоянных повадок у них нет.</p>' : ''}`;
+  return `<table class="season"><thead><tr><th>Фирма</th><th>Места по партиям</th><th>Очки</th></tr></thead><tbody>${O.map((x, i) => (i === low && low > 0 ? cut(`Ниже черты: ${INTO[s.table - 1]}`) : '') + row(x) + (i === up - 1 ? cut(top ? 'Выше черты: медали лиги' : `Выше черты: ${INTO[s.table + 1]}`) : '')).join('')}</tbody></table>${k < League.GAMES ? `<p>Дальше: ${s.mk.slice(k).map(id => `«${market(id)}»`).join(', ')}.</p>` : ''}${slow}${H.games && s.table > 1 ? '<p class="mut">За этим столом соперники меняют план под рынок, постоянных повадок у них нет.</p>' : ''}`;
 }
 // Итог сезона, до трёх строк
 function seasonSum(s) {
@@ -33,13 +33,18 @@ function seasonSum(s) {
   return [...(x.best.pl > 4 ? [] : [`Лучшая партия: «${market(s.mk[x.best.k])}», ${nth(x.best.pl)} место.`]), x.near.above ? `Ближе всех «${who}»: выше вас в ${x.near.above} ${plu(x.near.above, 'партии', 'партиях', 'партиях')} из ${League.GAMES}.` : `Ближе всех «${who}», но ни в одной партии не выше вас.`,
     ...(c && c.rif > 0 ? [`${['Дороже всего обходился старт', 'Дороже всего обходилась середина партии', 'Дороже всего обходился конец партии'][c.part]}: минус ${num(c.rif)} РИФ за ${['', 'одну партию', 'две партии', 'три партии', 'четыре партии', 'пять партий'][c.games]}${c.why ? `, главная причина ${c.why === 'inv' ? 'вложения' : 'цена, выпуск и маркетинг'}` : ''}.`] : [])];
 }
-// Карточка сезона на начальном экране: единственная чёрная кнопка ведёт в сезон
+// Сезон на начальном экране: единственная сплошная кнопка ведёт в него
 let grid = false; // раскрыта таблица
-function seasonCard(call) { // call: чёрная кнопка занята вызовом
+function seasonCard(call) { // call: сплошная кнопка занята вызовом
   const v = seasonView(); E('season').hidden = !v; E('leagueline').hidden = !!v; if (!v) return false;
   E('lt').textContent = v.title; E('lp').innerHTML = v.text + rest(v, 'lcl'); seasonCard.tick = v.clock ? () => { E('lcl').textContent = left(v.clock); } : null;
   E('lgo').className = call ? 'alt' : 'go'; E('lgo').textContent = v.go; E('lgo').onclick = () => { if (v.end) { newSeason(); grid = true; home(); } else if (v.on) resume('league'); else playSeason(); };
   E('lauto').hidden = !v.auto; E('lauto').onclick = () => askAlone('league');
-  E('ltab').textContent = grid ? 'Свернуть таблицу' : 'Таблица сезона'; E('ltab').setAttribute('aria-expanded', grid); E('ltab').onclick = () => { grid = !grid; home(); };
+  E('ltab').textContent = grid ? 'Свернуть таблицу' : 'Таблица сезона'; E('ltab').setAttribute('aria-expanded', grid); E('ltab').onclick = () => { grid = !grid; home(); homeStage(); };
   E('ltable').hidden = !grid; E('ltable').innerHTML = grid ? standings(v.s) : ''; return true;
+}
+// Раскрыта таблица: на макете те же семеро, на табличках очки
+function seasonStage() {
+  const s = PROF.league; if (!grid || !s || E('season').hidden) return; const t = [], pl = [], some = s.res.some(Boolean); for (const x of League.table(s)) { t[x.i] = x.pts; pl[x.i] = x.place; }
+  Stage.names([form().name, ...s.names], some ? pl : null); Stage.signs('points', { t, h: t.map(x => Math.max(1, x)) }); Stage.face(0); Stage.shot('done', Q('#home .view'), 1);
 }

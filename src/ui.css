@@ -107,7 +107,4 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend,.lab{font-size:15px;color:var
 @media(min-width:700px){.only{display:none}}
 /* Без WebGL2: на месте макета таблица фирм крупно */
 .flat .view{visibility:hidden}@media(min-width:1000px){.flat #board{align-self:end;--r:clamp(38px,7vh,60px)}.flat #game{grid-template-rows:44px auto minmax(0,1fr)}.flat #game>.view{display:none}.flat #board{grid-area:3/1}.flat .list li{grid-template-columns:minmax(0,1fr) 100px 100px 120px;font-size:21px}.flat #cols b{font-size:30px;margin-right:14px}}@media(max-width:999px){.flat{--sh:0px!important}.flat #game>.view{display:none}.flat #home>.view{height:20px}}
-/* Финал */
-#final{padding:0 var(--pad) 60px;max-width:1240px;margin:auto}#final>.view{position:absolute;left:44%;right:calc(50% - 50vw + 30px);top:20px;height:calc(var(--vh)*.86)}.podium{min-height:calc(var(--vh)*.86);padding:64px 0 24px;width:44%;display:flex;flex-direction:column;align-items:flex-start}.podium h1{font-size:clamp(52px,6.4vw,108px)}.podium>p{font-size:18px;line-height:1.45;margin-top:18px}.podium .row{margin-top:26px;flex-direction:column;align-items:flex-start}#final h2{margin:34px 0 8px}
-@media(max-width:699px){#final>.view{left:-14px;right:-14px;top:0;height:300px}[data-screen=final] #stage{height:330px}.podium{width:auto;min-height:0;padding:304px 0 16px}.podium .row{width:100%;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

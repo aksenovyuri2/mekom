@@ -9,6 +9,7 @@
 //   Stage.shot(k, el)       камера: 'home', 'desk', 'done' (период закрыт), 'firm' (ближе к вашему участку), 'final'. el: пустой блок, в который вписать макет.
 //                           Раскладка целиком в CSS: сдвинули блок, макет переедет за ним. Свой блок: <div class="view"></div>
 //   Stage.names([8 строк], [8 мест])   подписи вокруг, места необязательны. Stage.names(null) убрать
+//   Stage.mark({ sign, plant, wire, lab, lamps, belt, yard })   выноски «Как читать макет» у вашего участка, Stage.mark(null) убрать
 //   Stage.mood({ fog, scen })          туман 0..1, настроение рынка на экране новой партии
 //   Stage.run()             лента везёт ящики (зовём при закрытии периода), Stage.skip() досмотреть всё сразу
 //   Stage.onpick = i => {}  нажали на участок или имя. Stage.onpick(-1) нажали на стол
@@ -289,6 +290,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   // --- Подписи вокруг острова и пометки у вашего завода --------------------------------------
   const at = (e, x, y, ax, ay) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${ax.toFixed(1)}%,${ay}%)`; };
   function label8() {
+    if (marks) mark8();
     const N8 = box0 && box0.querySelector('.names'); if (!N8) return; const S = SHOT[shotK], on = S.names && names; N8.classList.toggle('off', !on || turning()); const small = rect().w < 470; N8.classList.toggle('tiny', small); const c = st.cam;
     if (on) names.forEach((e, i) => { const r = (i * 45 - c.az) * R, s = Math.sin(r), q = Math.cos(r), a = place(i, 0, TABLE, OUT); let x = a[0] + s * (small ? 4 : 11), y = a[1] + (small ? 3 : 6), ax = -50 + 50 * clamp(s * 1.5, -1, 1), ay = 0; if (q < -.25) { const t = place(i, 0, Y0 + .5 + st.firms[i].h.v + 2 * half(st.sign, st.card.v)[1], SIGN), b = place(i, 0, 0, OUT); y = Math.min(t[1] - 3, b[1] - 3); x = t[0]; ax = -50; ay = -100; } else if (q < .3) ay = -50 + 50 * Math.max(0, q / .3); at(e.el, x, y, ax, ay); });
     const T = box0.querySelector('.tags'); const tight = rect().w < 640; T.classList.toggle('off', tight || front !== 0 || turning()); if (tight) return; const f = st.firms[0], cols = Math.max(4, Math.floor(4 / st.bay.v + .02)), rows = Math.ceil(Math.max(f.cap.v, f.next.v, st.best?.cap || 0) / BAY / cols - .01);
@@ -303,6 +305,20 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     const list = [...N8.children].map((el, i) => { el.className = i ? '' : 'me'; el.innerHTML = `<b></b><em></em>`; el.firstChild.textContent = pl ? pl[i] : ''; el.lastChild.textContent = a[i]; el.lastChild.classList.toggle('long', a[i].length > 10); return { el, w: 0 }; }); list.key = key; names = list; names.forEach(n => { n.w = n.el.offsetWidth || 90; }); label8();
   }
   function note(o) { const T = box0 && box0.querySelector('.tags'); if (!T) return; for (const k of ['wire', 'yard', 'lab']) { const v = o && o[k]; if (!tags[k]) { if (!v) continue; tags[k] = document.createElement('span'); T.append(tags[k]); } if (v && tags[k].textContent !== v) { tags[k].textContent = v; tags[k].w = 0; } tags[k].classList.toggle('off', !v); } label8(); }
+
+  // Выноски «Как читать макет»: точка на вещи у вашего участка, линия и подпись. На узком макете только номера
+  const ends = { sign: () => [0, Y0 + .5 + st.firms[0].h.v + half(st.sign, st.card.v)[1], SIGN, -70, -84, -30, -16], plant: () => [1.1, Y0 + 1.5, V0 + .9, 96, -6, 42, -26], wire: () => [-.6, Y0 + .3, V0 + Math.ceil(Math.max(st.firms[0].cap.v, st.firms[0].next.v) / BAY / Math.max(4, Math.floor(4 / st.bay.v + .02)) - .01) * .86 * st.bay.v + .1, -28, 62, -12, 30], lab: () => [-3.18, .45 + Math.max(st.firms[0].lab.v, st.firms[0].labNext.v) / FLOOR * st.floor.v, 9.5, -92, -30, -32, -10], lamps: () => [-3.72, Y0 + .9, 11.55, -96, 18, -34, 12], belt: () => [0, 1, 5.3, 108, -58, 34, -44], yard: () => [3.2, Y0 + .7, 11.6, 78, 34, 30, 16] };
+  let marks = null;
+  function markList(o) { // { sign: 'цена', … } по порядку номеров, null убрать
+    marks = o; if (!box0) return; let e = box0.querySelector('.marks'); if (!o) { e?.remove(); return; }
+    if (!e) { e = document.createElement('div'); e.className = 'marks'; e.setAttribute('aria-hidden', 'true'); box0.append(e); }
+    e.innerHTML = `<svg>${Object.keys(o).map(() => '<path/><circle r="3"/>').join('')}</svg>` + Object.values(o).map((t, i) => `<span><b>${i + 1}</b><em>${t}</em></span>`).join(''); label8();
+  }
+  function mark8() {
+    const e = box0.querySelector('.marks'); if (!e || !marks) return; const small = rect().w < 470; e.classList.toggle('off', front !== 0); e.classList.toggle('tiny', small);
+    Object.keys(marks).forEach((k, i) => { const [u, y, v, fx, fy, nx, ny] = ends[k](), a = place(0, u, y, v), el = e.children[i + 1], w = el.offsetWidth, dx = small ? nx : fx, x2 = small ? a[0] + dx : dx < 0 ? Math.max(w + 6, a[0] + dx) : Math.min(W - w - 6, a[0] + dx), y2 = a[1] + (small ? ny : fy), g = e.firstChild.children;
+      g[i * 2].setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`); g[i * 2 + 1].setAttribute('cx', a[0].toFixed(1)); g[i * 2 + 1].setAttribute('cy', a[1].toFixed(1)); at(el, x2, y2, small ? -50 : dx < 0 ? -100 : 0, -50); });
+  }
 
   // --- Время ------------------------------------------------------------------------------
   function step(dt) { // true, если что-то ещё движется
@@ -361,7 +377,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   }
   function pick(x, y) { const c = st.cam, A = axes(c), o = add(sc(A.R, (x - c.cx) / c.s), sc(A.U, -(y - c.cy) / c.s)), t = (.4 - o[1]) / A.F[1], p = add(o, sc(A.F, t)), r = Math.hypot(p[0], p[2]); if (r < 4.4 || r > 14) return -1; return ((Math.round(Math.atan2(p[0], p[2]) / (45 * R)) % 8) + 8) % 8; }
   const api = {
-    init, show, signs, shot, fit, names: nameList, note, get ok() { return !!gl; }, get front() { return front; }, onpick: null,
+    init, show, signs, shot, fit, names: nameList, note, mark: markList, get ok() { return !!gl; }, get front() { return front; }, onpick: null,
     face(i, d = 1) { if (i === front) return; front = i; shot(null, undefined, d); }, best(x) { st.best = x; scale(calm.matches ? 0 : .16); label8(); wake(); },
     mood({ fog = 0, scen = '' } = {}) { to(st.fog, fog, calm.matches ? 0 : .5); tween(st.tint, { tight: [.34, .74, 1.7], boom: [1.5, .92, .6] }[scen] || [1, 1, 1], calm.matches ? 0 : .8); },
     night(n) { tween(st, { night: n }, calm.matches || !warm ? 0 : 1.1); warm = true; }, run() { if (!calm.matches) { st.vel = 15; st.fade = .42; wake(); } }, nudge() { if (!calm.matches) { st.vel = Math.max(st.vel, 1.5); st.fade = .3; wake(); } },

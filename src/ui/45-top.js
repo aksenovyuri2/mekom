@@ -4,14 +4,15 @@ let sheet = false, phase = '', who = 0;
 const root = document.documentElement, wideQ = matchMedia('(min-width:1340px)'), pairQ = matchMedia('(min-width:700px)'), sideQ = matchMedia('(min-width:1000px)'), phoneQ = matchMedia('(max-width:699px)');
 if (window.claude) root.classList.add('chat'); // в claude.ai поверх правого нижнего угла висит кнопка чата
 const parts = a => a.filter(Boolean).map(x => `<span>${x}</span>`).join(''); // кусок, который не влезает в строку, прячется целиком, а не обрывается
+const DATED = ['sum', 'firm', 'spy']; // разделы за период: отметки листают открытый, переход между ними период не сбрасывает
 function steps() {
   const t = G.S.t + 1, k0 = phase === 'done' ? t - 1 : 0;
   E('wt').innerHTML = `Период ${k0 || t} <small>из ${G.T}</small>`;
-  E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && tab === 'sum' && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
+  E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
   E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0], ...(w[1] ? w[1].split(', ') : []).map(x => ', ' + x)]); // запятая уходит вместе со своей частью
   E('mode').title = placeView(); clock();
 }
-E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet('sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
+E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 61); } }
 setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
@@ -23,7 +24,7 @@ function news() {
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n], i) => `<button type="button" role="tab" id="t-${k}" aria-controls="pane" aria-selected="${sheet && k === tab}" tabindex="${(sheet ? k === tab : !i) ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
-E('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); if (sheet && k === tab && view == null) shutSheet(); else { view = null; openSheet(k); } E('t-' + k).focus({ preventScroll: true }); };
+E('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); if (sheet && k === tab && view == null) shutSheet(); else openSheet(k, sheet && k !== tab && DATED.includes(k)); E('t-' + k).focus({ preventScroll: true }); };
 E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = Math.max(0, L.indexOf(document.activeElement.id?.slice(2))), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { openSheet(L[(i + d + L.length) % L.length]); E('t-' + tab).focus(); } };
 const curV = () => view ?? G.hist.length - 1;
 

@@ -4,7 +4,7 @@ const today = () => Scenario.daily(Date.now()), dayOf = g => +String(g.id).slice
 const brag = x => `МЭКОМ против ботов, партия дня №${x.no}\n${x.pl}-е место из ${N}, РИФ ${x.rif}\nПо периодам: ${x.pos.join(' ')}\n${SITE}`;
 // Писать в буфер браузер даёт только из нажатия. Не дал: показываем текст, чтобы скопировать руками
 async function copy(b, text, stay) { // stay: подпись, с которой кнопка остаётся
-  const was = b.dataset.was = b.dataset.was || b.textContent, box = b.closest('.line, .podium');
+  const was = b.dataset.was = b.dataset.was || b.textContent, box = b.closest('.line, .acts');
   try { await navigator.clipboard.writeText(text); b.textContent = stay || 'Скопировано'; if (!stay) setTimeout(() => { b.textContent = was; }, 3000); } catch {
     if (!Q('.byhand', box)) box.insertAdjacentHTML('beforeend', '<div class="byhand"><p>Скопировать не получилось. Выделите текст и скопируйте сами.</p><textarea readonly rows="4" aria-label="Текст для друга"></textarea></div>');
     const t = Q('textarea', box); t.value = text; t.focus(); t.select();
