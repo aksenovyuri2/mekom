@@ -51,7 +51,7 @@ const Stage = (() => {
   const KEYS = ['cap', 'next', 'yard', 'price', 'lab', 'labNext', 'mkt', 'sold', 'lost', 'h', 'flip'], ch = (v = 0) => ({ v, to: v, tau: .16 });
   const st = { firms: Array.from({ length: 8 }, () => ({ text: ['', ''], sq: [0, 0], seen: {} })), roll: 0, vel: 0, fade: .3, night: 1, tint: [1, 1, 1], fog: ch(), bay: ch(1), floor: ch(.29), card: ch(), best: null, kind: 'price', win: 0, box: { x: 0, y: 0, w: 1, h: 1 }, sign: 1, rod: .017, spin: 0, till: 0, cam: { az: AZ, el: 32, s: 30, cx: 540, cy: 370, tx: 0, ty: 0, tz: 0, lens: .003, foc: -4 } };
   for (const f of st.firms) for (const k of KEYS) f[k] = ch();
-  const halls = new Float32Array(32), rots = new Float32Array(16), half = (S, c) => [mix(1.06 * S, Math.max(.81, .57 * S), c), mix(.52 * S, Math.max(.93, .65 * S), c)]; // полуразмеры таблички: цена широкая, место стоячей карточкой
+  const halls = new Float32Array(32), rots = new Float32Array(16), half = (S, c) => [mix(1.06 * S, Math.max(.81, .46 * S), c), mix(.52 * S, Math.max(.93, .58 * S), c)]; // полуразмеры таблички: цена широкая, место стоячей карточкой
   function wire(x, y, z, hx, hy, hz, yaw, c, g = .9) { // проволочный контур
     const r = st.rod, s = Math.sin(yaw), k = Math.cos(yaw), put = (a, b, d, p, q, w) => box(x + a * k + d * s, y + b, z - a * s + d * k, p, q, w, yaw, r * .4, c, 0, -g);
     for (const a of [-hx, hx]) for (const d of [-hz, hz]) put(a, 0, d, r, hy + r, r);
@@ -144,7 +144,7 @@ precision highp float;in vec3 vP;out vec4 o;void main(){o=vec4((vP.y+1.)/11.,0.,
   const FM = lo => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 in vec3 vP,vN,vC,vT;in vec2 vG;flat in int vK,vI;layout(location=0) out vec4 o;
-uniform int uMode;uniform vec3 uL,uSun,uH,uZ,uB,uGN,uGA,uW,uTb,cBase,cPly,cPlyD,cPlot,cPlaza,uInk;uniform float uNight,uPen,uPool,uFog;uniform vec3 uFc;uniform mat4 uSM,uKM;
+uniform int uMode;uniform vec3 uL,uSun,uH,uZ,uB,uGN,uGA,uW,uTb,cBase,cPly,cPlyD,cPlot,cPlaza,uInk;uniform float uNight,uPen,uPool,uFog,uEdge;uniform vec3 uFc;uniform mat4 uSM,uKM;
 uniform sampler2DShadow tS,tK;uniform highp sampler2D tD,tH,tT;uniform vec4 uHl[8];uniform vec2 uRt[8];
 const vec2 PD[16]=vec2[](vec2(-.94,-.1),vec2(.94,-.77),vec2(-.09,-.93),vec2(.34,.29),vec2(-.91,.46),vec2(-.81,-.88),vec2(-.38,.27),vec2(.97,.76),vec2(.44,-.98),vec2(.54,-.47),vec2(-.26,-.42),vec2(.79,.19),vec2(-.24,.99),vec2(-.81,.91),vec2(.2,.78),vec2(.14,-.14));
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -159,7 +159,7 @@ float t=max(max(hz(q,d,.2,.5),hz(q,d,.55,1.6)),max(hz(q,d,1.4,2.8),hz(q,d,3.2,4.
 vec3 enc(vec3 x){x=1.-exp(-x);return mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));}
 void main(){vec3 N=normalize(vN),P=vP,A=vC;float ink=0.;bool tb=vK==5;
 if(vK==1)A=cBase;else if(vK==2){float y=(P.y+.95)/.95*7.,f=fract(y),w=h2(floor(vec3(atan(P.x,P.z)*22.,y,1.)));A=mix(cPly,cPlyD,step(1.,mod(floor(y),2.))*.75+.18*w);A*=.82+.18*smoothstep(0.,.16,f)*smoothstep(1.,.84,f);}else if(vK==3)A=cPlot;else if(vK==4)A=cPlaza;else if(tb)A=uTb;
-if(vI>=0&&vT.z>.97){vec2 uv=vec2(vT.x,1.-vT.y);ink=texture(tT,(vec2(float(vI%4),float(vI/4))+uv)*vec2(.25,.25)).r;A=mix(A,vI<2?vec3(.93,.92,.89):uInk,ink);}
+if(vI>=0&&vT.z>.97){vec2 uv=vec2(vT.x,1.-vT.y);ink=texture(tT,(vec2(float(vI%4),float(vI/4))+uv)*vec2(.25,.25)).r;A=mix(A,vI<2?vec3(.93,.92,.89):uInk,ink);vec2 e=min(vT.xy,1.-vT.xy)/max(fwidth(vT.xy),1e-5);float b=1.-smoothstep(uEdge*.6,uEdge*1.5,min(e.x,e.y));A=mix(A,vI<2?cPlyD*.22:uInk*2.4,b*.85);ink=max(ink,b);}
 if(!tb)A*=.985+.03*h2(floor(P*38.));float far=tb?smoothstep(14.2,17.4,length(P.xz)):0.;
 float nl=max(dot(N,uL),0.),sv=nl>0.?mix(sunV(P,N),1.,far):0.,ao=uMode==1?1.:aoF(P,N);vec3 E=uSun*nl*sv;
 float y=N.y;vec3 sky=uH*(.5+.5*y)+(uZ-uH)*(.2122+.3333*y+.1212*y*y);
@@ -214,7 +214,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     G.txt = document.createElement('canvas'); G.txt.width = 1024; G.txt.height = 512; G.tx = G.txt.getContext('2d'); G.tt = gl.createTexture(); G.cell = Array(16).fill(null); G.fresh = true;
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); G.w = 0; dirty = true;
   }
-  function label(k, s, px, w = 500, sq = 0) { const id = s + '/' + sq; if (!gl || G.cell[k] === id) return; G.cell[k] = id; const kx = sq ? 2 * .93 / .81 : 1; const c = G.tx, x = k % 4 * 256, y = (k >> 2) * 128; c.fillStyle = '#000'; c.fillRect(x, y, 256, 128); c.fillStyle = '#fff'; c.font = `${w} condensed ${px}px "Science Gothic", sans-serif`; if ('fontStretch' in c) c.fontStretch = 'condensed'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const m = c.measureText(s), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent; c.save(); c.translate(x + 128, y + 64 + h / 2); c.scale(kx, 1); c.fillText(s, 0, 0, 232 / kx); c.restore(); G.fresh = true; }
+  function label(k, s, px, w = 500, sq = 0) { const id = s + '/' + sq; if (!gl || G.cell[k] === id) return; G.cell[k] = id; const kx = sq ? 2.4 : 1; const c = G.tx, x = k % 4 * 256, y = (k >> 2) * 128; c.fillStyle = '#000'; c.fillRect(x, y, 256, 128); c.fillStyle = '#fff'; c.font = `${w} condensed ${px}px "Science Gothic", sans-serif`; if ('fontStretch' in c) c.fontStretch = 'condensed'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const m = c.measureText(s), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent; c.save(); c.translate(x + 128, y + 64 + h / 2); c.scale(kx, 1); c.fillText(s, 0, 0, 232 / kx); c.restore(); G.fresh = true; }
   // Предел точек по замеру на M4 Pro: кадр движения 3,3-3,9 мс при 2,9 Мп. Уровни снижает сторож в tick
   function size(w = W, h = H) {
     W = Math.max(1, w); H = Math.max(1, h); dpr = Math.min(devicePixelRatio || 1, 2); const cap = lo ? 1.15e6 : 4.5e6;
@@ -231,7 +231,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   const bind = (u, t, s = null) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.bindSampler(u, s); };
   const INK = lin('#0d151d'), GN = [2.1, .84, .22], GA = [1.8, 1.28, .74]; let SM = null;
   function shade(u, mode, L, SMv, KMv, w) {
-    gl.uniform1i(u.uMode, mode); gl.uniform3fv(u.uL, L); gl.uniform3fv(u.uSun, P.sun); gl.uniform3fv(u.uH, P.H); gl.uniform3fv(u.uZ, P.Z); gl.uniform3fv(u.uB, P.bounce); gl.uniform3fv(u.uGN, GN); gl.uniform3fv(u.uGA, sc(GA, mix(.62, 1, st.night))); gl.uniform3fv(u.uW, w || [0, 1, 0]); gl.uniform1f(u.uNight, st.night); gl.uniform1f(u.uPen, 2 * LZ * Math.tan(P.soft * R) / (2 * LE)); gl.uniform1f(u.uPool, P.pool); gl.uniform1f(u.uFog, st.fog.v); gl.uniform3fv(u.uFc, P.fog); gl.uniform3fv(u.uInk, INK);
+    gl.uniform1i(u.uMode, mode); gl.uniform3fv(u.uL, L); gl.uniform3fv(u.uSun, P.sun); gl.uniform3fv(u.uH, P.H); gl.uniform3fv(u.uZ, P.Z); gl.uniform3fv(u.uB, P.bounce); gl.uniform3fv(u.uGN, GN); gl.uniform3fv(u.uGA, sc(GA, mix(.62, 1, st.night))); gl.uniform3fv(u.uW, w || [0, 1, 0]); gl.uniform1f(u.uNight, st.night); gl.uniform1f(u.uPen, 2 * LZ * Math.tan(P.soft * R) / (2 * LE)); gl.uniform1f(u.uPool, P.pool); gl.uniform1f(u.uEdge, 1.1 * dpr); gl.uniform1f(u.uFog, st.fog.v); gl.uniform3fv(u.uFc, P.fog); gl.uniform3fv(u.uInk, INK);
     const up = add(sc(P.sun, L[1]), add(P.H, sc([P.Z[0] - P.H[0], P.Z[1] - P.H[1], P.Z[2] - P.H[2]], 2 / 3))); gl.uniform3fv(u.uTb, P.bg.map((c, k) => -Math.log(1 - c) / up[k]));
     gl.uniform3fv(u.cBase, P.base); gl.uniform3fv(u.cPly, P.ply); gl.uniform3fv(u.cPlyD, P.plyD); gl.uniform3fv(u.cPlot, P.plot); gl.uniform3fv(u.cPlaza, P.plaza);
     gl.uniformMatrix4fv(u.uSM, false, SMv); gl.uniformMatrix4fv(u.uKM, false, KMv || SMv); gl.uniform4fv(u.uHl, halls); gl.uniform2fv(u.uRt, rots); gl.uniform1i(u.tS, 0); gl.uniform1i(u.tD, 1); gl.uniform1i(u.tK, 2); gl.uniform1i(u.tH, 3); gl.uniform1i(u.tT, 4);
@@ -259,16 +259,16 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
 
 
   // --- Камера: вписываем остров с подписями в пустой блок на странице --------------------
-  const SHOT = { home: { da: -14, el: 22, lens: .009, foc: -7 }, desk: { da: 0, el: 32, lens: .003, foc: -4, names: 1 }, done: { da: 0, el: 26, lens: .004, foc: -5, names: 1 }, firm: { da: 8, el: 30, lens: .006, foc: -8, zoom: 1.6 }, final: { da: 0, el: 25, lens: .006, foc: -6, names: 1 } };
+  const SHOT = { home: { da: -14, el: 22, lens: .009, foc: -7 }, setup: { da: -14, el: 33, lens: .005, foc: -5 }, desk: { da: 0, el: 32, lens: .003, foc: -4, names: 1 }, done: { da: 0, el: 26, lens: .004, foc: -5, names: 1 }, firm: { da: 8, el: 30, lens: .006, foc: -8, zoom: 1.6 }, final: { da: 0, el: 25, lens: .006, foc: -6, names: 1 } };
   const ease = { io: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, soft: t => t * t * t * (t * (6 * t - 15) + 10), turn: t => t * t * (3 - 2 * t) };
   function rect() { const e = el0 && el0.isConnected && el0.offsetWidth ? el0 : null, b = box0.getBoundingClientRect(); if (!e) return { x: 0, y: 0, w: W, h: H }; const r = e.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; }
   function frame() { // положение камеры для нынешнего кадра
     const S = SHOT[shotK], r = rect(), az = AZ + S.da + front * 45, e = S.el * R, se = Math.sin(e), ce = Math.cos(e), named = S.names && names, small = r.w < 470, wd = i => named && !small ? names[i].w : named ? 16 : 0, gap = small ? 4 : 11; let s = Math.min(r.w / 28.7, r.h / 17), cx = 0, top = 0, bot = 0, sign = 1, L = 0, Rt = 0;
     const pad = named ? small ? 20 : 25 : 2;
     for (let n = 0; n < 3; n++) {
-      sign = Math.max(1, (shotK === 'home' ? 14 : 20) / (.9 * s)); top = bot = L = Rt = 0;
+      sign = Math.max(1, (shotK === 'home' ? 14 : 18) / (.9 * s)); top = bot = L = Rt = 0;
       for (let k = 0; k < 8; k++) { const a = (22.5 + 45 * k - az) * R, x = 14.1 * Math.sin(a), y = 14.1 * Math.cos(a) * se; top = Math.max(top, -y); bot = Math.max(bot, y + .95 * ce); L = Math.max(L, -x); Rt = Math.max(Rt, x);
-        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? 20 / s : 0), -9.5 * q * se + (.4 + f.lab.to / FLOOR * st.floor.to) * ce); }
+        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? 20 / s : 0), -(9.5 * q + 3.18 * Math.sin((k * 45 - az) * R)) * se + (.5 + Math.max(f.lab.to, f.labNext.to) / FLOOR * st.floor.to) * ce + 6 / s); }
       const free = r.h - (named ? pad : 4); s = Math.min(free / (top + bot), r.w / (L + Rt));
       if (named) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const a = -Math.sin((i * 45 - az) * R), b = Math.sin((j * 45 - az) * R); if (a > .5 && b > .5) s = Math.min(s, (r.w - 2 * gap - wd(i) - wd(j)) / (OUT * (a + b))); }
     }
@@ -293,14 +293,16 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     if (on) names.forEach((e, i) => { const r = (i * 45 - c.az) * R, s = Math.sin(r), q = Math.cos(r), a = place(i, 0, TABLE, OUT); let x = a[0] + s * (small ? 4 : 11), y = a[1] + (small ? 3 : 6), ax = -50 + 50 * clamp(s * 1.5, -1, 1), ay = 0; if (q < -.25) { const t = place(i, 0, Y0 + .5 + st.firms[i].h.v + 2 * half(st.sign, st.card.v)[1], SIGN), b = place(i, 0, 0, OUT); y = Math.min(t[1] - 3, b[1] - 3); x = t[0]; ax = -50; ay = -100; } else if (q < .3) ay = -50 + 50 * Math.max(0, q / .3); at(e.el, x, y, ax, ay); });
     const T = box0.querySelector('.tags'); const tight = rect().w < 640; T.classList.toggle('off', tight || front !== 0 || turning()); if (tight) return; const f = st.firms[0], cols = Math.max(4, Math.floor(4 / st.bay.v + .02)), rows = Math.ceil(Math.max(f.cap.v, f.next.v, st.best?.cap || 0) / BAY / cols - .01);
     const pos = { wire: () => [...place(0, -.6, Y0, V0 + rows * .86 * st.bay.v + .3), -50, 12], yard: () => { const n = Math.min(YARD.length, Math.ceil(f.yard.to / CRATE)); let l = 0; for (let k = 0; k < n; k++) l = Math.max(l, YARD[k].l); return [...place(0, 3.3, Y0 + (l + 1) * CR + .12, 10.7), -38, -108]; }, lab: () => [...place(0, -3.18, .45 + Math.max(f.lab.v, f.labNext.v, st.best?.lab || 0) / FLOOR * st.floor.v, 9.5), -50, -115] };
-    for (const k in pos) if (tags[k]) at(tags[k], ...pos[k]());
+    const on3 = []; for (const k in pos) { const e = tags[k]; if (!e || e.classList.contains('off')) continue; const [x, y, ax, ay] = pos[k](), w = e.w || (e.w = e.offsetWidth), h = 22; on3.push({ e, x: x + w * ax / 100, y: y + h * ay / 100, w, h }); }
+    for (let a = 0; a < on3.length; a++) for (let b = a + 1; b < on3.length; b++) { const p = on3[a], q = on3[b], l = p.x <= q.x ? p : q, r = l === p ? q : p, dx = l.x + l.w + 12 - r.x; if (dx > 0 && Math.abs(p.y - q.y) < 28) { l.x -= dx / 2; r.x += dx / 2; } }
+    for (const t of on3) t.e.style.transform = `translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px)`;
   }
   function nameList(a, pl) { // подписи: имя и место
     const N8 = box0 && box0.querySelector('.names'); if (!N8) return; if (!a) { names = null; N8.classList.add('off'); return; }
     if (!N8.children.length) N8.innerHTML = '<span></span>'.repeat(8); const key = a.join('|') + '/' + (pl || []).join(); if (names && names.key === key) return;
     const list = [...N8.children].map((el, i) => { el.className = i ? '' : 'me'; el.innerHTML = `<b></b><em></em>`; el.firstChild.textContent = pl ? pl[i] : ''; el.lastChild.textContent = a[i]; el.lastChild.classList.toggle('long', a[i].length > 10); return { el, w: 0 }; }); list.key = key; names = list; names.forEach(n => { n.w = n.el.offsetWidth || 90; }); label8();
   }
-  function note(o) { const T = box0 && box0.querySelector('.tags'); if (!T) return; for (const k of ['wire', 'yard', 'lab']) { const v = o && o[k]; if (!tags[k]) { if (!v) continue; tags[k] = document.createElement('span'); T.append(tags[k]); } if (v) tags[k].textContent = v; tags[k].classList.toggle('off', !v); } label8(); }
+  function note(o) { const T = box0 && box0.querySelector('.tags'); if (!T) return; for (const k of ['wire', 'yard', 'lab']) { const v = o && o[k]; if (!tags[k]) { if (!v) continue; tags[k] = document.createElement('span'); T.append(tags[k]); } if (v && tags[k].textContent !== v) { tags[k].textContent = v; tags[k].w = 0; } tags[k].classList.toggle('off', !v); } label8(); }
 
   // --- Время ------------------------------------------------------------------------------
   function step(dt) { // true, если что-то ещё движется
@@ -361,7 +363,7 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   const api = {
     init, show, signs, shot, fit, names: nameList, note, get ok() { return !!gl; }, get front() { return front; }, onpick: null,
     face(i, d = 1) { if (i === front) return; front = i; shot(null, undefined, d); }, best(x) { st.best = x; scale(calm.matches ? 0 : .16); label8(); wake(); },
-    mood({ fog = 0, scen = '' } = {}) { to(st.fog, fog, calm.matches ? 0 : .5); tween(st.tint, { tight: [.72, .86, 1.12], boom: [1.18, 1.02, .9] }[scen] || [1, 1, 1], calm.matches ? 0 : .8); },
+    mood({ fog = 0, scen = '' } = {}) { to(st.fog, fog, calm.matches ? 0 : .5); tween(st.tint, { tight: [.34, .74, 1.7], boom: [1.5, .92, .6] }[scen] || [1, 1, 1], calm.matches ? 0 : .8); },
     night(n) { tween(st, { night: n }, calm.matches || !warm ? 0 : 1.1); warm = true; }, run() { if (!calm.matches) { st.vel = 15; st.fade = .42; wake(); } }, nudge() { if (!calm.matches) { st.vel = Math.max(st.vel, 1.5); st.fade = .3; wake(); } },
     after(t, f) { if (!gl || calm.matches) { f(); return; } jobs.push({ t, f }); wake(); }, skip() { st.vel = 0; if (jobs.length || tweens.length) { advance(6); wake(); } }, get busy() { return jobs.length > 0; },
     idle() { if (!calm.matches) { st.spin = 1.3; st.till = 60; wake(); } }, state: () => { if (gl) build(P || look(st.night)); return st.firms.map((f, i) => ({ ...f.seen, bays: +f.cap.to / BAY, yard: f.yard.to / CRATE, sold: f.sold.to / CRATE, floors: f.lab.to / FLOOR, lamps: f.mkt.to / LAMP, next: f.next.to / BAY, floorsNext: f.labNext.to / FLOOR, lost: f.lost.to, text: f.text[f.flip.to & 1], h: f.h.to })); },

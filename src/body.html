@@ -4,7 +4,7 @@
   <button class="lamp" type="button" data-lamp></button>
   <div class="view" aria-hidden="true"></div>
   <div class="hero">
-    <h1>МЭКОМ<br>против ботов</h1>
+    <h1>МЭКОМ <br>против ботов</h1>
     <p id="score" hidden></p>
     <section id="call" hidden>
       <h2 id="callh"></h2>
@@ -22,14 +22,18 @@
       <p id="cp"></p>
       <button class="alt" id="cont" type="button" hidden>Продолжить</button>
       <div id="opts" hidden>
+        <div class="half">
         <fieldset><legend>Стол</legend><div class="pick" id="tables"></div></fieldset>
-        <fieldset><legend>Рынок</legend><p class="mut">На всех рынках, кроме «Классики», посреди партии выходят новости.</p><div class="pick two" id="scens"></div></fieldset>
         <div class="opts">
           <div><span class="lab">Периодов</span><div class="seg" id="lens"></div></div>
           <div><span class="lab">Время на ход</span><div class="seg" id="times"></div></div>
           <div><label class="lab" for="firm">Название фирмы</label><input type="text" id="firm" name="name" maxlength="14" autocomplete="off"></div>
         </div>
+        </div>
+        <div class="half">
+        <fieldset id="market"><legend>Рынок</legend><p class="mut">На всех рынках, кроме «Классики», посреди партии выходят новости.</p><div class="pick two" id="scens"></div></fieldset>
         <label class="chk"><input type="checkbox" id="hints" name="hints"><span><b>Прогноз.</b> Показывает заказы и прибыль при вашем ходе. Без него считаете сами, за победу дают больше рейтинга.</span></label>
+        </div>
       </div>
       <div class="start"><button class="go" id="go" type="button"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
