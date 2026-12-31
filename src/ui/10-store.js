@@ -19,9 +19,11 @@ const cloud = {
   async flush(k) {
     if (!this.ref || this.busy[k] || !this.dirty[k]) return; this.busy[k] = true; this.dirty[k] = false; let ms;
     try {
-      const c = await this.read(k, true), v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
+      const c = await this.read(k, true), begun = k === 'league' && c?.kind === 'league' && !c.done && mem.get(k)?.done; if (begun) blend(await this.read('profile', true)); // какой сезон остался, решает профиль
+      const v = mem.get(k); // другое устройство могло сыграть своё: рейтинг складываем, партию назад не откатываем
       if (k === 'profile') blend(c);
-      if (k !== 'profile' && ahead(c, v)) { mem.put(k, c); sync(k, c); } else if (v) { const w = mem.get(k); await this.ref(k).set({ at: w.at || 0, json: JSON.stringify(w) }); }
+      if (k !== 'profile' && ahead(c, v)) { mem.put(k, c); sync(k, c); } else if (begun && spot(PROF.league, c) >= 0 && !counted(c)) { mem.put(k, c); if (!E('home').hidden) home(); } // законченной партией начатую не затираем
+      else if (v) { const w = mem.get(k); await this.ref(k).set({ at: w.at || 0, json: JSON.stringify(w) }); }
       this.lag[k] = 0;
     } catch { this.dirty[k] = true; ms = this.slower(k); } // запись в браузере уже есть, в аккаунт положим, когда вернётся связь
     this.busy[k] = false; if (this.dirty[k]) this.push(k, ms);

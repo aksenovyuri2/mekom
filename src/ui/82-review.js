@@ -8,7 +8,7 @@ function review() {
   R.innerHTML = '<h2>Разбор</h2><p class="lead" role="status">Ищем, где ушла партия. Несколько секунд.</p><div class="wait"><i></i></div>';
   scan = Jobs.run('review', { scen: g.scen, T: g.T, seed: g.seed, e: g.e, moves: g.moves }, x => { const b = Q('.wait i', R); if (b) b.style.width = pct(x); });
   scan.promise.then(r => { if (G !== g) return; g.review = r; save(); verdict();
-    const k = g.kind === 'league' ? spot(PROF.league, g) : -1; if (k >= 0) { setSeason(League.put(PROF.league, k, { rv: League.costs(r) })); outcome(); } // цена частей партии нужна итогу сезона
+    const k = g.kind === 'league' ? spot(PROF.league, g) : -1; if (k >= 0 && PROF.league.res[k]?.pl === League.brief(g.hist, g.moves, 0).pl) { setSeason(League.put(PROF.league, k, { rv: League.costs(r) })); outcome(); } // цена частей партии нужна итогу сезона
   }, e => {
     console.error(e); if (G !== g) return;
     R.innerHTML = '<h2>Разбор не получился.</h2><button class="alt" type="button" style="margin-top:12px">Посчитать ещё раз</button>'; Q('button', R).onclick = review;
