@@ -151,23 +151,25 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 @media(min-width:1700px){.ttl p{font-size:20px}#fnow{font-size:24px}}
 @media(max-width:999px){#final{column-gap:28px;grid-template-columns:minmax(0,1fr) clamp(330px,45vw,480px)}.ttl h1{font-size:44px}.ttl p{font-size:16px}.rule{grid-template-columns:minmax(0,1fr)}.rule>i{display:none}.rule ol,.rule>div{grid-column:1}#fnow{font-size:17px}}
 @media(max-width:699px){#final{display:block;padding:0 var(--pad) 24px}.duo{display:block}
-.fin{position:sticky;top:calc(-1*var(--pin,0px));height:auto;min-height:0;z-index:2;background:var(--bg);margin:0 calc(-1*var(--pad));padding:0 var(--pad) 4px}.fin>*:not(#stage){position:relative;z-index:1}[data-screen=final] .fin #stage{position:absolute}.mode{text-align:left;white-space:normal;line-height:1.2}
+.fin{position:sticky;top:calc(-1*var(--pin,0px));height:auto;min-height:0;z-index:2;background:var(--bg);margin:0 calc(-1*var(--pad));padding:0 var(--pad) 4px}.fin>.top,.fin>.ttl,.fin>.vw,.fin>.now,.fin>.rule{position:relative;z-index:1}[data-screen=final] .fin #stage{position:absolute}.mode{text-align:left;white-space:normal;line-height:1.2}
 .ttl{padding-top:2px}.ttl h1{font-size:clamp(42px,13vw,64px)}.ttl p{margin-top:8px}.vw{flex:none;height:clamp(190px,30dvh,270px)}.vw .view{inset:0 -8px}.now{min-height:40px;gap:12px}#fnow{font-size:16px}.now .link{font-size:15px}
+.fin.slim>.now{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--pin) + 5px);min-height:0;z-index:2}.slim .now .link{display:none}.slim #fnow{font-size:15px}.slim .vw{height:158px}.slim .vw .view{inset:20px -8px 0}.slim .rule{grid-template-rows:24px 26px 22px;padding-top:2px}.slim .rule input{background-position:0 35px,7px 31px,0 35px}.slim .rule input::-webkit-slider-thumb{margin-top:0}
 .tale{padding-top:16px}.tale section{margin-top:36px}.tale h2{font-size:28px}.acts .go{width:100%}.acts .row{gap:0 22px}.more{padding-bottom:40px}.solo{position:static}}
 .flat .vw .view{display:none}.flat .eight{display:grid;align-content:center;height:100%}.eight li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;border-top:1px solid var(--line);padding:5px 0;font-size:20px;font-variant-numeric:tabular-nums}.eight b{font-weight:300;font-size:26px}.eight em{font-style:normal}.eight .me{color:var(--me)}
 @media(max-width:699px){.flat .fin{position:static}.flat .vw{height:auto;margin-top:14px}.eight li{font-size:17px}.eight b{font-size:21px}}
 
-/* Разделы */
+/* Разделы. Низ колонки затухает: видно, что ниже есть ещё */
+#sheet::after{content:"";order:1;position:sticky;bottom:0;flex:none;height:112px;margin-top:-112px;background:linear-gradient(#0000,var(--bg) 54%);pointer-events:none}#pane{padding-bottom:116px}#back{order:2;align-self:flex-start;margin:-56px 0 0;border:0;background:none;z-index:1;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:var(--mut)}
 #sheet,.tale{container-type:inline-size}#pane h2{margin-bottom:10px;font-size:clamp(26px,2.3vw,36px)}#pane .lead{font-size:17px;margin:0 0 16px;max-width:60ch}#pane h3{margin:22px 0 6px}#pane .box:first-child h3,.rules h3:first-child{margin-top:0}#pane .late{color:var(--me);font-weight:500;margin-bottom:10px}
 .said{margin-bottom:16px}.was{margin-bottom:16px}.was b{color:var(--hot);font-weight:500}.fact{margin:4px 0 20px}.fact p{margin-top:8px;font-size:15px;color:var(--mut)}.kv th{padding-top:0}
-.near{display:none}td .near{color:var(--mut)}@container(max-width:519px){.far{display:none}td .near{display:block;font-size:15px;line-height:1.3}}
+.own{display:none}td small.own{color:var(--mut)}@media(max-width:999px){.own{display:revert}.sum1{display:none}td small.own{display:block;font-size:15px;line-height:1.3}tr.me small.own{color:inherit}}@container(max-width:519px){#pane .far{display:none}}@media(min-width:1000px){#pane .far{display:revert}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}.two .kv td:last-child{white-space:nowrap}@container(max-width:499px){.two{grid-template-columns:minmax(0,1fr)}}
 .spy{display:flex;align-items:center;gap:6px}.spy h2{flex:1;margin:0!important}.spy button{width:44px;height:44px;font-size:24px;color:var(--mut);display:grid;place-items:center}.spy button:hover{color:var(--me)}.spy+.lead{margin-top:6px!important}
 .duel{table-layout:fixed}.duel th:first-child{width:44%}.duel tr:not(.part) td:last-child,.duel th:last-child{color:var(--me)}.duel td:nth-child(2){font-weight:500}.duel td small{font-size:15px}.part td{font-size:15px;color:var(--mut);border-top:1px solid var(--ink);padding:5px 0}tbody tr:first-child.part td{border-top:0}.duel .part+tr td{border-top-color:var(--line)}
 .ass{display:grid;gap:4px}.ass>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.ass label{font-size:17px}.ass output{font-size:22px;font-weight:350}.ass .scale{grid-area:2/1/3/3;margin:-6px 0 -8px}#cn{font-size:15px;margin-bottom:10px;max-width:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:14px}.legend span::before{content:"";display:inline-block;width:26px;height:0;border-top:3px solid var(--mine);vertical-align:4px;margin-right:8px}.legend .dash::before{border-top:2px dashed var(--ink)}.legend .grey{color:var(--mut)}.legend .grey::before{border-top:1px solid var(--dim)}.legend .me{color:var(--me)}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;margin-bottom:14px}.charts .ch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px}.charts h3{margin:0!important;font-size:16px}.charts svg{grid-column:1/-1;touch-action:pan-y;cursor:crosshair}.rd{display:flex;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}.rd span{color:var(--mut)}.rd .me{color:var(--me);font-weight:550}.rd em{font-style:normal}.charts+.mut{font-size:15px}
-.rules p,.rules li{max-width:60ch}.rules p+p,.rules p+ul{margin-top:8px}.rules ul{display:grid;gap:5px}.rules ul li{padding-left:16px;position:relative}.rules ul li::before{content:"";position:absolute;left:0;top:.68em;width:8px;height:1px;background:var(--mut)}.f{border-left:2px solid var(--mine);padding:4px 0 4px 14px;margin:10px 0;font-weight:500}.rules .scroll{margin:10px 0}.rules .scroll th,.rules .scroll td{padding-left:10px}
+.rules p,.rules li{max-width:60ch}.rules p+p,.rules p+ul{margin-top:8px}.rules ul{display:grid;gap:5px}.rules ul li{padding-left:16px;position:relative}.rules ul li::before{content:"";position:absolute;left:0;top:.68em;width:8px;height:1px;background:var(--mut)}.f{border-left:2px solid var(--mine);padding:4px 0 4px 14px;margin:10px 0;font-weight:500}.path{table-layout:fixed;margin:10px 0 6px}.path th,.path td{padding:7px 0;font-size:15px;font-stretch:68%}.path th:first-child,.path td:first-child{width:52px}.path+.mut{font-size:15px}
 .parts{margin:4px 0 26px}.parts li{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:baseline;border-top:1px solid var(--line);padding:7px 0}.parts li:first-child{border-top:0}.parts i{font-style:normal;font-size:21px;font-weight:350;color:var(--me);grid-row:1/3}.parts b{font-weight:500}.parts span{font-size:15px;color:var(--mut);line-height:1.35}
 @container(min-width:480px){.parts li{grid-template-columns:26px 11.5em minmax(0,1fr)}.parts i{grid-row:auto}}
 .stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 32px;padding:11px 0;border-top:1px solid var(--line)}.stack td{border:0;padding:0;display:flex;justify-content:space-between;gap:10px;text-align:right}.stack td:first-child{grid-column:1/-1;font-weight:500}.stack td[data-l]:not([data-l=""])::before{content:attr(data-l);color:var(--mut)}.stack td span{white-space:nowrap}@container(max-width:419px){.stack tr{grid-template-columns:minmax(0,1fr)}}
@@ -180,6 +182,9 @@ svg text{font:400 15px var(--font);font-stretch:75%;fill:var(--mut);font-variant
 /* Выноски «Как читать макет»: видны, пока открыты «Правила» */
 .marks{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) .marks:not(.off){opacity:1;visibility:visible}body:has(#game:not([hidden]) #t-rules[aria-selected=true]) .tags{opacity:0}
 .marks svg{position:absolute;inset:0;width:100%;height:100%}.marks path{stroke:var(--ink);stroke-width:1.25}.marks circle{fill:var(--ink)}.marks span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--bg);padding:2px 9px 3px;border-radius:3px;font-size:16px;line-height:1.3;font-weight:500}.marks b{font-weight:500;color:var(--me);margin-right:7px}.marks em{font-style:normal}.marks.tiny em{display:none}.marks.tiny b{margin:0}.marks.tiny span{padding:1px 6px}
+
+/* Раскрытая таблица сезона на главном: макет остаётся в пределах первого экрана */
+@media(min-width:700px){#home:has(#ltable:not([hidden]))>.view{align-self:start;height:calc(var(--vh) - 190px)}}
 </style>
 </head>
 <body>
@@ -2277,7 +2282,7 @@ function tSum() {
   const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? ` <small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
   const T = [['Заказы', num(s(x => x.orders)) + ch(x => x.orders)], ['Продано', num(s(x => x.sold)) + ch(x => x.sold)], ['Произведено', num(s(x => x.q)) + ch(x => x.q)], ['Мощность отрасли', num(s(x => x.size)) + ch(x => x.size)], ['Склад отрасли', num(s(x => x.inv))], ['Средняя цена', cents(R.avgPrice)], ['Средняя себестоимость', cents(s(x => x.pc) / Math.max(1, s(x => x.q)))], ['Выручка отрасли', usd(s(x => x.revenue)) + ch(x => x.revenue)], ['Загрузка', pct(s(x => x.q) / s(x => x.size))]];
   return `<h2>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h2>${late && v === G.hist.length - 1 ? `<p class="late">${late}</p>` : ''}<p class="lead">${story(v)}</p>${said(v)}${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
-  <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="far">Продано</th><th>Прибыль</th><th class="far">Накоплено</th><th>РИФ</th><th class="far">за период</th></tr></thead><tbody>${firmsView(v).map(x => `<tr class="${x.me ? 'me' : ''}"><td>${x.place ? x.place + '. ' : ''}<b>${esc(x.name)}</b><small class="near">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="far">${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="far">${usd(x.ret)}</td><td class="rif">${x.rif}</td><td class="far mut">${x.up == null ? '' : sgn(x.up)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="box"><table><thead><tr><th>Фирма</th><th class="own">Цена</th><th class="far">Продано</th><th>Прибыль</th><th class="sum1">Накоплено</th><th class="own">РИФ</th></tr></thead><tbody>${firmsView(v).map(x => `<tr class="${x.me ? 'me' : ''}"><td>${x.place ? x.place + '. ' : ''}<b>${esc(x.name)}</b><small class="own">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td class="own">$${x.p}</td><td class="far">${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="sum1">${usd(x.ret)}</td><td class="rif own">${x.rif}</td></tr>`).join('')}</tbody></table></div>
   <div class="box"><h3>Отрасль</h3><table class="kv">${T.map(x => kv(...x)).join('')}</table></div>`;
 }
 function tFirm() {
@@ -2351,7 +2356,7 @@ function tRules() {
   const s = G.sc.s, t = Math.min(G.S.t + 1, G.T), P = G.sc.seen(t), now = G.sc.at(t), hid = s.hidden;
   const maket = Stage.ok ? `<h2>Как читать макет</h2><ol class="parts">${LOOKS.map(([k, n, t], i) => `<li data-part="${k}"><i>${i + 1}</i><b>${n}</b><span>${t}</span></li>`).join('')}</ol>` : '';
   return `<div class="rules">${maket}<h3>Как играть</h3><p>Восемь фирм делают один и тот же товар, мэкометр. За период, то есть за квартал, фирма решает пять вещей. Все решения вступают в силу одновременно. После периода ${G.T} побеждает самый высокий рейтинг фирмы, РИФ.</p><p><button class="link in" type="button" id="teach">${teach() ? 'Скрыть подсказки' : 'Показывать подсказки по ходу партии'}</button></p>
-  <h3>Рынок «${s.name}»</h3><p>${s.about}</p>${hid ? '' : `<div class="box scroll"><table><thead><tr><th class="name">Период</th>${P.slice(1).map((_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td class="name">Ожидаемый спрос</td>${P.slice(1).map(p => `<td>${Math.round(p.idx * 100)}</td>`).join('')}</tr><tr><td class="name">Ставка</td>${P.slice(1).map(p => `<td>${pct(p.rate)}</td>`).join('')}</tr></tbody></table></div><p class="mut">Спрос в нулевом периоде принят за 100.${s.noise ? ` На деле отклоняется до ${Math.round(s.noise * 100)}% в обе стороны.` : ''}</p>`}${G.sc.news.length ? '<p>Посреди партии выходят новости: меняется спрос, предел кредита или то, чем покупатель выбирает фирму. Все восемь фирм узнают новость в начале периода, до решений. Таблица и доли ниже уже с учётом вышедших новостей.</p>' : ''}
+  <h3>Рынок «${s.name}»</h3><p>${s.about}</p>${hid ? '' : `<table class="path"><thead><tr><th>Период</th>${P.slice(1).map((_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td>Спрос</td>${P.slice(1).map(p => `<td>${Math.round(p.idx * 100)}</td>`).join('')}</tr><tr><td>Ставка</td>${P.slice(1).map(p => `<td>${pct(p.rate)}</td>`).join('')}</tr></tbody></table><p class="mut">Спрос ожидаемый, в нулевом периоде он принят за 100.${s.noise ? ` На деле отклоняется до ${Math.round(s.noise * 100)}% в обе стороны.` : ''}</p>`}${G.sc.news.length ? '<p>Посреди партии выходят новости: меняется спрос, предел кредита или то, чем покупатель выбирает фирму. Все восемь фирм узнают новость в начале периода, до решений. Таблица и доли ниже уже с учётом вышедших новостей.</p>' : ''}
   <h3>Спрос и заказы</h3><div class="f">Заказы рынка = ${num(M.BASE.demand * N)} × спрос × (5,3 × √(маркетинг всех / 8 400) × 30 / средняя цена + НИОКР всех в среднем за период / 3 150)</div><p>Маркетинг всех фирм сверх $16 800 засчитывается только на четверть. Средняя цена взвешена по товару на продажу.</p>
   <div class="f">Доля фирмы = ${share(now.wP)} по цене + ${share(now.wM)} по маркетингу + ${share(now.wR)} по НИОКР</div><ul><li>По цене: (средняя цена / ваша)³ в сумме таких же величин всех фирм.</li><li>По маркетингу: (маркетинг / цена)<sup>1,5</sup> в такой же сумме.</li><li>По НИОКР: всё, что вы вложили с начала партии, в сумме по фирмам.</li><li>Если цена выше $40, заказы умножаются на 40 / цена.</li><li>Заказы, на которые не хватило товара, пропадают.</li></ul>
   <h3>Фабрика</h3><div class="f">Себестоимость = 69 × (загрузка − 0,8)² + 15 × 21 000 / стоимость фабрики + 3</div><p>При загрузке ниже 80% вместо 69 стоит 138. $40 фабрики дают одну штуку мощности, больше мощности выпустить нельзя. За период фабрика теряет 5% стоимости, инвестиции прибавляют мощность со следующего периода.</p>
@@ -2413,6 +2418,7 @@ function headline(pl, me) {
 // В скольких периодах не хватило товара (nl) и сколько раз осталось лишнее (ov)
 const missed = H => ({ nl: H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov: H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length });
 const outcome = () => { const x = E('outcome'); if (x && !x.hidden) x.innerHTML = `<h2>Итог сезона</h2><ul class="why">${seasonSum(PROF.league).map(t => `<li>${t}</li>`).join('')}</ul>`; };
+let near = false, slimmed = false; // камера у вашего участка, макет на телефоне сжат
 const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`;
 function final() {
   dock(); if (!G.done) { autoplay(); return; }
@@ -2447,14 +2453,16 @@ function final() {
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
   E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
   Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = false; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
 // Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
 function finalStage(d = 1.2) {
-  Stage.mood(); Stage.face(0);
-  if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
-  Stage.shot('final', Q('.view', E('final')), d);
+  Stage.mood();
+  if (E('fR')) { E('fplay').hidden = !Stage.ok || still.matches; reel(at, byHand); } else { Stage.face(0); Stage.best(null); Stage.note(null); Stage.names(null); Stage.show(last()); Stage.signs('price'); }
+  finalShot(d);
 }
+// Камера подходит к вашему участку, когда ход выбрали ступенью разбора или когда на телефоне прилипла только полоска макета
+const finalShot = d => Stage.shot(near || slimmed ? 'firm' : 'final', Q('.view', E('final')), d);
 // Решения всех фирм в периоде, который стоит на линейке
 function every() {
   const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
@@ -2463,32 +2471,41 @@ function every() {
 
 // --- Линейка: партия от старта до конца ------------------------------------------------------
 // at: что на макете. 0 старт, 1..T периоды, T + 1 очки сезона. Контур лучшего хода виден, только когда период выбрал игрок
-let at = 0, byHand = false;
-function reel(v, by) {
-  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by;
-  const say = P ? stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${nth(p[ME])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
+let at = 0, byHand = false, eye = 0; // eye: чей путь на линейке, 0 ваш
+function reel(v, by, close) { // close: ход выбрали в разборе
+  if (!E('fR')) return; if (close) eye = 0; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[eye], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && !eye && G.review ? G.review.best[k - 1] : null; at = v; byHand = !!by; const fly = near !== !!(close && b); near = !!(close && b);
+  const who1 = eye ? `«${nameOf(eye)}», ` : '', say = P ? eye ? `Сезон: ${who1}${nth(P.pl[eye])} место, ${pts(P.t[eye])}` : stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${who1}${nth(p[eye])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
   E('fnow').textContent = say; E('fR').value = v; E('fR').setAttribute('aria-valuetext', say); E('fR').style.setProperty('--x', `calc(7px + (100% - 14px) * ${(v / +E('fR').max).toFixed(4)})`);
-  for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; });
-  Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: x.lost || 0 });
-  if (!v) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
+  for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; if (l === 'rP' && i) e.textContent = i > G.T ? final.pts.pl[eye] : ranks(G.hist[i]).p[eye]; });
+  Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: R.firms[ME].lost || 0 }); Stage.face(eye);
+  if (!v || near || slimmed) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
   let note = null; if (b) { // чем лучший ход отличается: сколько мощности и НИОКР
     const S = G.snaps[k - 1].firms[ME], cap = M.size(S.K + b.c - G.sc.at(k).dep * S.K), more = Math.round(cap - x.sizeNext), r = Math.round((b.r - G.moves[k - 1][ME].r) / 100) * 100;
     Stage.best({ cap, lab: S.Hr + b.r, mkt: b.m }); note = { wire: Math.abs(more) > 9 ? `${more > 0 ? '+' : '−'}${pcs(Math.abs(more))}` : '', lab: Math.abs(r) > 99 ? (r > 0 ? '+' : '') + usd(r) : '' };
   } else Stage.best(null);
   Stage.note(note); E('fcap').hidden = !b || !Stage.ok;
   if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
-  if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
+  if (fly) finalShot(.8); if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
 }
 // Проиграть до отметки n. Без макета и в режиме «меньше движения» сразу конец
 function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
 E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !E('final').hidden) Stage.skip(); });
+// На финале нажатие на участок ведёт линейку по пути этой фирмы, на стол или на свой: снова ваш
+{ const table = Stage.onpick; Stage.onpick = i => { if (E('final').hidden || !E('fR')) { table(i); return; } if (Stage.busy) { Stage.skip(); return; } eye = i > 0 && i !== eye ? i : 0; reel(at, byHand); }; }
 // На телефоне макет вместе с линейкой прилипает к верху, пока на экране разбор: для этого он стоит внутри шапки финала
 const slim = matchMedia('(max-width:699px)'), berth = E('stage').parentNode;
 function dock(on) {
-  const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
+  if (!on) near = slimmed = false; const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
   if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
 }
-for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) dock(true); });
+for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) { dock(true); squash(); } });
+// Прилип: макет сжимается, чтобы разбор было где читать. Высоту на странице держит отступ, текст не прыгает
+function squash() {
+  const f = Q('.duo .fin', E('final')); if (!f) return; const pin = Q('.vw', f).offsetTop, on = slim.matches && Stage.ok && scrollY > pin + (slimmed ? 4 : 24); if (on === slimmed && f.classList.contains('slim') === on) return;
+  slimmed = on; const h = f.offsetHeight; f.style.marginBottom = ''; f.classList.toggle('slim', on); if (on) f.style.marginBottom = h - f.offsetHeight + 'px'; reel(at, byHand, near); finalShot(0);
+}
+addEventListener('scroll', () => { if (!E('final').hidden) squash(); }, { passive: true });
 document.fonts?.ready.then(() => { if (!E('final').hidden) dock(true); });
 
 function cupGame(k, o = form()) { const c = CUP[k]; begin({ name: o.name, table: c.table, scen: c.scen[Math.floor(Math.random() * c.scen.length)], T: 8, timer: o.timer, hints: o.hints, cup: k }); }
@@ -2535,7 +2552,7 @@ function blind() {
 function verdict() {
   const { V } = G.review, F = last().firms, { o, p } = ranks(last()), rival = o.find(i => i !== ME), [h, s, two] = words(V, p[ME], F[o[0]].rif), worst = V.map((_, k) => k).slice(1).reduce((a, k) => V[k - 1] - V[k] > V[a - 1] - V[a] ? k : a), R = E('rev');
   R.innerHTML = `<h2>${h}</h2><p class="lead">${s}${p[ME] > 1 ? blind() : ''}</p><div class="ch"><h3>До какого РИФ ещё можно было дойти</h3><svg id="stairs" role="group"></svg></div><p class="mut">Ступень показывает, сколько РИФ стоил период. Нажмите на неё, чтобы сравнить ходы. Пунктир: ${p[ME] === 1 ? 'второе место' : 'победитель'}.</p><div id="move"></div><p class="mut">Посчитано после партии, когда ходы соперников уже известны. Вы их не знали, поэтому сыграть совсем без потерь нельзя.</p>`;
-  const svg = E('stairs'), draw = () => stairs(svg, V, pick || worst, worst, nameOf(rival), F[rival].rif, k => reel(k, true));
+  const svg = E('stairs'), draw = () => stairs(svg, V, pick || worst, worst, nameOf(rival), F[rival].rif, k => reel(k, true, true));
   const move = () => {
     const k = pick || worst, me = G.moves[k - 1][ME], x = G.review.best[k - 1], [why, act] = advice(k, !pick && two ? `В периоде ${k}` : undefined), row = (n, f, key) => { const far = Math.abs(x[key] - me[key]) > (key === 'p' ? 1 : .1 * Math.max(me[key], x[key], 500)); return `<tr class="${far ? '' : 'same'}"><td>${n}</td><td>${f(me[key])}</td><td>${far ? `<b>${f(x[key])}</b>` : f(x[key])}</td></tr>`; };
     E('move').innerHTML = `<h3>Период ${k}: ваш ход и лучший</h3><p><b>${why}</b> ${act}${!pick && two ? ' ' + advice(two, `В периоде ${two}`)[1] : ''}</p><table class="kv"><thead><tr><th>Решение</th><th>Вы</th><th>Лучший ход</th></tr></thead><tbody>${row('Цена', v => '$' + v, 'p')}${row('Выпуск', pcs, 'q')}${row('Маркетинг', usd, 'm')}${row('Инвестиции', usd, 'c')}${row('НИОКР', usd, 'r')}</tbody></table>${G.e === Game.E ? `<button class="alt" type="button">${k > 1 ? 'Переиграть с периода ' + k : 'Повторить эту партию'}</button>` : ''}`;
@@ -2547,13 +2564,13 @@ function verdict() {
 // Ступени вниз от потолка на старте до итога. Подписи ставим там, где они ничего не закрывают
 function stairs(svg, V, sel, worst, name, ref, choose) {
   const W = svg._w = svg.clientWidth || 320, h = W < 460 ? 210 : 240, n = V.length - 1, b = Math.max(V[0], ref), a = Math.min(V[n], ref, b - Math.abs(b) * .25), L = 40, right = 66, st = (W - L - right) / n, w = Math.min(30, st - 5);
-  const X = k => L + st * (k - .5), Y = v => 24 + (h - 74) * (b - v) / (b - a), cost = k => V[k - 1] - V[k], K = V.map((_, k) => k).slice(1), show = n > 8 ? [...K].sort((x, y) => cost(y) - cost(x)).slice(0, 3) : K, wide = s => s.length * 6.9;
+  const X = k => L + st * (k - .5), Y = v => 24 + (h - 74) * (b - v) / (b - a), cost = k => V[k - 1] - V[k], K = V.map((_, k) => k).slice(1), show = n > 8 ? [...K].sort((x, y) => cost(y) - cost(x)).slice(0, 3) : K, wide = s => s.length * 8; // с запасом на широкие буквы
   const tag = k => Math.round(cost(k)) ? '−' + num(cost(k)) : '0', lab = k => { const t = wide(tag(k)), x = t > st - 3 ? X(k) + w / 2 - t : X(k) - t / 2; return [x, x + t]; }, busy = K.flatMap(k => [[X(k) - w / 2, Y(V[k - 1]), X(k) + w / 2, Y(V[k])], [X(k), Y(V[k]) - 1, k < n ? X(k + 1) : W - right, Y(V[k]) + 1], ...(show.includes(k) ? [[lab(k)[0], Y(V[k]) + 3, lab(k)[1], Y(V[k]) + 18]] : [])]).concat([[0, Y(V[0]) - 20, L, Y(V[0]) + 2], [W - right - 8, Y(V[n]) - 10, W, Y(V[n]) + 10]]);
-  const s = `${name} ${num(ref)}`, spot = [[W - wide(s), Y(ref) - 20], [2, Y(ref) + 4], [W - wide(s), Y(ref) + 4], [2, Y(ref) - 20], [W * .4, Y(ref) - 20], [W * .3, Y(ref) + 4]].find(([x, y]) => !busy.some(q => q[0] < x + wide(s) && q[2] > x && q[1] < y + 16 && q[3] > y)) || [2, Y(ref) + 4];
+  const s = `${name} ${num(ref)}`, spot = [[W - 2 - wide(s), Y(ref) - 20], [2, Y(ref) + 4], [W - 2 - wide(s), Y(ref) + 4], [2, Y(ref) - 20], [W * .4, Y(ref) - 20], [W * .3, Y(ref) + 4]].find(([x, y]) => !busy.some(q => q[0] < x + wide(s) && q[2] > x && q[1] < y + 16 && q[3] > y)) || [2, Y(ref) + 4], edge = spot[0] > W / 2;
   svg.style.height = h + 'px'; svg.setAttribute('viewBox', `0 0 ${W} ${h}`); svg.setAttribute('aria-label', `Потолок РИФ на старте ${num(V[0])}, итог ${num(V[n])}. Дороже всего обошёлся период ${worst}: минус ${num(cost(worst))}.`);
   svg.innerHTML = `<path d="M2 ${Y(ref)}H${W - 2}" stroke="var(--mut)" stroke-dasharray="5 4"/><path d="M2 ${Y(V[0])}${K.map(k => `H${X(k)}V${Y(V[k])}`).join('')}H${W - right}" fill="none" stroke="var(--mut)"/>`
     + K.map(k => `<rect x="${X(k) - w / 2}" y="${Y(V[k - 1])}" width="${w}" height="${Math.max(2, Y(V[k]) - Y(V[k - 1]))}" fill="${k === worst ? 'var(--mine)' : k === sel ? 'var(--ink)' : 'var(--dim)'}"/><text x="${X(k)}" y="${h - 14}" text-anchor="middle" ${k === sel ? 'class="t"' : ''}>${k}</text>`).join('') + `<path d="M${X(sel) - Math.min(14, st / 2 - 2)} ${h - 5}h${Math.min(28, st - 4)}" stroke="var(--ink)" stroke-width="2"/>`
-    + show.map(k => `<text class="t halo" x="${lab(k)[0]}" y="${Y(V[k]) + 17}">${tag(k)}</text>`).join('') + `<text class="t" x="2" y="${Y(V[0]) - 7}">${num(V[0])}</text><circle cx="${W - right}" cy="${Y(V[n])}" r="5" fill="var(--mine)"/><text class="t me" x="${W - right + 10}" y="${Y(V[n]) + 5}">Вы ${num(V[n])}</text><text class="halo" x="${spot[0]}" y="${spot[1] + 12}">${esc(s)}</text>`
+    + show.map(k => `<text class="t halo" x="${lab(k)[0]}" y="${Y(V[k]) + 17}">${tag(k)}</text>`).join('') + `<text class="t" x="2" y="${Y(V[0]) - 7}">${num(V[0])}</text><circle cx="${W - right}" cy="${Y(V[n])}" r="5" fill="var(--mine)"/><text class="t me" x="${W - right + 10}" y="${Y(V[n]) + 5}">Вы ${num(V[n])}</text><text class="halo" ${edge ? `x="${W - 2}" text-anchor="end"` : `x="${spot[0]}"`} y="${spot[1] + 12}">${esc(s)}</text>`
     + K.map(k => `<rect class="hit" data-k="${k}" x="${X(k) - st / 2}" y="0" width="${st}" height="${h}" fill="transparent" role="button" tabindex="0" aria-pressed="${k === sel}" aria-label="Период ${k}: минус ${num(cost(k))} РИФ, после него не выше ${num(V[k])}"><title>Период ${k}: ${tag(k)} РИФ. До него можно было ${num(V[k - 1])}, после него ${num(V[k])}</title></rect>`).join('');
   const go = e => { const r = e.target.closest?.('.hit'); if (!r) return; choose(+r.dataset.k); Q(`[data-k="${r.dataset.k}"]`, svg)?.focus({ preventScroll: true }); };
   svg.onclick = go; svg.onkeydown = e => { const r = e.target.closest?.('.hit'), k = r && +r.dataset.k, to = e.key === 'ArrowRight' ? k + 1 : e.key === 'ArrowLeft' ? k - 1 : 0; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } else if (k && to > 0 && to <= n) { e.preventDefault(); choose(to); Q(`[data-k="${to}"]`, svg)?.focus({ preventScroll: true }); } };
