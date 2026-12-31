@@ -1,0 +1,37 @@
+// --- Перенос партий: профиль одним текстом из браузера в браузер ---------------------------
+// Код это MEKOM2. и base64 от сжатого [сумма, профиль]. Без сжатия метка MEKOM2T. Сумма ловит порчу любого знака
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const pipe = async (bytes, S) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
+async function encode() {
+  const { tutor, ...p } = PROF, zip = typeof CompressionStream === 'function'; let b = new TextEncoder().encode(JSON.stringify([hash(JSON.stringify(p)), p])), s = '';
+  if (zip) b = await pipe(b, CompressionStream); for (const x of b) s += String.fromCharCode(x);
+  return `MEKOM2${zip ? '' : 'T'}.` + btoa(s);
+}
+const CODE = {
+  bad: 'Это не код партий. Скопируйте его целиком, от «MEKOM» до конца.', next: 'Код сделан в более новой версии. Обновите страницу и вставьте ещё раз.',
+  old: 'Этот браузер старый и не прочитает код. Обновите его или откройте игру в другом.'
+};
+async function decode(text) { // профиль или ключ ошибки из CODE
+  const m = text.replace(/\s+/g, '').slice(0, 3e4).match(/MEKOM(\d+)(T?)\.([A-Za-z0-9+/]+=*)/); if (!m || +m[1] < 2) return 'bad';
+  if (+m[1] > 2) return 'next'; if (!m[2] && typeof DecompressionStream !== 'function') return 'old';
+  try {
+    const raw = Uint8Array.from(atob(m[3]), c => c.charCodeAt(0)), [h, p] = JSON.parse(new TextDecoder().decode(m[2] ? raw : await pipe(raw, DecompressionStream)));
+    return hash(JSON.stringify(p)) === h ? p : 'bad';
+  } catch { return 'bad'; }
+}
+let code = ''; // готовим заранее: Safari пускает в буфер только сразу из нажатия, а сжатие идёт не сразу
+const ready = async () => { code = ''; if (E('carry').open) code = await encode(); };
+E('carry').ontoggle = ready;
+E('cCopy').onclick = async () => {
+  const say = E('cSaid'), box = E('cText'); box.hidden = true;
+  try { if (!code) throw 0; await navigator.clipboard.writeText(code); say.textContent = 'Скопировано. Откройте игру в другом браузере и вставьте код в этом же месте.'; } catch {
+    if (!code) code = await encode();
+    say.textContent = 'Скопировать не получилось. Выделите код и скопируйте сами.'; box.hidden = false; box.value = code; box.focus(); box.select();
+  }
+};
+E('cAdd').onclick = async () => {
+  const p = await decode(E('cIn').value), say = E('cGot'); if (typeof p === 'string') { say.textContent = CODE[p]; return; }
+  const had = new Set(PROF.games.map(x => x.id)); blend(p); mem.set('profile', PROF); PROF = mem.get('profile'); const n = PROF.games.filter(x => !had.has(x.id)).length;
+  say.textContent = n ? `${plu(n, 'Добавлена', 'Добавлено', 'Добавлено')} ${n} ${plu(n, 'партия', 'партии', 'партий')}. Рейтинг теперь ${num(PROF.rating)}.` : 'Новых партий в коде нет, всё уже здесь.'; E('cIn').value = ''; home();
+};
+

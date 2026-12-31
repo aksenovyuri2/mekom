@@ -1,5 +1,6 @@
 // --- Память: партия, партия дня и рейтинг пишутся в браузер сразу и в аккаунт следом ------
 const kept = {}; // запас на случай, если браузер не даёт хранить данные
+const holds = (() => { try { localStorage.setItem('mekometr.test', '1'); localStorage.removeItem('mekometr.test'); return true; } catch { return false; } })();
 const mem = {
   get(k) { try { return JSON.parse(localStorage.getItem('mekometr.' + k)) ?? kept[k] ?? null; } catch { return kept[k] ?? null; } },
   put(k, v) { kept[k] = v; try { localStorage.setItem('mekometr.' + k, JSON.stringify(v)); } catch { /* остаётся kept */ } },
@@ -36,25 +37,43 @@ const cloud = {
 
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
 // cut: до какого момента старые партии уже убраны из списка в base, gone: сколько их было и сколько побед
-const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
-function profile(p) { // испорченные и чужие поля заменяем пустыми, чтобы запись не ломала страницу
+const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null, league: null }, KEEP = 40;
+// Профиль приходит из браузера, из аккаунта и кодом из чужих рук, а потом попадает на страницу. Берём только известные поля
+// нужного вида: числа в пределах, рынки и имена из своих списков. Негодную партию или сезон выбрасываем
+const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, when = x => int(x, 0, 1e14), list = (a, f, n = 1e3) => Array.isArray(a) ? a.slice(0, n).map(f).filter(Boolean) : [];
+const known = id => Scenario.LIST.some(s => s.id === id), nums = (a, n, lim) => Array.isArray(a) && a.length === n && a.every(x => Number.isFinite(x) && Math.abs(x) <= lim);
+const lgOf = x => Array.isArray(x) && int(x[0], 1, 1e4) && int(x[1], 1, League.GAMES) ? { lg: [x[0], x[1]] } : {};
+function played(x) { // строка списка партий
+  if (!x || !when(x.d) || !int(x.table, 0, 3) || !known(x.scen) || !int(x.T, 2, 12) || !int(x.pl, 1, N) || !int(x.delta, -99, 99)) return null;
+  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[dlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
+  return { id, d: x.d, e: int(x.e, 1, 99) ? x.e : 1, seed: int(x.seed, -(2 ** 31), 2 ** 32) ? x.seed : 0, table: x.table, scen: x.scen, T: x.T, hints: x.hints !== false, cup: int(x.cup, 0, 2) ? x.cup : null, ...lgOf(x.lg), pl: x.pl, rif: Number.isFinite(x.rif) && Math.abs(x.rif) < 1e6 ? Math.round(x.rif) : null, delta: x.delta, ...(x.left ? { left: true } : {}) };
+}
+function season(s) {
+  const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || nums(r.rv.flat?.(), 9, 1e6) && r.rv.length === 3);
+  if (!s || !int(s.no, 1, 1e4) || !int(s.seed, 0, 2 ** 32) || !int(s.table, 0, 3) || !when(s.d) || ![s.names, s.bots, s.mk, s.res].every(Array.isArray)) return null;
+  if (s.names.length !== 7 || new Set(s.names).size !== 7 || !s.names.every(x => NAMES.includes(x)) || s.bots.length !== 7 || !s.bots.every(b => Array.isArray(b) && b.length === 2 && int(b[0], 0, 3) && int(b[1], 0, 3)) || s.mk.length !== L.GAMES || new Set(s.mk).size !== L.GAMES || !s.mk.every(known) || s.res.length !== L.GAMES || !s.res.every(res)) return null;
+  return { no: s.no, seed: s.seed, table: s.table, d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
+}
+function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
-  const fin = Number.isFinite, list = (a, f) => Array.isArray(a) ? a.filter(x => x && f(x)) : [];
-  const games = list(p.games, x => fin(x.d) && fin(x.delta) && fin(x.pl) && TABLES[x.table]).map(x => ({ ...x, id: x.id ?? 'o' + x.d, cup: CUP[x.cup] ? x.cup : null })), rating = fin(p.rating) ? p.rating : blank.rating, base = rating - M.sum(games, x => x.delta);
-  const q = { ...blank, ...p, rating, games, base: fin(p.base) ? p.base : base, cut: fin(p.cut) ? p.cut : 0, gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(fin) ? p.gone : blank.gone, cup: CUP[p.cup] ? p.cup : 0, medals: list(p.medals, x => [1, 2, 3].includes(x.pl)), daily: list(p.daily, x => fin(x.no) && fin(x.pl) && Array.isArray(x.pos)), tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : null };
-  return p.v >= 2 ? q : { ...q, v: 2, base, cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: games.length ? 'off' : null }; // первая версия: рейтинг остаётся, номера партий по дате
+  const games = list(p.games, played), rating = Number.isFinite(p.rating) && Math.abs(p.rating) < 1e4 ? Math.round(p.rating) : blank.rating, old = !(p.v >= 2); // old: первая версия, рейтинг в ней остаётся
+  return { v: 2, at: when(p.at) ? p.at : 0, rating, games, base: rating - M.sum(games, x => x.delta), cut: old ? games.length < KEEP ? 0 : games[games.length - 1].d - 1 : when(p.cut) ? p.cut : 0,
+    gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(x => int(x, 0, 1e6)) ? [...p.gone] : [0, 0], cup: int(p.cup, 0, 2) ? p.cup : 0,
+    medals: list(p.medals, x => x && int(x.pl, 1, 3) && when(x.d) && { pl: x.pl, d: x.d, ...(/^l\d{1,16}$/.test(x.id) ? { id: x.id } : {}) }),
+    daily: list(p.daily, x => x && int(x.no, 1, 1e5) && int(x.pl, 1, N) && Number.isFinite(x.rif) && Array.isArray(x.pos) && x.pos.length <= 12 && x.pos.every(y => int(y, 1, N)) && { no: x.no, d: when(x.d) ? x.d : 0, pl: x.pl, rif: Math.round(x.rif), pos: [...x.pos] }),
+    tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : old && games.length ? 'off' : null, league: season(p.league) };
 }
 function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; p.gone = [p.gone[0] + 1, p.gone[1] + (x.pl === 1)]; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
 function join(a, b) { // повторы по id, побеждает ранняя запись
   const old = p => p.games.length ? p.games[p.games.length - 1].d : Infinity, n = (a.at || 0) >= (b.at || 0) ? a : b, m = a.cut !== b.cut ? (a.cut > b.cut ? a : b) : old(a) <= old(b) ? a : b;
   const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
-  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
+  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: [...a.medals, ...b.medals].sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => (y.id ?? y.d) === (x.id ?? x.d)) === i), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor, league: League.join(a.league, b.league) });
 }
-let PROF = profile(mem.get('profile'));
+let PROF = profile(mem.get('profile')); { const p = mem.get('profile'); if (p?.v > 2) mem.put('profile.v' + p.v, p); } // запись более новой игры не теряем
 const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);
 function blend(p) { // сводим с записью из аккаунта или другой вкладки. true: у нас есть то, чего там нет
   if (!p || !Array.isArray(p.games)) return PROF.games.length > 0;
-  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games);
+  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games) || JSON.stringify(PROF.league) !== JSON.stringify(q.league);
 }
 const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается

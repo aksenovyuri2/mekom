@@ -57,8 +57,8 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);paddi
 #score{margin-bottom:14px;font-size:18px}
 #form{background:var(--mine);border-radius:14px;padding:20px 22px 12px}#form.open{background:none;padding:0}#cp{margin-top:6px;font-size:18px;line-height:1.35}#cont{margin-top:14px}#opts{margin-top:24px}#opts fieldset p{margin:-2px 0 12px}
 .start{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:14px;padding-bottom:8px}.open .start{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin-top:0;padding:12px 0}
-#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}.line{flex-wrap:wrap}.line>div:first-child{flex:1 1 300px}.byhand{flex:1 1 100%;margin-top:12px}.byhand textarea{display:block;width:100%;max-width:460px;margin-top:8px;padding:10px 12px;border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:16px/1.4 var(--body);resize:none}
-#past{margin-top:44px}#past h2{margin-bottom:10px}#past table{margin-top:4px}#foot{margin-top:36px;color:var(--mut);font-size:15px}
+#lastgame{margin:14px 0 0}.line{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.line b{font-size:19px}.line p{color:var(--mut);line-height:1.35;margin-top:1px}.line .alt{flex:none}.line{flex-wrap:wrap}.line>div:first-child{flex:1 1 300px}.byhand{flex:1 1 100%;margin-top:12px}textarea{display:block;width:100%;max-width:460px;margin-top:8px;padding:10px 12px;border:2px solid currentColor;border-radius:10px;background:none;color:inherit;font:16px/1.4 var(--body);resize:none}
+#mine{margin:44px 0 10px}#past table{margin-top:4px}#carry{margin:12px 0;border-bottom:1px solid var(--line)}#carry summary{font:650 17px/1.3 var(--body);padding:12px 0}#carry p{line-height:1.35}#carry .alt{margin-top:12px}#carry p[role]:not(:empty){margin-top:10px;font-weight:650}#carry .lab{margin:22px 0 6px}#foot{margin-top:36px;color:var(--mut);font-size:15px}
 
 /* Партия */
 #game{display:grid;grid-template-columns:minmax(360px,430px) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
@@ -156,6 +156,18 @@ details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border
     <p id="lastgame" hidden></p>
     <div class="line" id="day" hidden></div>
     <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
+    <h2 id="mine">Ваши партии</h2>
+    <p class="mut" id="where"></p>
+    <details id="carry"><summary>Перенести партии в другой браузер</summary><div>
+      <p class="mut">В коде рейтинг, список партий, кубок и лига. Партии сложатся, повторов не будет. Незаконченная партия остаётся там, где начата.</p>
+      <button class="alt" id="cCopy" type="button">Скопировать код</button>
+      <p id="cSaid" role="status"></p>
+      <textarea id="cText" rows="4" readonly aria-label="Код ваших партий" hidden></textarea>
+      <label class="lab" for="cIn">Код из другого браузера</label>
+      <textarea id="cIn" rows="3" autocomplete="off" spellcheck="false"></textarea>
+      <button class="alt" id="cAdd" type="button">Добавить партии</button>
+      <p id="cGot" role="status"></p>
+    </div></details>
     <div id="past"></div>
     <p id="foot">Неофициальный тренажёр по модели MESE (МЭКОМ). Не связан с Junior Achievement и организаторами МЭКОМ.</p>
   </div>
@@ -756,14 +768,17 @@ const Scenario = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// Правила вокруг рынка: опрос, прогноз игрока, кредит, причина ошибки прогноза, рейтинг.
+// Правила вокруг рынка: опрос, прогноз игрока, кредит, причина ошибки прогноза, рейтинг, доигрывание без игрока, реплики.
 // Игрок всегда на месте 0. Функции чистые: вход не меняют.
 // ---------------------------------------------------------------------------
 const Game = (() => {
   const M = Model;
   const B = Brain;
+  const C = Scenario;
   const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
+  // Места фирм по РИФ, при равенстве выше та, что раньше в списке
+  const places = F => { const p = []; F.map((_, i) => i).sort((a, b) => F[b].rif - F[a].rif || a - b).forEach((i, k) => { p[i] = k + 1; }); return p; };
 
   // Сводка по соперникам: средняя цена, товар на продажу, маркетинг. D - их решения или отчёты
   function total(S, D) {
@@ -839,7 +854,110 @@ const Game = (() => {
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }
-  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, total, survey, field, guess, can, why, rate };
+
+  // Решение на следующий период, если шкалы не трогать: деньги и цена те же, загрузка новой фабрики та же
+  const carry = (d, K0, K1) => ({ ...d, q: Math.floor(d.q / M.size(K0) * M.size(K1) + 1e-9) });
+  // Доиграть партию без игрока. То же, что закрывать период за периодом, не трогая шкал: первый ход из draft, уже сданные
+  // ходы соперников (sealed) не пересчитываем, не хватает денег - урезаем. Вход: запись партии. Генератор, в конце { D } ходы всех фирм
+  function* autoSteps({ scen, T, seed, e, bots, moves, sealed, minds, draft }) {
+    const sc = C.build(scen, T, seed, e), { S, R } = M.start(bots.length), n = moves.length, out = []; let prev = R, d = draft;
+    moves.forEach((D, i) => { prev = M.step(S, D, sc.real[i + 1]); });
+    for (let t = n + 1; t <= T; t++) {
+      const P = sc.at(t), K = S.firms[ME].K; let D = t === n + 1 && sealed;
+      if (!D) { const g = B.steps({ S, prev, path: sc.seen(t), T, bots, seed, minds }); let r; while (!(r = g.next()).done) yield (t - n - 1 + r.value) / (T - n); D = r.value.D; minds = r.value.minds; }
+      d = tidy(d, S.firms[ME], P); if (!can(S.firms[ME], d, P).ok) d = B.fit(S, ME, d, P);
+      out.push([d, ...D.slice(1)]); prev = M.step(S, out[t - n - 1], sc.real[t]); d = carry(d, K, S.firms[ME].K); yield (t - n) / (T - n);
+    }
+    return { D: out };
+  }
+
+  // Реплики после периода t: лидер и тот, кто на место выше игрока. Лидер вы: второй и третий, вы второй: первый и третий.
+  // Только факты из отчётов t и t - 1, первое подошедшее. «Склад полон» и «не хватило» те же, что в разборе: 15% и 4% товара
+  function says(hist, t) {
+    const F = hist[t].firms, W = hist[t - 1].firms, p = places(F), at = k => p.indexOf(k), me = p[ME], mean = M.sum(F, f => f.c) / F.length;
+    const most = (i, k) => F[i][k] >= 3000 && F.every((f, j) => j === i || f[k] < F[i][k]);
+    return (me === 1 ? [[2, 'below'], [3, 'below']] : me === 2 ? [[1, 'lead'], [3, 'below']] : [[1, 'lead'], [me - 1, 'above']]).map(([k, role]) => {
+      const i = at(k), f = F[i], w = W[i], as = (id, x) => ({ i, role, id, ...x });
+      if (w.inv > .15 * w.goods && f.p < w.p) return as('full', { p: f.p });
+      if (w.lost > .04 * w.goods && f.p > w.p) return as('short', { p: f.p });
+      if (f.c >= 1e4 && f.c >= 1.5 * mean && f.sizeNext > f.size) return as('plant', { c: f.c, size: f.sizeNext });
+      if (most(i, 'r')) return as('rnd', { r: f.r });
+      if (most(i, 'm')) return as('ads', { m: f.m });
+      if (f.q > 0 && F.every((g, j) => j === i || !g.q || g.cu > f.cu)) return as('cheap', { cu: f.cu });
+      return as('sold', { sold: f.sold, p: f.p, profit: f.profit });
+    });
+  }
+  return { E, START, CAP, BONUS: B.BONUS, BLUR, FIRST, places, total, survey, field, guess, can, why, rate, carry, autoSteps, says };
+})();
+
+// ---------------------------------------------------------------------------
+// Лига: сезон из пяти партий с одними соперниками. Чистые функции: всё выводится из зерна и мест прошлого сезона.
+// Сезон s = { no, seed, table, d, names[7], bots[7] = [уровень, стиль], mk[5] рынки, res[5] итоги или null }
+// Итог партии r = { d, pl: '35128476' места по фирмам, rif[8], c[8] в фабрику за периоды 1-2, p[8] цена к рынку в %, rv? цена трёх частей партии }
+// Фирма 0 везде игрок, соперники 1-7, в names и bots они с нуля.
+// ---------------------------------------------------------------------------
+const League = (() => {
+  const B = Brain;
+  const C = Scenario;
+  const G = Game;
+  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 3, DOWN = 2, TOP = 3; // TOP: стол гроссмейстеров
+  const mix = (a, R) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const first = rating => rating < 950 ? 0 : rating < 1200 ? 1 : 2;
+  const zone = (pl, table) => pl <= UP ? 1 : pl > N - DOWN && table > 0 ? -1 : 0;      // за столом гроссмейстеров 1 значит медаль
+  const move = (pl, table) => { const z = zone(pl, table); return z > 0 && table === TOP ? 0 : z; }; // куда садится
+
+  // keep: { место за столом: [имя, [уровень, стиль]] }. Остальные места новые: имена не из прошлого сезона, пока хватает
+  function build(no, seed, table, d, pool, keep, bots, old = []) {
+    const R = B.rng(seed), used = Object.values(keep).map(x => x[0]), free = pool.filter(x => !used.includes(x)), fresh = [...mix(free.filter(x => !old.includes(x)), R), ...mix(free.filter(x => old.includes(x)), R)];
+    return { no, seed, table, d, names: bots.map((_, i) => keep[i] ? keep[i][0] : fresh.shift()), bots: bots.map((b, i) => keep[i] ? keep[i][1] : b), mk: mix(C.LIST.map(x => x.id), R).slice(0, GAMES), res: Array(GAMES).fill(null) };
+  }
+  const seats = (table, seed) => B.seats(table, seed).slice(1).map(b => [b.lv, b.style]);
+  const start = ({ seed, table, pool, d }) => build(1, seed, table, d, pool, {}, seats(table, seed));
+  // Зерно следующего сезона зависит от итоговых мест: разные итоги на двух устройствах дают разные сезоны
+  function next(s, pool, d) {
+    const O = table(s), me = O.find(x => !x.i), go = move(me.place, s.table), at = s.table + go; let h = s.seed | 0; for (const x of O) h = Math.imul(h ^ (x.i + 1), 0x9E3779B1) ^ (h >>> 15);
+    const seed = Math.floor(B.rng(h)() * 0x7fffffff), same = O.filter(x => x.i && move(x.place, s.table) === go).map(x => x.i - 1), keep = {}; let bots;
+    if (!go) { // остались: свои места держат те, кто тоже никуда не ушёл. Освободившиеся перемешиваем между новыми
+      const gone = s.bots.map((_, i) => i).filter(i => !same.includes(i)), sh = mix(gone, B.rng(seed + 1)); bots = s.bots.slice(); gone.forEach((g, i) => { bots[g] = s.bots[sh[i]]; }); same.forEach(i => { keep[i] = [s.names[i], s.bots[i]]; });
+    } else { bots = seats(at, seed); const weak = bots.map((_, i) => i).sort((a, b) => bots[a][0] - bots[b][0] || a - b); same.forEach((i, k) => { keep[weak[k]] = [s.names[i], [bots[weak[k]][0], s.bots[i][1]]]; }); } // перешли вместе: самые слабые места, стиль прежний
+    return build(s.no + 1, seed, at, d, pool, keep, bots, s.names);
+  }
+  // Партия k (0-4) для begin(). id свой у каждого сезона, поэтому партии двух устройств не путаются
+  function game(s, k) { const seed = Math.floor(B.rng(s.seed + (k + 1) * 7919)() * 0x7fffffff); return { id: 'l' + seed, seed, scen: s.mk[k], table: s.table, T, names: s.names, bots: [null, ...s.bots.map(([lv, style]) => ({ lv, style }))], lg: [s.no, k + 1] }; }
+  const cur = s => { const k = s.res.indexOf(null); return k < 0 ? GAMES : k; }; // какая партия на очереди, 5 если сезон сыгран
+
+  // Итог сыгранной партии. Места считаем по точному РИФ: по округлённому они иногда другие
+  function brief(hist, moves, d) {
+    const F = hist[hist.length - 1].firms, n = moves.length, avg = i => { let x = 0; for (let t = 1; t < n; t++) x += moves[t][i].p / hist[t + 1].avgPrice; return Math.round(100 * x / (n - 1) - 100); };
+    return { d, pl: G.places(F).join(''), rif: F.map(f => Math.round(f.rif)), c: F.map((_, i) => Math.round((moves[0][i].c + moves[1][i].c) / 100) * 100), p: F.map((_, i) => avg(i)) };
+  }
+  // Готовый разбор: старт (1-2), середина (3-5), конец (6-8), у каждой части [цена, вложения, цена и выпуск]
+  const costs = r => [[0, 2], [2, 5], [5, 8]].map(([a, b]) => [r.V[a] - r.V[b], ...[0, 1].map(j => r.gain.slice(a, b).reduce((x, g) => x + g[j], 0))].map(Math.round));
+  // Записанный итог не меняем, разбор дописываем
+  const put = (s, k, r) => ({ ...s, res: s.res.map((x, i) => i !== k ? x : x ? (x.rv || !r.rv ? x : { ...x, rv: r.rv }) : r) });
+
+  // Таблица по местам: очки, потом победы, потом сумма РИФ
+  function table(s) {
+    const A = Array.from({ length: N }, (_, i) => { const pos = s.res.map(r => r ? +r.pl[i] : 0); return { i, pos, pts: pos.reduce((a, p) => a + (p ? PTS[p - 1] : 0), 0), wins: pos.filter(p => p === 1).length, rif: s.res.reduce((a, r) => a + (r ? r.rif[i] : 0), 0) }; });
+    return A.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.rif - a.rif || a.i - b.i).map((x, k) => ({ ...x, place: k + 1, zone: zone(k + 1, s.table) }));
+  }
+  // Сколько очков до повышения и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
+  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(UP), safe: s.table ? to(N - DOWN) : 0 }; }
+  // Повадки: средние за сезон. start[0] - игрок
+  function habits(s) { const L = s.res.filter(Boolean), av = (k, i) => L.length ? L.reduce((a, r) => a + r[k][i], 0) / L.length : 0, all = k => Array.from({ length: N }, (_, i) => Math.round(av(k, i))); const start = all('c'); return { games: L.length, price: all('p'), start, rest: Math.round(start.slice(1).reduce((a, b) => a + b) / 7) }; }
+  // Итог сезона: лучшая партия, ближайший по очкам соперник, самая дорогая часть партии (если готово не меньше трёх разборов)
+  function sum(s) {
+    const O = table(s), at = O.findIndex(x => !x.i), me = O[at], L = s.res.map((r, k) => ({ r, k })).filter(x => x.r), best = L.slice().sort((a, b) => a.r.pl[0] - b.r.pl[0] || b.r.rif[0] - a.r.rif[0])[0], near = [O[at - 1], O[at + 1]].filter(Boolean).sort((a, b) => Math.abs(a.pts - me.pts) - Math.abs(b.pts - me.pts) || a.place - b.place)[0], V = L.filter(x => x.r.rv).map(x => x.r.rv);
+    const part = [0, 1, 2].map(p => [0, 1, 2].map(j => V.reduce((a, v) => a + v[p][j], 0))), top = part.indexOf(part.slice().sort((a, b) => b[0] - a[0])[0]);
+    return { best: { k: best.k, pl: +best.r.pl[0] }, near: { i: near.i, above: L.filter(x => x.r.pl[near.i] < x.r.pl[0]).length }, cost: V.length < 3 ? null : { part: top, rif: part[top][0], games: V.length, why: part[top][1] > 1.5 * part[top][2] ? 'inv' : part[top][2] > 1.5 * part[top][1] ? 'ops' : null } };
+  }
+  // Два устройства: больший номер, потом больше сыграно, потом раньше начат. Один сезон: по каждой партии ранний итог
+  function join(a, b) {
+    if (!a || !b) return a || b || null;
+    if (a.seed !== b.seed) { const n = x => x.res.filter(Boolean).length; return [a, b].sort((x, y) => y.no - x.no || n(y) - n(x) || x.d - y.d || x.seed - y.seed)[0]; }
+    return { ...a, d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
+  }
+  return { GAMES, T, PTS, UP, DOWN, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
 })();
 
 // ---------------------------------------------------------------------------
@@ -987,12 +1105,14 @@ const Review = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// Фоновый счёт: ходы соперников и разбор партии. Считаем в Worker, а если его нет, на странице маленькими порциями.
+// Фоновый счёт: ходы соперников, доигрывание без игрока и разбор партии. Считаем в Worker, а если его нет,
+// на странице маленькими порциями.
 // ---------------------------------------------------------------------------
 const Jobs = (() => {
   const B = Brain;
+  const G = Game;
   const R = Review;
-  const STEPS = { decide: x => B.steps(x), review: x => R.steps(x) };
+  const STEPS = { decide: x => B.steps(x), auto: x => G.autoSteps(x), review: x => R.steps(x) };
 
   // Крутит внутри Worker: { x } доля готового, { out } ответ, { err } ошибка счёта
   function serve({ kind, data }, post) {
@@ -1072,6 +1192,7 @@ const PARTS = ['Накопленная прибыль', 'Маркетинг и �
 
 // --- Память: партия, партия дня и рейтинг пишутся в браузер сразу и в аккаунт следом ------
 const kept = {}; // запас на случай, если браузер не даёт хранить данные
+const holds = (() => { try { localStorage.setItem('mekometr.test', '1'); localStorage.removeItem('mekometr.test'); return true; } catch { return false; } })();
 const mem = {
   get(k) { try { return JSON.parse(localStorage.getItem('mekometr.' + k)) ?? kept[k] ?? null; } catch { return kept[k] ?? null; } },
   put(k, v) { kept[k] = v; try { localStorage.setItem('mekometr.' + k, JSON.stringify(v)); } catch { /* остаётся kept */ } },
@@ -1108,25 +1229,43 @@ const cloud = {
 
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
 // cut: до какого момента старые партии уже убраны из списка в base, gone: сколько их было и сколько побед
-const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
-function profile(p) { // испорченные и чужие поля заменяем пустыми, чтобы запись не ломала страницу
+const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null, league: null }, KEEP = 40;
+// Профиль приходит из браузера, из аккаунта и кодом из чужих рук, а потом попадает на страницу. Берём только известные поля
+// нужного вида: числа в пределах, рынки и имена из своих списков. Негодную партию или сезон выбрасываем
+const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, when = x => int(x, 0, 1e14), list = (a, f, n = 1e3) => Array.isArray(a) ? a.slice(0, n).map(f).filter(Boolean) : [];
+const known = id => Scenario.LIST.some(s => s.id === id), nums = (a, n, lim) => Array.isArray(a) && a.length === n && a.every(x => Number.isFinite(x) && Math.abs(x) <= lim);
+const lgOf = x => Array.isArray(x) && int(x[0], 1, 1e4) && int(x[1], 1, League.GAMES) ? { lg: [x[0], x[1]] } : {};
+function played(x) { // строка списка партий
+  if (!x || !when(x.d) || !int(x.table, 0, 3) || !known(x.scen) || !int(x.T, 2, 12) || !int(x.pl, 1, N) || !int(x.delta, -99, 99)) return null;
+  const id = int(x.id, -(2 ** 31), 2 ** 32) || typeof x.id === 'string' && /^[dlo]\d{1,16}$/.test(x.id) ? x.id : 'o' + x.d;
+  return { id, d: x.d, e: int(x.e, 1, 99) ? x.e : 1, seed: int(x.seed, -(2 ** 31), 2 ** 32) ? x.seed : 0, table: x.table, scen: x.scen, T: x.T, hints: x.hints !== false, cup: int(x.cup, 0, 2) ? x.cup : null, ...lgOf(x.lg), pl: x.pl, rif: Number.isFinite(x.rif) && Math.abs(x.rif) < 1e6 ? Math.round(x.rif) : null, delta: x.delta, ...(x.left ? { left: true } : {}) };
+}
+function season(s) {
+  const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || nums(r.rv.flat?.(), 9, 1e6) && r.rv.length === 3);
+  if (!s || !int(s.no, 1, 1e4) || !int(s.seed, 0, 2 ** 32) || !int(s.table, 0, 3) || !when(s.d) || ![s.names, s.bots, s.mk, s.res].every(Array.isArray)) return null;
+  if (s.names.length !== 7 || new Set(s.names).size !== 7 || !s.names.every(x => NAMES.includes(x)) || s.bots.length !== 7 || !s.bots.every(b => Array.isArray(b) && b.length === 2 && int(b[0], 0, 3) && int(b[1], 0, 3)) || s.mk.length !== L.GAMES || new Set(s.mk).size !== L.GAMES || !s.mk.every(known) || s.res.length !== L.GAMES || !s.res.every(res)) return null;
+  return { no: s.no, seed: s.seed, table: s.table, d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
+}
+function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
-  const fin = Number.isFinite, list = (a, f) => Array.isArray(a) ? a.filter(x => x && f(x)) : [];
-  const games = list(p.games, x => fin(x.d) && fin(x.delta) && fin(x.pl) && TABLES[x.table]).map(x => ({ ...x, id: x.id ?? 'o' + x.d, cup: CUP[x.cup] ? x.cup : null })), rating = fin(p.rating) ? p.rating : blank.rating, base = rating - M.sum(games, x => x.delta);
-  const q = { ...blank, ...p, rating, games, base: fin(p.base) ? p.base : base, cut: fin(p.cut) ? p.cut : 0, gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(fin) ? p.gone : blank.gone, cup: CUP[p.cup] ? p.cup : 0, medals: list(p.medals, x => [1, 2, 3].includes(x.pl)), daily: list(p.daily, x => fin(x.no) && fin(x.pl) && Array.isArray(x.pos)), tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : null };
-  return p.v >= 2 ? q : { ...q, v: 2, base, cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: games.length ? 'off' : null }; // первая версия: рейтинг остаётся, номера партий по дате
+  const games = list(p.games, played), rating = Number.isFinite(p.rating) && Math.abs(p.rating) < 1e4 ? Math.round(p.rating) : blank.rating, old = !(p.v >= 2); // old: первая версия, рейтинг в ней остаётся
+  return { v: 2, at: when(p.at) ? p.at : 0, rating, games, base: rating - M.sum(games, x => x.delta), cut: old ? games.length < KEEP ? 0 : games[games.length - 1].d - 1 : when(p.cut) ? p.cut : 0,
+    gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(x => int(x, 0, 1e6)) ? [...p.gone] : [0, 0], cup: int(p.cup, 0, 2) ? p.cup : 0,
+    medals: list(p.medals, x => x && int(x.pl, 1, 3) && when(x.d) && { pl: x.pl, d: x.d, ...(/^l\d{1,16}$/.test(x.id) ? { id: x.id } : {}) }),
+    daily: list(p.daily, x => x && int(x.no, 1, 1e5) && int(x.pl, 1, N) && Number.isFinite(x.rif) && Array.isArray(x.pos) && x.pos.length <= 12 && x.pos.every(y => int(y, 1, N)) && { no: x.no, d: when(x.d) ? x.d : 0, pl: x.pl, rif: Math.round(x.rif), pos: [...x.pos] }),
+    tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : old && games.length ? 'off' : null, league: season(p.league) };
 }
 function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; p.gone = [p.gone[0] + 1, p.gone[1] + (x.pl === 1)]; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
 function join(a, b) { // повторы по id, побеждает ранняя запись
   const old = p => p.games.length ? p.games[p.games.length - 1].d : Infinity, n = (a.at || 0) >= (b.at || 0) ? a : b, m = a.cut !== b.cut ? (a.cut > b.cut ? a : b) : old(a) <= old(b) ? a : b;
   const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
-  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: uniq([...a.medals, ...b.medals], 'd').reverse(), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor });
+  return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: [...a.medals, ...b.medals].sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => (y.id ?? y.d) === (x.id ?? x.d)) === i), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor, league: League.join(a.league, b.league) });
 }
-let PROF = profile(mem.get('profile'));
+let PROF = profile(mem.get('profile')); { const p = mem.get('profile'); if (p?.v > 2) mem.put('profile.v' + p.v, p); } // запись более новой игры не теряем
 const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);
 function blend(p) { // сводим с записью из аккаунта или другой вкладки. true: у нас есть то, чего там нет
   if (!p || !Array.isArray(p.games)) return PROF.games.length > 0;
-  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games);
+  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games) || JSON.stringify(PROF.league) !== JSON.stringify(q.league);
 }
 const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
@@ -1167,6 +1306,43 @@ addEventListener('storage', e => {
   if (!E('home').hidden) home();
 });
 addEventListener('visibilitychange', () => { if (!cloud.ref) return; if (document.hidden) cloud.flushAll(); else cloud.pull().catch(() => {}); });
+
+// --- Перенос партий: профиль одним текстом из браузера в браузер ---------------------------
+// Код это MEKOM2. и base64 от сжатого [сумма, профиль]. Без сжатия метка MEKOM2T. Сумма ловит порчу любого знака
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const pipe = async (bytes, S) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
+async function encode() {
+  const { tutor, ...p } = PROF, zip = typeof CompressionStream === 'function'; let b = new TextEncoder().encode(JSON.stringify([hash(JSON.stringify(p)), p])), s = '';
+  if (zip) b = await pipe(b, CompressionStream); for (const x of b) s += String.fromCharCode(x);
+  return `MEKOM2${zip ? '' : 'T'}.` + btoa(s);
+}
+const CODE = {
+  bad: 'Это не код партий. Скопируйте его целиком, от «MEKOM» до конца.', next: 'Код сделан в более новой версии. Обновите страницу и вставьте ещё раз.',
+  old: 'Этот браузер старый и не прочитает код. Обновите его или откройте игру в другом.'
+};
+async function decode(text) { // профиль или ключ ошибки из CODE
+  const m = text.replace(/\s+/g, '').slice(0, 3e4).match(/MEKOM(\d+)(T?)\.([A-Za-z0-9+/]+=*)/); if (!m || +m[1] < 2) return 'bad';
+  if (+m[1] > 2) return 'next'; if (!m[2] && typeof DecompressionStream !== 'function') return 'old';
+  try {
+    const raw = Uint8Array.from(atob(m[3]), c => c.charCodeAt(0)), [h, p] = JSON.parse(new TextDecoder().decode(m[2] ? raw : await pipe(raw, DecompressionStream)));
+    return hash(JSON.stringify(p)) === h ? p : 'bad';
+  } catch { return 'bad'; }
+}
+let code = ''; // готовим заранее: Safari пускает в буфер только сразу из нажатия, а сжатие идёт не сразу
+const ready = async () => { code = ''; if (E('carry').open) code = await encode(); };
+E('carry').ontoggle = ready;
+E('cCopy').onclick = async () => {
+  const say = E('cSaid'), box = E('cText'); box.hidden = true;
+  try { if (!code) throw 0; await navigator.clipboard.writeText(code); say.textContent = 'Скопировано. Откройте игру в другом браузере и вставьте код в этом же месте.'; } catch {
+    if (!code) code = await encode();
+    say.textContent = 'Скопировать не получилось. Выделите код и скопируйте сами.'; box.hidden = false; box.value = code; box.focus(); box.select();
+  }
+};
+E('cAdd').onclick = async () => {
+  const p = await decode(E('cIn').value), say = E('cGot'); if (typeof p === 'string') { say.textContent = CODE[p]; return; }
+  const had = new Set(PROF.games.map(x => x.id)); blend(p); mem.set('profile', PROF); PROF = mem.get('profile'); const n = PROF.games.filter(x => !had.has(x.id)).length;
+  say.textContent = n ? `${plu(n, 'Добавлена', 'Добавлено', 'Добавлено')} ${n} ${plu(n, 'партия', 'партии', 'партий')}. Рейтинг теперь ${num(PROF.rating)}.` : 'Новых партий в коде нет, всё уже здесь.'; E('cIn').value = ''; home();
+};
 
 // --- Соперники считают в фоне и сдают решения раньше игрока -----------------------
 let job = null;
@@ -1657,7 +1833,9 @@ function home() {
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
   const L = PROF.games, m = PROF.medals.map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
-  E('past').innerHTML = `<h2>Ваши партии</h2><p class="mut">${cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.'}</p>${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
+  E('where').textContent = cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : holds ? 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.' : 'Браузер не хранит данные: закроете страницу, и партии пропадут.';
+  E('cCopy').hidden = !n && !PROF.league; ready();
+  E('past').innerHTML = `${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
   const b = Q('button', E('past')); if (b) b.onclick = () => { all = true; home(); };
 }
 // Прибор на обложке
