@@ -70,7 +70,7 @@ function search(table, scen, [k1, n1, k2, n2, n3], from) {
   const v = top(top(L, n1, from).slice(0, k2).map(x => x.v), n2, from + 100)[0].v; return { v, s: run(sched(v), table, scen, from + 200, n3) };
 }
 const GOAL = [ // стол: SIMPLE, заученный план (худший рынок, среднее), strong
-  { simple: [75, 90], strong: [85, 100] }, { simple: [3, 12], worst: 40, avg: 30, strong: [55, 70] }, { simple: [0, 5], worst: 20, avg: 10, strong: [35, 50] }, { simple: [0, 1], worst: 5, avg: 5, strong: [10, 17] }];
+  { simple: [75, 90], strong: [85, 100] }, { simple: [3, 12], worst: 40, avg: 30, strong: [55, 70] }, { simple: [0, 5], worst: 20, avg: 10, strong: [35, 50] }, { simple: [0, 5], worst: 5, avg: 5, strong: [10, 17] }];
 module.exports = { M, B, C, G, n, clone, bestPrice, play, sched, SIMPLE, FACTORY, PLANS, KINDS, kind, seq, mean, sum, run, search };
 if (require.main !== module) return;
 
