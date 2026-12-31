@@ -13,7 +13,7 @@ function finish() {
     });
     Object.assign(G.result, { delta: first ? delta : 0, capped: first && capped, twice: !first, rating: PROF.rating });
   }
-  save(); show('final');
+  save(); final.fresh = true; show('final');
 }
 // Лучший ход периода при тех же инвестициях и НИОКР, когда чужие решения уже известны
 function bestMove(t) {
@@ -26,7 +26,7 @@ function bestMove(t) {
 // Цена и выпуск по периодам: считаем, только когда блок открыли
 function byPeriod() {
   const an = G.moves.map((_, i) => { const b = bestMove(i + 1), x = G.hist[i + 1].firms[ME]; return { t: i + 1, x, b, miss: Math.max(0, b.x.profit - x.profit) }; }), miss = an.reduce((s, a) => s + a.miss, 0), td = (l, v) => `<td data-l="${l}">${v}</td>`;
-  return `<p class="mut" style="margin:6px 0">Лучшие цена, выпуск и маркетинг каждого периода, если инвестиции и НИОКР оставить вашими. Товар на складе считается за часть прибыли, поэтому лучший ход иногда приносит меньше денег сразу. Всего упущено ${usd(miss)}.</p><table class="stack"><thead><tr><th>Ваш ход → лучший</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Прибыль</th></tr></thead><tbody>${an.map(({ t, x, b }) => `<tr>${td('', 'Период ' + t)}${td('Цена', `<span>$${x.p} → <b>$${b.d.p}</b></span>`)}${td('Выпуск', `<span>${num(x.q)} → <b>${num(b.d.q)}</b></span>`)}${td('Маркетинг', `<span>${usd(x.m)} → <b>${usd(b.d.m)}</b></span>`)}${td('Прибыль', `<span><span class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</span> → <b>${usd(b.x.profit)}</b></span>`)}</tr>`).join('')}</tbody></table>`;
+  return `<p class="mut">Лучшие цена, выпуск и маркетинг каждого периода, если инвестиции и НИОКР оставить вашими. Товар на складе считается за часть прибыли, поэтому лучший ход иногда приносит меньше денег сразу. Всего упущено ${usd(miss)}.</p><table class="stack"><thead><tr><th>Ваш ход → лучший</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Прибыль</th></tr></thead><tbody>${an.map(({ t, x, b }) => `<tr>${td('', 'Период ' + t)}${td('Цена', `<span>$${x.p} → <b>$${b.d.p}</b></span>`)}${td('Выпуск', `<span>${num(x.q)} → <b>${num(b.d.q)}</b></span>`)}${td('Маркетинг', `<span>${usd(x.m)} → <b>${usd(b.d.m)}</b></span>`)}${td('Прибыль', `<span><span class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</span> → <b>${usd(b.x.profit)}</b></span>`)}</tr>`).join('')}</tbody></table>`;
 }
 // Заголовок финала, пояснение и чёрная кнопка: повтор, партия дня, кубок, лига, обычная партия
 function headline(pl, me) {
@@ -47,27 +47,77 @@ function headline(pl, me) {
 // В скольких периодах не хватило товара (nl) и сколько раз осталось лишнее (ov)
 const missed = H => ({ nl: H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov: H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length });
 const outcome = () => { const x = E('outcome'); if (x && !x.hidden) x.innerHTML = `<h2>Итог сезона</h2><ul class="why">${seasonSum(PROF.league).map(t => `<li>${t}</li>`).join('')}</ul>`; };
+const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`;
 function final() {
-  if (!G.done) { autoplay(); return; }
-  const R = last(), { o, p } = ranks(R), pl = p[ME], w = o[0], me = R.firms[ME], H = G.hist.slice(1), sumM = (i, k) => G.moves.reduce((s, D) => s + D[i][k], 0), cmp = (a, b) => a > b * 1.25 || b > a * 1.25;
+  dock(); if (!G.done) { autoplay(); return; }
+  const R = last(), { o, p } = ranks(R), pl = p[ME], w = o[0], H = G.hist.slice(1), sumM = (i, k) => G.moves.reduce((s, D) => s + D[i][k], 0), cmp = (a, b) => a > b * 1.25 || b > a * 1.25;
   const lost = M.sum(H, h => h.firms[ME].lost * h.firms[ME].p), { nl, ov } = missed(H), times = n => `${n} ${plu(n, 'раз', 'раза', 'раз')}`, W = [];
   if (w !== ME) { const x = [['НИОКР', 'r'], ['маркетинг', 'm'], ['инвестиции', 'c']].filter(([, k]) => cmp(sumM(ME, k), sumM(w, k))).map(([n, k]) => `${n} ${usd(sumM(w, k))} против ваших ${usd(sumM(ME, k))}`); if (x.length) W.push(`Победитель, «${esc(nameOf(w))}», вкладывал иначе: ${x.join(', ')}.`); }
   if (nl) W.push(`${times(nl)} не хватило товара, мимо прошло заказов на ${usd(lost)}. Цена была низкой или выпуск маленьким.`);
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
-  const mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx * .98).toFixed(1)}%"></b><i style="width:${(100 * b / mx * .98).toFixed(1)}%"></i>`; };
-  const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`, { h, p: text, b, go, over } = headline(pl, me), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0;
-  E('final').innerHTML = `<div class="podium house"><h1>${h}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${b}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div>${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="link" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}</div>
-  <section id="outcome" ${over ? '' : 'hidden'}></section>
-  <section id="rev"></section>
-  ${mine ? `<h2>Таблица сезона</h2><div class="box" id="ftable" style="margin-top:12px">${standings(s)}</div>` : ''}
-  <h2>Итоговая таблица${mine ? ' партии' : ''}</h2><div class="box" style="margin-top:12px"><div class="key"><span>накопленная прибыль</span><span class="o">остальные пять показателей</span></div><div class="bars">${o.map((i, k) => `<div class="${i === ME ? 'me' : ''}"><span>${k + 1}</span><b>${esc(nameOf(i))}</b><div class="tr">${bar(R.firms[i])}</div><em>${num(R.firms[i].rif)}</em></div>`).join('')}</div></div>${W.length ? `<ul class="why">${W.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-  ${fold('dP', 'Лучшая цена и выпуск при ваших вложениях')}${fold('dC', 'Графики партии')}${fold('dD', 'Решения всех фирм')}`;
+  const mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx).toFixed(1)}%"></b><i style="width:${(100 * b / mx).toFixed(1)}%"></i>`; };
+  const { h, p: text, b, go, over } = headline(pl, R.firms[ME]), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0, n = G.T + (mine ? 1 : 0), stop = f => Array.from({ length: n + 1 }, (_, k) => `<li>${f(k)}</li>`).join('');
+  final.pts = mine ? League.table(s).reduce((a, x) => { a.t[x.i] = x.pts; a.pl[x.i] = x.place; return a; }, { t: [], pl: [] }) : null;
+  E('final').innerHTML = `<div class="duo"><div class="fin podium">
+    <header class="top"><b class="logo">МЭКОМ</b><span class="mode">${text.includes(G.sc.s.name) ? '' : placeView()}</span><button class="lamp" type="button" data-lamp></button></header>
+    <div class="ttl"><h1>${h}</h1><p>${text}</p></div>
+    <div class="vw"><div class="view" aria-hidden="true"></div><p id="fcap" hidden>Контур: лучший ход</p><ol class="eight" id="f8"></ol></div>
+    <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Проиграть партию</button></div>
+    <div class="rule" style="--n:${n + 1}"><i>Место</i><ol id="rP">${stop(k => k > G.T ? final.pts.pl[ME] : k ? ranks(G.hist[k]).p[ME] : '')}</ol><i>Период</i><ol id="rT">${stop(k => k > G.T ? 'сезон' : k || 'старт')}</ol><div><input type="range" id="fR" min="0" max="${n}" step="1" aria-label="Период партии на макете"></div></div>
+  </div>
+  <div class="tale">
+    <div class="acts"><button class="go" type="button" id="fN">${b}</button><div class="row">${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="alt" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div></div>
+    <section id="outcome" ${over ? '' : 'hidden'}></section>
+    <section id="rev"></section>
+  </div></div>
+  <div class="tale more">
+    ${mine ? `<section><h2>Таблица сезона</h2><div id="ftable">${standings(s)}</div></section>` : ''}
+    <section><h2>Итоговая таблица${mine ? ' партии' : ''}</h2><ol class="bars">${o.map((i, k) => `<li class="${i === ME ? 'me' : ''}"><span>${k + 1}</span><b>${esc(nameOf(i))}</b><div class="tr" aria-hidden="true">${bar(R.firms[i])}</div><em>${num(R.firms[i].rif)}</em></li>`).join('')}</ol><p class="key"><span>накопленная прибыль</span><span class="o">остальные пять показателей РИФ</span></p>${W.length ? `<ul class="why">${W.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</section>
+    <section>${fold('dP', 'Лучшая цена и выпуск при ваших вложениях')}${fold('dC', 'Графики партии')}${fold('dD', 'Решения всех фирм')}</section>
+  </div>`;
   if (over) outcome(); E('fH').onclick = () => { calm(); G = null; show('home'); }; E('fN').onclick = go; if (E('fA')) E('fA').onclick = again; if (E('fC')) { const g = G; E('fC').onclick = e => copy(e.target, invite(g, pl, g.result.rif), 'Вызов скопирован, отправьте его другу'); }
-  let fv = G.T; const all = () => { const D = Q('div', E('dD')), H = G.hist[fv]; D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === fv}">${i + 1}</button>`).join('')}</div><div class="box scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`; };
-  const fill1 = { dP: D => { D.innerHTML = `<div class="box">${byPeriod()}</div>`; }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: all };
+  const fill1 = { dP: D => { D.innerHTML = byPeriod(); }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: every };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
-  E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { fv = +b.dataset.f; all(); Q(`[data-f="${fv}"]`, E('dD')).focus(); } };
-  review();
+  E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
+  E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').hidden = !Stage.ok || still.matches; E('fplay').onclick = () => play(n);
+  Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
+  const end = over ? n : G.T, first = final.fresh; final.fresh = false; reel(end); Stage.shot('final', Q('.view', E('final')), 1.2); if (first) play(end); // камера встаёт по конечным высотам табличек
 }
+// Решения всех фирм в периоде, который стоит на линейке
+function every() {
+  const D = Q('div', E('dD')), k = cl(at, 1, G.T), H = G.hist[k];
+  D.innerHTML = `<div class="pers"><span class="mut">Период</span>${G.moves.map((_, i) => `<button type="button" data-f="${i + 1}" aria-pressed="${i + 1 === k}">${i + 1}</button>`).join('')}</div><div class="scroll"><table><thead><tr><th class="name">Фирма</th><th>Цена</th><th>Выпуск</th><th>Маркетинг</th><th>Инвестиции</th><th>НИОКР</th><th>Заказы</th><th>Продано</th><th>Прибыль</th><th>РИФ</th></tr></thead><tbody>${ranks(H).o.map(i => { const x = H.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td class="name"><b>${esc(nameOf(i))}</b></td><td>$${x.p}</td><td>${num(x.q)}</td><td>${usd(x.m)}</td><td>${usd(x.c)}</td><td>${usd(x.r)}</td><td>${num(x.orders)}</td><td>${num(x.sold)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td>${num(x.rif)}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+// --- Линейка: партия от старта до конца ------------------------------------------------------
+// at: что на макете. 0 старт, 1..T периоды, T + 1 очки сезона. Контур лучшего хода виден, только когда период выбрал игрок
+let at = 0;
+function reel(v, by) {
+  if (!E('fR')) return; const R = G.hist[Math.min(v, G.T)], { o, p } = ranks(R), x = R.firms[ME], P = v > G.T ? final.pts : null, k = by && !P ? v : 0, b = k && G.review ? G.review.best[k - 1] : null; at = v;
+  const say = P ? stand(PROF.league, after(League.cur(PROF.league))) : v ? `${v === G.T ? 'Конец партии' : 'Период ' + v}: ${nth(p[ME])} место, РИФ ${num(x.rif)}` : 'Старт: все восемь фирм одинаковые';
+  E('fnow').textContent = say; E('fR').value = v; E('fR').setAttribute('aria-valuetext', say); E('fR').style.setProperty('--x', `calc(7px + (100% - 14px) * ${(v / +E('fR').max).toFixed(4)})`);
+  for (const l of ['rP', 'rT']) [...E(l).children].forEach((e, i) => { e.className = i === v ? 'on' : i < v ? 'was' : ''; });
+  Stage.names(R.firms.map((_, i) => nameOf(i)), P && P.pl); Stage.show(R, { lost: x.lost || 0 });
+  if (!v) Stage.signs('none'); else if (P) Stage.signs('points', { t: P.t, h: P.t.map(y => Math.max(1, y)) }); else Stage.signs('place', { t: p, h: R.firms.map(f => Math.max(1, f.rif)) });
+  let note = null; if (b) { // чем лучший ход отличается: сколько мощности и НИОКР
+    const S = G.snaps[k - 1].firms[ME], cap = M.size(S.K + b.c - G.sc.at(k).dep * S.K), more = Math.round(cap - x.sizeNext), r = Math.round((b.r - G.moves[k - 1][ME].r) / 100) * 100;
+    Stage.best({ cap, lab: S.Hr + b.r, mkt: b.m }); note = { wire: Math.abs(more) > 9 ? `${more > 0 ? '+' : '−'}${pcs(Math.abs(more))}` : '', lab: Math.abs(r) > 99 ? (r > 0 ? '+' : '') + usd(r) : '' };
+  } else Stage.best(null);
+  Stage.note(note); E('fcap').hidden = !b || !Stage.ok;
+  if (!Stage.ok) E('f8').innerHTML = o.map((i, j) => `<li class="${i === ME ? 'me' : ''}"><b>${v ? j + 1 : ''}</b><span>${esc(nameOf(i))}</span><em>${P ? pts(P.t[i]) : `РИФ ${num(R.firms[i].rif)}`}</em></li>`).join('');
+  if (k && verdict.choose) verdict.choose(k); if (E('dD').open) every();
+}
+// Проиграть до отметки n. Без макета и в режиме «меньше движения» сразу конец
+function play(n) { const g = G, d = Math.min(.27, 2.2 / n); reel(0); for (let k = 1; k <= n; k++) Stage.after(.4 + k * d, () => { if (G === g && E('fR')) reel(k); }); }
+E('final').addEventListener('pointerdown', () => { if (Stage.busy) Stage.skip(); });
+// На телефоне макет вместе с линейкой прилипает к верху, пока на экране разбор: для этого он стоит внутри шапки финала
+const slim = matchMedia('(max-width:699px)'), berth = E('stage').parentNode;
+function dock(on) {
+  const s = E('stage'), f = Q('.fin', E('final')), to = on && f && slim.matches ? f : berth; if (s.parentNode !== to) to.prepend(s);
+  if (on && f) root.style.setProperty('--pin', Q('.vw', f).offsetTop + 'px');
+}
+for (const [q, e] of [[slim, 'change'], [window, 'resize']]) q.addEventListener(e, () => { if (!E('final').hidden) dock(true); });
+document.fonts?.ready.then(() => { if (!E('final').hidden) dock(true); });
+
 function cupGame(k, o = form()) { const c = CUP[k]; begin({ name: o.name, table: c.table, scen: c.scen[Math.floor(Math.random() * c.scen.length)], T: 8, timer: o.timer, hints: o.hints, cup: k }); }
 
