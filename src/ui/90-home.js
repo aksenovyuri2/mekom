@@ -29,7 +29,7 @@ function home() {
   E('score').hidden = !score; E('score').textContent = score.replace(' · ', ', ');
   for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
-  E('ct').textContent = v.title; E('cp').innerHTML = v.text + rest(v, 'cl'); home.tick = v.clock ? () => { E('cl').textContent = left(v.clock); } : null;
+  E('ct').textContent = v.title; E('cp').innerHTML = v.text + (side && !open && !v.clock ? '' : rest(v, 'cl')); home.tick = v.clock ? () => { E('cl').textContent = left(v.clock); } : null;
   E('go').textContent = v.go; E('go').className = side ? 'alt' : 'go'; E('more').textContent = v.more; E('more').setAttribute('aria-expanded', open);
   // место главного действия занято вызовом или сезоном: быстрая партия уходит в нижний ряд, к остальным режимам
   { const F = E('form'), low = side && !open, a = document.activeElement; if (low !== (F.parentNode === E('strip'))) { if (low) E('strip').prepend(F); else E('season').after(F); if (F.contains(a)) a.focus({ preventScroll: true }); } }
