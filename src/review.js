@@ -64,7 +64,8 @@ const Review = (() => {
     return best;
   }
 
-  // Генератор: yield доля готового, в конце { V, best, gain, worst }
+  // Генератор: yield доля готового, в конце { V, best, gain, worst, start, next }.
+  // start: цена первых двух периодов вместе, next: самый дорогой период начиная с третьего
   function* steps({ scen, T, seed, e, moves }, seeds = SEEDS) {
     const sc = C.build(scen, T, seed, e), S = M.start(moves[0].length).S, snaps = []; let rep;
     for (let t = 1; t <= T; t++) { snaps.push({ ...S, firms: S.firms.map(f => ({ ...f })) }); rep = M.step(S, moves[t - 1], sc.real[t]); }
@@ -83,8 +84,8 @@ const Review = (() => {
       for (const keys of [['c', 'r'], ['u', 'm', 'z']]) row.push(Math.max(0, (yield* seek(run, k, [mine(k), ...sols[k + 1]], len(PART, T - k + 1), B.rng(77 + k), keys)) - V[k]));
       gain.push(row);
     }
-    let worst = 1; for (let k = 2; k <= T; k++) if (V[k - 1] - V[k] > V[worst - 1] - V[worst]) worst = k;
-    return { V, best, gain, worst };
+    const top = from => { let w = from; for (let k = from; k <= T; k++) if (V[k - 1] - V[k] > V[w - 1] - V[w]) w = k; return w; };
+    return { V, best, gain, worst: top(1), start: V[0] - V[2], next: top(3) };
   }
   const run = (x, seeds) => { const g = steps(x, seeds); let r; while (!(r = g.next()).done); return r.value; };
   return { steps, run, replayer };

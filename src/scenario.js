@@ -8,7 +8,7 @@ const Scenario = (() => {
   const mix = (a, b, x) => a + (b - a) * Math.min(1, Math.max(0, x));
   const LIST = [
     { id: 'classic', name: 'Классика', w: [70, 15, 15], noise: 0,
-      about: 'Условия не меняются до конца партии. Покупатель прежде всего смотрит на цену.',
+      about: 'Условия не меняются, новостей нет. Чистый расчёт: хороший план здесь работает раз за разом.',
       f: () => ({ d: 1 }) },
     { id: 'brands', name: 'Сила бренда', w: [40, 30, 30], noise: .04,
       about: 'Маркетинг и НИОКР продают почти так же сильно, как низкая цена. Вложения большие, цены высокие.',
@@ -91,11 +91,13 @@ const Scenario = (() => {
     return { s, plan, real, seen, w, at: t => plan[t], news: list.map(({ t, id, title, text, tag }) => ({ t, id, title, text, tag })) };
   }
 
-  // Партия дня: одна на всех, сутки по Москве (UTC+3), первая 31 декабря 2026 года
+  // Партия дня: одна на всех, сутки по Москве (UTC+3), первая 31 декабря 2026 года. В будни «Городской турнир»,
+  // в выходные «Финал чемпионата». Рынки по кругу, «Классика» каждое второе воскресенье: за столом послабее её берёт один и тот же план
   const DAY = 864e5, MSK = 108e5, FIRST = Date.UTC(2026, 11, 31) / DAY, mod = (a, n) => (a % n + n) % n;
   function daily(ms) {
     const day = Math.floor((ms + MSK) / DAY), no = day - FIRST + 1, L = Scenario.DAILY, week = mod(day + 4, 7); // 0 - воскресенье, 6 - суббота
-    return { no, seed: Math.floor(B.rng(no * 7919 + 2027)() * 0x7fffffff), table: week % 6 ? 1 : 2, scen: L[mod(no - 1, L.length)], T: 6, left: (day + 1) * DAY - MSK - ms };
+    const calm = L.includes('classic') && !week && !mod(Math.floor(no / 7), 2), ring = L.filter(x => x !== 'classic');
+    return { no, seed: Math.floor(B.rng(no * 7919 + 2027)() * 0x7fffffff), table: week % 6 ? 1 : 2, scen: calm ? 'classic' : ring[mod(no - 1, ring.length)], T: 6, left: (day + 1) * DAY - MSK - ms };
   }
   // NEWS: false выключает новости. Менять здесь, в ядре: Worker собирает рынок сам и правок со страницы не увидит
   return { LIST, EVENTS, build, daily, NEWS: true, DAILY: ['brands', 'boom', 'tight', 'tech', 'fog', 'classic'] };
