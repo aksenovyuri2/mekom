@@ -81,8 +81,8 @@ function final() {
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { reel(+b.dataset.f, true); Q(`[data-f="${b.dataset.f}"]`, E('dD')).focus(); } };
   E('fR').oninput = e => { const v = +e.target.value; Stage.skip(); reel(v, true); }; E('fplay').onclick = () => play(n);
-  Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true); review();
-  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
+  Q('[data-lamp]', E('final')).onclick = Q('[data-lamp]', E('game')).onclick; lamp(); dock(true);
+  const first = final.fresh; final.fresh = false; at = over ? n : G.T; byHand = near = false; eye = 0; review(); finalStage(); if (first) play(at); // камера встаёт по конечным высотам табличек
 }
 // Макет финала: то, что стоит на линейке. Зовём ещё раз, когда макет поднялся после загрузки страницы
 function finalStage(d = 1.2) {
