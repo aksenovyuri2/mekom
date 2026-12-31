@@ -2020,7 +2020,8 @@ E('untutor').onclick = () => tutor(false);
 // --- Вызов другу: та же партия и итог одной ссылкой ------------------------------------------
 // В ссылке только числа, их разбирает Call.read. Текст из чужой ссылки на страницу не попадает.
 // Пойманный код лежит в браузере, пока вызов не приняли или не закрыли. Партия вызова: id с буквы c, поэтому сезон и чужие слоты целы
-const LOST = { bad: 'Ссылка неполная. Попросите друга скопировать её ещё раз.', old: 'Вызов сделан в другой версии игры, такую партию уже не собрать. Попросите новую ссылку.' };
+const LOST = { bad: 'Ссылка неполная. Попросите друга скопировать её ещё раз.', old: 'Вызов сделан в другой версии игры, такую партию уже не собрать. Попросите новую ссылку.',
+  next: 'Вызов сделан в более новой версии. Обновите страницу и откройте ссылку ещё раз.' };
 let oops = ''; // сообщение вместо карточки: ссылка не читается или своя же
 const game3 = g => `${TABLES[g.table].n}, «${market(g.scen)}», ${pers1(g.T)}`, bare = (n, e = 'е') => `${n}-${e}`; // в текст для друга идёт обычный дефис
 const dare = (g, pl, rif) => { const code = Call.pack({ ...g, id: g.kind !== 'call' ? g.id : g.call.seat ? 'l' + g.seed : g.seed, result: { pl, rif } }, NAMES); return code && SITE + '#' + code; };
@@ -2031,7 +2032,7 @@ function catchCall() {
   const h = location.hash; if (!/^#v/.test(h)) return false;
   try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
   const x = Call.read(h, NAMES), g = held('game'); forget();
-  if (x.err) oops = LOST[x.err] || LOST.old; else if (!(g && !g.done && g.id === callId(x))) mem.put('call', { code: h.slice(1) }); // уже играем её: карточка не нужна
+  if (x.err) oops = LOST[x.err]; else if (!(g && !g.done && g.id === callId(x))) mem.put('call', { code: h.slice(1) }); // уже играем её: карточка не нужна
   return true;
 }
 const accept = x => fresh('game', () => { const f = form(); forget(); begin({ ...x.game, id: callId(x), kind: 'call', call: { ...x.was, seat: !!x.game.names }, name: f.name, timer: f.timer, hints: f.hints }); });
