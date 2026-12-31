@@ -56,7 +56,7 @@ function final() {
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
   const mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx * .98).toFixed(1)}%"></b><i style="width:${(100 * b / mx * .98).toFixed(1)}%"></i>`; };
   const fold = (id, n) => `<details id="${id}"><summary>${n}</summary><div></div></details>`, { h, p: text, b, go, over } = headline(pl, me), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0;
-  E('final').innerHTML = `<div class="podium house"><h1>${h}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${b}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div>${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="link" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}</div>
+  E('final').innerHTML = `<div class="view" aria-hidden="true"></div><div class="podium"><h1>${h}</h1><p>${text}</p><div class="row"><button class="go" type="button" id="fN">${b}</button>${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div>${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="link" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}</div>
   <section id="outcome" ${over ? '' : 'hidden'}></section>
   <section id="rev"></section>
   ${mine ? `<h2>Таблица сезона</h2><div class="box" id="ftable" style="margin-top:12px">${standings(s)}</div>` : ''}
@@ -67,7 +67,9 @@ function final() {
   const fill1 = { dP: D => { D.innerHTML = `<div class="box">${byPeriod()}</div>`; }, dC: D => { D.innerHTML = tCharts(); drawAll(D, G.hist); }, dD: all };
   for (const k in fill1) E(k).ontoggle = e => { const D = Q('div', e.target); if (e.target.open && !D.innerHTML) fill1[k](D); };
   E('dD').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { fv = +b.dataset.f; all(); Q(`[data-f="${fv}"]`, E('dD')).focus(); } };
-  review();
+  finalStage(); review();
 }
+// Макет финала: последний период, на табличках места
+function finalStage(tau) { const R = last(), pl = ranks(R).p; Stage.names(R.firms.map((_, i) => nameOf(i))); Stage.mood({}); Stage.show(R, { lost: 0 }, tau); Stage.signs('place', { t: pl, h: R.firms.map(x => Math.max(1, x.rif)) }); Stage.face(0); Stage.shot('final', Q('.view', E('final')), 1.4); }
 function cupGame(k, o = form()) { const c = CUP[k]; begin({ name: o.name, table: c.table, scen: c.scen[Math.floor(Math.random() * c.scen.length)], T: 8, timer: o.timer, hints: o.hints, cup: k }); }
 

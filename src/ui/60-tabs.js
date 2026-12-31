@@ -1,23 +1,6 @@
-// --- Верхняя строка, новости, вкладки ---------------------------------------------
-function steps() {
-  const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = placeView(); clock();
-}
-// Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
-function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
-setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
-function news() {
-  const v = marketView(), n = v.news; E('flash').hidden = !v.flash; E('flash').textContent = v.flash;
-  E('event').hidden = !n; if (n) E('event').innerHTML = `<small>Новость периода ${v.t}</small><h3>${n.title}</h3><p>${n.text} Знают все восемь фирм.</p>`;
-  E('news').innerHTML = `<b>Период ${v.t} из ${v.T}.</b> ${v.demand}. ${v.bank}. ${v.taste}.`;
-}
-const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
-function tabs() { E('tabs').innerHTML = TABS().map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
-E('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.id.slice(2); tabs(); pane(); E('t-' + tab).focus(); } };
-E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = L.indexOf(tab), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { tab = L[(i + d + L.length) % L.length]; tabs(); pane(); E('t-' + tab).focus(); } };
-const curV = () => view ?? G.hist.length - 1;
-const pers = from => { const n = G.hist.length; return n - from < 2 ? '' : `<div class="pers"><span class="mut">Период</span>${G.hist.map((_, i) => i < from ? '' : `<button type="button" data-v="${i}" aria-pressed="${i === curV()}">${i || 'старт'}</button>`).join('')}</div>`; };
-E('pane').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = +b.dataset.v; if (view === G.hist.length - 1) view = null; pane(); Q(`[data-v="${curV()}"]`, E('pane'))?.focus(); } };
+// --- Разделы. Шапка, вкладки, чёрточки периодов и таблица фирм в 45-top.js --------------------
+const pers = () => ''; // период листают чёрточками в шапке
+E('pane').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = +b.dataset.v; if (view === G.hist.length - 1) view = null; leaf(); Q(`[data-v="${curV()}"]`, E('pane'))?.focus(); } };
 
 function pane(live) {
   if (live && tab === 'guess') { guessLive(); return; }

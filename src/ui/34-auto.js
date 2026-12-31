@@ -8,7 +8,7 @@ function askAlone(k, title, text) {
 }
 // Экран ожидания: заголовок и полоса. Отдаёт функцию, которой говорят, сколько готово
 function waiting(text) {
-  E('final').innerHTML = `<div class="podium house"><h1 role="status">${text(0)}</h1><div class="wait"><i></i></div></div>`;
+  E('final').innerHTML = `<div class="view" aria-hidden="true"></div><div class="podium"><h1 role="status">${text(0)}</h1><div class="wait"><i></i></div></div>`; Stage.shot('final', Q('.view', E('final')));
   return x => { const h = Q('h1', E('final')), b = Q('.wait i', E('final')); if (h && b) { h.textContent = text(x); b.style.width = pct(x); } };
 }
 function autoplay() {
