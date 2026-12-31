@@ -55,22 +55,23 @@ const Game = (() => {
     return { ok: broke ? !(d.q || d.m || d.c || d.r) : need <= hard, need, hard, broke };
   }
 
-  // Почему прогноз не сошёлся. Подставляем в прогноз то, что вышло на деле, по одному и смотрим,
-  // что сильнее всего сдвигает заказы в сторону факта
+  // Почему прогноз не сошёлся. Подставляем в него то, что вышло на деле, по одному числу и смотрим, что сильнее
+  // всего двигает заказы в сторону факта. id: null, если ни одно не объясняет и пятой части расхождения:
+  // средние опрос угадал, но соперники разделили их между собой иначе.
   // was и now: числа для текста, у demand это спрос в долях от исходного
   function why({ S, prev, path, T, as, d, D, real }) {
     as = as || total(S, prev.firms);
-    const P = path[S.t + 1], a = total(S, D), was = { ...as, demand: P.idx }, now = { ...a, demand: real.idx };
-    const firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d), Q).firms[ME];
-    const fc = firm(as, P), fact = M.step(copy(S), [d, ...D.slice(1)], real).firms[ME], gap = fact.orders - fc.orders, near = (x, y) => Math.abs(x - y) < .05 * Math.abs(y);
+    const P = path[S.t + 1], a = total(S, D), firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d), Q).firms[ME];
+    const fc = firm(as, P), fact = M.step(copy(S), [d, ...D.slice(1)], real).firms[ME], gap = fact.orders - fc.orders, near = (x, y) => x === y || Math.abs(x - y) < .05 * Math.abs(y);
+    // причину, у которой «ждали» и «вышло» на экране совпадут, не называем
     const list = [
-      { id: 'price', k: 'p', same: Math.round(as.p) === Math.round(a.p), x: firm({ ...as, p: a.p }, P) },
-      { id: 'goods', k: 'g', same: Math.abs(a.g / as.g - 1) < .01, x: firm({ ...as, g: a.g }, P) },
-      { id: 'ads', k: 'm', same: Math.abs(a.m - as.m) < 500, x: firm({ ...as, m: a.m }, P) },
-      { id: 'demand', k: 'demand', same: Math.abs(real.idx / P.idx - 1) < .005, x: firm(as, { ...P, idx: real.idx, demand: real.demand }) }
-    ].map(z => ({ ...z, v: (z.x.orders - fc.orders) * (gap < 0 ? -1 : 1) - (z.same ? 1e9 : 0) })).sort((x, y) => y.v - x.v)[0];
-    const same = near(fact.orders, fc.orders) && near(fact.profit, fc.profit);
-    return { ok: same || (fact.orders === fc.orders && fact.profit === fc.profit), id: list.id, was: was[list.k], now: now[list.k] };
+      { id: 'price', was: as.p, now: a.p, on: Math.round(as.p) !== Math.round(a.p), x: firm({ ...as, p: a.p }, P) },
+      { id: 'goods', was: as.g, now: a.g, on: Math.abs(a.g - as.g) >= .01 * as.g, x: firm({ ...as, g: a.g }, P) },
+      { id: 'ads', was: as.m, now: a.m, on: Math.abs(a.m - as.m) >= 500, x: firm({ ...as, m: a.m }, P) },
+      { id: 'demand', was: P.idx, now: real.idx, on: Math.abs(real.idx - P.idx) >= .005 * P.idx, x: firm(as, { ...P, idx: real.idx, demand: real.demand }) }
+    ].map(z => ({ ...z, part: z.on && gap ? (z.x.orders - fc.orders) / gap : 0 })).sort((x, y) => y.part - x.part)[0];
+    const ok = near(fact.orders, fc.orders) && near(fact.profit, fc.profit);
+    return list.part >= .2 ? { ok, id: list.id, was: list.was, now: list.now } : { ok, id: null, was: null, now: null };
   }
 
   // Рейтинг после партии: доля обойдённых соперников против ожидаемой. Победа не поднимает его выше потолка стола
