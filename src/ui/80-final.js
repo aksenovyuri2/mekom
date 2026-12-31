@@ -57,14 +57,14 @@ function final() {
   if (nl) W.push(`${times(nl)} не хватило товара, мимо прошло заказов на ${usd(lost)}. Цена была низкой или выпуск маленьким.`);
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
   const mx = Math.max(...R.firms.map(f => Math.max(1, f.rif))), bar = f => { const a = Math.max(0, f.parts[0]), b = f.rif - f.parts[0]; return `<b style="width:${(100 * a / mx).toFixed(1)}%"></b><i style="width:${(100 * b / mx).toFixed(1)}%"></i>`; };
-  const { h, p: text, b, go, over } = headline(pl, R.firms[ME]), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0, n = G.T + (mine ? 1 : 0), stop = f => Array.from({ length: n + 1 }, (_, k) => `<li>${f(k)}</li>`).join('');
+  const { h, p: text, b, go, over } = headline(pl, R.firms[ME]), s = PROF.league, mine = G.kind === 'league' && spot(s, G) >= 0, n = G.T + (mine ? 1 : 0), cells = f => Array.from({ length: n + 1 }, (_, k) => `<li>${f(k)}</li>`).join('');
   final.pts = mine ? League.table(s).reduce((a, x) => { a.t[x.i] = x.pts; a.pl[x.i] = x.place; return a; }, { t: [], pl: [] }) : null;
   E('final').innerHTML = `<div class="duo"><div class="fin podium">
     <header class="top"><b class="logo">МЭКОМ</b><span class="mode">${text.includes(G.sc.s.name) ? '' : placeView()}</span><button class="lamp" type="button" data-lamp></button></header>
     <div class="ttl"><h1>${h}</h1><p>${text}</p></div>
     <div class="vw"><div class="view" aria-hidden="true"></div><p id="fcap" hidden>Контур: лучший ход</p><ol class="eight" id="f8"></ol></div>
     <div class="now"><p id="fnow"></p><button class="link" type="button" id="fplay">Смотреть с начала</button></div>
-    <div class="rule" style="--n:${n + 1}"><i>Место</i><ol id="rP">${stop(k => k > G.T ? final.pts.pl[ME] : k ? ranks(G.hist[k]).p[ME] : '')}</ol><i>Период</i><ol id="rT">${stop(k => k > G.T ? 'сезон' : k || 'старт')}</ol><div><input type="range" id="fR" min="0" max="${n}" step="1" aria-label="Период партии на макете"></div></div>
+    <div class="rule" style="--n:${n + 1}"><i>Место</i><ol id="rP">${cells(k => k > G.T ? final.pts.pl[ME] : k ? ranks(G.hist[k]).p[ME] : '')}</ol><i>Период</i><ol id="rT">${cells(k => k > G.T ? 'сезон' : k || 'старт')}</ol><div><input type="range" id="fR" min="0" max="${n}" step="1" aria-label="Период партии на макете"></div></div>
   </div>
   <div class="tale">
     <div class="acts"><button class="go" type="button" id="fN">${b}</button><div class="row">${G.e === Game.E ? '<button class="alt" type="button" id="fA">Повторить эту партию</button>' : ''}${['free', 'cup', 'league'].includes(G.kind) && dare(G, pl, G.result.rif) ? '<button class="alt" type="button" id="fC">Вызвать друга на эту же партию</button>' : ''}<button class="alt" type="button" id="fH">На главную</button></div></div>
