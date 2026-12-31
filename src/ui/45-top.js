@@ -9,13 +9,15 @@ function steps() {
   const t = G.S.t + 1, now = phase === 'done' ? t - 1 : t; // «Период 5» и яркая чёрточка всегда об одном
   E('wt').innerHTML = `Период ${now} <small>из ${G.T}</small>`;
   E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${k < now ? 'ok' : k === now ? 'on' : ''}" ${k === now ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
-  E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0], ...(w[1] ? w[1].split(', ') : []).map(x => ', ' + x)]); // запятая уходит вместе со своей частью
+  E('steps').style.setProperty('--n', G.T); E('mode').innerHTML = parts(placeView().split(', ').map((x, i) => (i ? ', ' : '') + x)); // запятая уходит вместе со своей частью
   E('mode').title = placeView(); clock(); fitTop();
 }
-// «Городской турнир, «Перегрев»» занимает место, которое осталось в шапке от вкладок или от периода с часами. Не влезла и первая часть: строки нет
+// Где играем: место, которое осталось в шапке от вкладок или от периода с часами. Сначала шрифт уже, чтобы влезло всё, потом хвост прячется кусками.
+// Первая часть видна всегда, в крайнем случае с многоточием
 function fitTop() {
-  const m = E('mode'); if (E('game').hidden || phoneQ.matches) return; m.style.marginLeft = Math.ceil((wideQ.matches ? E('tabs') : E('when')).getBoundingClientRect().right - m.parentNode.getBoundingClientRect().left + 22) + 'px';
-  m.style.visibility = m.firstChild && m.firstChild.offsetWidth > m.clientWidth ? 'hidden' : ''; for (const e of m.children) e.style.visibility = e.offsetTop > m.firstChild.offsetTop + 4 ? 'hidden' : '';
+  const m = E('mode'), a = m.firstChild; if (E('game').hidden || phoneQ.matches || !a) return; m.style.marginLeft = Math.ceil((wideQ.matches ? E('tabs') : E('when')).getBoundingClientRect().right - m.parentNode.getBoundingClientRect().left + 22) + 'px';
+  const set = k => { m.style.fontStretch = k ? k + '%' : ''; }, low = e => e.offsetTop > a.offsetTop + 4, whole = () => a.scrollWidth <= a.clientWidth + 1, K = [0, 71, 67, 63, 59], all = [...m.children];
+  let k = K.find(x => { set(x); return whole() && !all.some(low); }); if (k == null) k = K.find(x => { set(x); return whole(); }); set(k ?? 59); for (const e of all) e.style.visibility = low(e) ? 'hidden' : '';
 }
 addEventListener('resize', fitTop); document.fonts?.ready.then(() => { if (G) fitTop(); });
 E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
@@ -35,11 +37,14 @@ E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = Math.max(0, L.
 const curV = () => view ?? G.hist.length - 1;
 
 // Раздел k в правой колонке. keep: оставить выбранный период
-function openSheet(k, keep) { tab = k; if (!keep) view = null; if (k !== 'spy') who = 0; else if (!who) who = ranks(last()).o.find(i => i !== ME); sheet = true; E('sheet').hidden = false; E('desk').hidden = E('done').hidden = true; E('game').classList.add('open'); tabs(); leaf(); E('sheet').scrollTop = 0; aim(); if (!sideQ.matches) scrollTo(0, 0); }
+// Фокус: откуда открыли раздел, туда и вернётся. Кнопки перерисовываются, поэтому ищем их заново. С итога периода всегда на «К периоду»
+let from = null, put = ''; // put: вкладка, на которую фокус поставили мы, потому что место нажатия скрылось
+const trace = e => !e || e === document.body || E('sheet').contains(e) ? null : e.id ? () => E(e.id) : e.dataset.v ? () => Q(`[data-v="${e.dataset.v}"]`, E('steps')) : () => e, seen1 = e => e && e.offsetParent ? e : null;
+function openSheet(k, keep) { const a = trace(document.activeElement); if (!sheet) { from = a; put = ''; } tab = k; if (!keep) view = null; if (k !== 'spy') who = 0; else if (!who) who = ranks(last()).o.find(i => i !== ME); sheet = true; E('sheet').hidden = false; E('desk').hidden = E('done').hidden = true; E('game').classList.add('open'); tabs(); leaf(); E('sheet').scrollTop = 0; aim(); if (!sideQ.matches) scrollTo(0, 0); if (a && !seen1(document.activeElement)) { const b = seen1(a()); if (!b) put = 't-' + k; (b || E('t-' + k)).focus({ preventScroll: true }); } }
 // Раздел тот же, а период или фирма другие
 function leaf() { steps(); pane(); board(); stage(); }
-function shutSheet() { if (!sheet) return; sheet = false; view = null; who = 0; E('sheet').hidden = true; E('done').hidden = !phase; E('desk').hidden = !!phase; E('game').classList.remove('open'); steps(); tabs(); board(); stage(); aim(); if (!sideQ.matches) scrollTo(0, 0); }
-E('back').onclick = () => { const k = tab; shutSheet(); (phase ? E('nextB') : E('t-' + k))?.focus({ preventScroll: true }); };
+function shutSheet() { if (!sheet) return; const k = tab, a = document.activeElement, to = a === document.body ? null : a.id && a.id === put ? from : trace(a) || from; sheet = false; view = null; who = 0; E('sheet').hidden = true; E('done').hidden = !phase; E('desk').hidden = !!phase; E('game').classList.remove('open'); steps(); tabs(); board(); stage(); aim(); if (!sideQ.matches) scrollTo(0, 0); if (phase || to) (phase ? E('nextB') : seen1(to()) || E('t-' + k))?.focus({ preventScroll: true }); }
+E('back').onclick = shutSheet;
 addEventListener('keydown', e => { if (e.key === 'Escape' && !E('game').hidden && !E('dlg').open) { if (sheet) shutSheet(); else Stage.skip(); } });
 Stage.onpick = i => { if (E('game').hidden || !G) return; if (Stage.busy) { Stage.skip(); return; } if (i < 0) shutSheet(); else if (i && G.hist.length > 1) { who = i; openSheet('spy', true); } else openSheet('firm', true); };
 
