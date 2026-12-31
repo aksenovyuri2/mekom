@@ -279,17 +279,19 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     if (S.zoom) { const a = (front * 45 - az) * R, up = Math.min(76, r.h * .2); s *= S.zoom; cx = r.x + r.w / 2 - Math.sin(a) * 9 * s * .8; cy = r.y + up + (r.h - up) * .56 - Math.cos(a) * 9 * se * s * .9; st.box = { x: r.x + 6, y: r.y + up, w: r.w - 12, h: r.h - up - 16 }; }
     st.sign = sign; st.rod = Math.max(.017, .5 / s); return { az, el: S.el, s, cx, cy, lens: S.lens, foc: S.foc };
   }
+  // Размер карточек зависит от камеры, а камера от высоты карточек: считаем дважды
+  function plan(tau) { const c = frame(); if (!vals) return c; scale(tau); return frame(); }
   const turning = () => tweens.some(w => w.turn); let av = null;
   // Заголовок с классом avoid лежит поверх блока макета, имена его обходят
   function shy() { const e = [...document.querySelectorAll('.avoid')].find(x => x.offsetParent), b = e && box0.getBoundingClientRect(), r = e && e.getBoundingClientRect(); av = r && r.width ? { x: r.right - b.left + 10, y0: r.top - b.top, y1: r.bottom - b.top } : null; }
   // spin: полный оборот стола за столько секунд. Пока он идёт, другие вызовы меняют всё, кроме угла
   function shot(k, el, d, spin) {
-    if (k) shotK = k; if (el !== undefined) el0 = el; if (!box0) return; shy(); st.spin = 0; const c = frame(), a = st.cam.az, t = calm.matches ? 0 : d ?? .9; c.az = a + ((c.az - a) % 360 + 540) % 360 - 180;
+    if (k) shotK = k; if (el !== undefined) el0 = el; if (!box0) return; shy(); st.spin = 0; const c = plan(calm.matches ? 0 : .2), a = st.cam.az, t = calm.matches ? 0 : d ?? .9; c.az = a + ((c.az - a) % 360 + 540) % 360 - 180;
     if (t && spin) { tween(st.cam, { az: c.az + 360 }, spin, 'turn'); tweens[tweens.length - 1].turn = true; delete c.az; } else if (t && turning()) delete c.az; tween(st.cam, c, t, 'soft'); tween(st, { win: SHOT[shotK].zoom ? 1 : 0 }, t); label8();
   }
   // Размер экрана или блока изменился: ставим сразу, без пролёта
   function fit() { if (!box0) return; const w = box0.clientWidth, h = box0.clientHeight, d = devicePixelRatio; if (!w || !h) return; if (w !== W || h !== H || d !== fit.d) { fit.d = d; size(w, h); } st.edge = h < innerHeight - 8 ? 46 / h : 0; // холст ниже окна: его нижний край растворяется в странице
-     shy(); tweens = tweens.filter(t => t.o !== st.cam); const c = frame(), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
+     shy(); tweens = tweens.filter(t => t.o !== st.cam); const c = plan(0), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
 
   // --- Подписи вокруг острова и пометки у вашего завода --------------------------------------
   const at = (e, x, y, ax, ay) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${ax.toFixed(1)}%,${ay}%)`; };
@@ -354,7 +356,12 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   let vals = null;
   function scale(tau) { // очень большие заводы, башни и цены: ужимаем масштаб сразу у всех восьми, числа остаются честными
     const F8 = st.firms, bays = Math.max(...F8.map(f => Math.max(f.cap.to, f.next.to)), st.best?.cap || 0) / BAY, fl = Math.max(...F8.map(f => Math.max(f.lab.to, f.labNext.to)), st.best?.lab || 0) / FLOOR; to(st.bay, Math.min(1, Math.sqrt(26 / Math.max(1, bays))), tau); to(st.floor, Math.min(.29, 5.4 / Math.max(1, fl)), tau);
-    const v = st.kind === 'price' ? F8.map(f => f.price.to) : vals || F8.map(() => 1), mx = Math.max(1, ...v), k = st.kind === 'price' ? Math.min(.046, 4.6 / mx) : 3.9 / mx; F8.forEach((f, i) => to(f.h, st.kind === 'none' ? 0 : .95 + k * Math.max(0, v[i]), tau));
+    const v = st.kind === 'price' ? F8.map(f => f.price.to) : vals || F8.map(() => 1), mx = Math.max(1, ...v), k = st.kind === 'price' ? Math.min(.046, 4.6 / mx) : 3.9 / mx, up = v.map(x => st.kind === 'none' ? 0 : .95 + k * Math.max(0, x)); if (vals) apart(up); F8.forEach((f, i) => to(f.h, up[i], tau));
+  }
+  // Карточки мест и очков бок о бок читаются как одно число («1» и «8» как 18). Ту, что выше на экране, поднимаем, пока они не разойдутся
+  function apart(up) {
+    const S = SHOT[shotK], az = AZ + S.da + front * 45, ce = Math.cos(S.el * R), se = Math.sin(S.el * R), [hw, hh] = half(st.sign, 1), w = 2 * hw, h = 2 * hh * ce, seen = [];
+    up.map((u, i) => ({ i, x: SIGN * Math.sin((i * 45 - az) * R), y: u * ce - SIGN * Math.cos((i * 45 - az) * R) * se, u })).sort((p, q) => p.y - q.y).forEach(p => { const y0 = p.y; for (const q of seen) { const dx = Math.abs(p.x - q.x), need = dx < w + .15 ? h + .2 : dx < w * 1.7 ? h * .7 : 0; if (need && p.y - q.y < need) p.y = q.y + need; } up[p.i] += (p.y - y0) / ce; seen.push(p); });
   }
   function show(R, me = {}, tau = .16) {
     if (calm.matches) tau = 0; R0 = R; const { all, ...mine } = me;
