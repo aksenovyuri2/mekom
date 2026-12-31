@@ -8,10 +8,11 @@ const League = (() => {
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
   const G = typeof Game !== 'undefined' ? Game : require('./game.js').Game;
-  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 3, DOWN = 2, TOP = 3; // TOP: стол гроссмейстеров
+  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 4, DOWN = 2, TOP = 3, MEDALS = 3; // TOP: стол гроссмейстеров, наверх там некуда, вместо этого медали
   const mix = (a, R) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const first = rating => rating < 950 ? 0 : rating < 1200 ? 1 : 2;
-  const zone = (pl, table) => pl <= UP ? 1 : pl > N - DOWN && table > 0 ? -1 : 0;      // за столом гроссмейстеров 1 значит медаль
+  const high = table => table === TOP ? MEDALS : UP; // сколько мест в верхней зоне
+  const zone = (pl, table) => pl <= high(table) ? 1 : pl > N - DOWN && table > 0 ? -1 : 0; // у гроссмейстеров 1 значит медаль
   const move = (pl, table) => { const z = zone(pl, table); return z > 0 && table === TOP ? 0 : z; }; // куда садится
 
   // keep: { место за столом: [имя, [уровень, стиль]] }. Остальные места новые: имена не из прошлого сезона, пока хватает
@@ -41,16 +42,16 @@ const League = (() => {
   }
   // Готовый разбор: старт (1-2), середина (3-5), конец (6-8), у каждой части [цена, вложения, цена и выпуск]
   const costs = r => [[0, 2], [2, 5], [5, 8]].map(([a, b]) => [r.V[a] - r.V[b], ...[0, 1].map(j => r.gain.slice(a, b).reduce((x, g) => x + g[j], 0))].map(Math.round));
-  // Записанный итог не меняем, разбор дописываем
-  const put = (s, k, r) => ({ ...s, res: s.res.map((x, i) => i !== k ? x : x ? (x.rv || !r.rv ? x : { ...x, rv: r.rv }) : r) });
+  // Записанный итог не меняем, разбор дописываем. Разбор без итога не записываем: у партии не было бы мест
+  const put = (s, k, r) => ({ ...s, res: s.res.map((x, i) => i !== k ? x : x ? (x.rv || !r.rv ? x : { ...x, rv: r.rv }) : r.pl ? r : x) });
 
   // Таблица по местам: очки, потом победы, потом сумма РИФ
   function table(s) {
     const A = Array.from({ length: N }, (_, i) => { const pos = s.res.map(r => r ? +r.pl[i] : 0); return { i, pos, pts: pos.reduce((a, p) => a + (p ? PTS[p - 1] : 0), 0), wins: pos.filter(p => p === 1).length, rif: s.res.reduce((a, r) => a + (r ? r.rif[i] : 0), 0) }; });
     return A.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.rif - a.rif || a.i - b.i).map((x, k) => ({ ...x, place: k + 1, zone: zone(k + 1, s.table) }));
   }
-  // Сколько очков до повышения и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
-  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(UP), safe: s.table ? to(N - DOWN) : 0 }; }
+  // Сколько очков до повышения (у гроссмейстеров до медали) и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
+  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(high(s.table)), safe: s.table ? to(N - DOWN) : 0 }; }
   // Повадки: средние за сезон. start[0] - игрок
   function habits(s) { const L = s.res.filter(Boolean), av = (k, i) => L.length ? L.reduce((a, r) => a + r[k][i], 0) / L.length : 0, all = k => Array.from({ length: N }, (_, i) => Math.round(av(k, i))); const start = all('c'); return { games: L.length, price: all('p'), start, rest: Math.round(start.slice(1).reduce((a, b) => a + b) / 7) }; }
   // Итог сезона: лучшая партия, ближайший по очкам соперник, самая дорогая часть партии (если готово не меньше трёх разборов)
@@ -65,6 +66,6 @@ const League = (() => {
     if (a.seed !== b.seed) { const n = x => x.res.filter(Boolean).length; return [a, b].sort((x, y) => y.no - x.no || n(y) - n(x) || x.d - y.d || x.seed - y.seed)[0]; }
     return { ...a, d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
   }
-  return { GAMES, T, PTS, UP, DOWN, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
+  return { GAMES, T, PTS, UP, DOWN, MEDALS, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
 })();
 if (typeof module !== 'undefined') module.exports = { League };

@@ -1,5 +1,5 @@
 // Модель против опубликованного отчёта MESE и баланс на случайных партиях
-const { M, B, C, ok, finite } = require('./check.js');
+const { M, B, C, G, ok, finite } = require('./check.js');
 const near = (a, b, e, name) => ok(Math.abs(a - b) <= e, `${name}: ${(+a).toFixed(2)} против ${b} в отчёте`);
 // Эталон: опубликованный отчёт MESE на 6 фирм (тот же рынок, 168 000 $ мощностей делится на 6)
 const n = 6, P = { ...M.BASE, demand: 62.5 * 8 / 6 };
@@ -16,7 +16,7 @@ near(f.net, 13503 - 7254, 3, 'деньги минус займы'); near(f.order
 const z = M.start(8); ok(z.R.firms.every(x => x.rif === 100 && x.profit === z.R.firms[0].profit), 'на старте все восемь фирм равны, РИФ 100');
 // Активы равны обязательствам: фабрика + склад + деньги - накопленная прибыль не меняются никогда
 { const R = B.rng(1), upTo = x => Math.floor(R() * x), any = (...a) => a[upTo(a.length)], of = f => f.K + f.invC + f.net - f.ret, base = of(z.S.firms[0]); let bad = 0, odd = 0, count = 0;
-  for (let g = 0; g < 1500; g++) { const T = any(6, 8, 10, 12), sc = C.build(any(...C.LIST).id, T, g, any(2, undefined)), S = M.start(8).S, wild = g % 2;
+  for (let g = 0; g < 1500; g++) { const T = any(6, 8, 10, 12), sc = C.build(any(...C.LIST).id, T, g, any(G.E, undefined)), S = M.start(8).S, wild = g % 2;
     for (let t = 1; t <= T; t++) { const R = M.step(S, S.firms.map(f => { const s = Math.floor(f.K / 40); return wild ? { p: any(1, 200, 1 + upTo(200)), q: any(0, s, upTo(s + 1)), m: any(0, 5e4, upTo(9e3)), c: any(0, 5e4, upTo(9e3)), r: any(0, 5e4, upTo(9e3)) } : { p: 15 + upTo(70), q: upTo(s + 1), m: upTo(9e3), c: upTo(9e3), r: upTo(9e3) }; }), sc.real[t]);
       R.firms.forEach((x, i) => { const f = S.firms[i]; count++; bad += Math.abs(of(f) - base) > 1e-6 * Math.max(1, Math.abs(f.net)); odd += !finite(x) || x.sold < 0 || x.inv < 0 || x.sold > x.goods || x.parts.some((v, j) => j && (v < -1e-9 || v > 20 + 1e-9)); }); } }
   ok(!bad, `баланс сходится: ${count} отчётов на случайных партиях`); ok(!odd, 'в них нет NaN, склад не отрицательный, части РИФ в пределах 0..20'); }

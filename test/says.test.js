@@ -13,7 +13,7 @@ function look(hist, into) {
     for (const x of L) { into[x.id] = (into[x.id] || 0) + 1; facts += !fair(x, hist, t); keys += Object.keys(x).join() !== 'i,role,id,' + KEYS[x.id]; order += ['full', 'short', 'plant', 'rnd', 'ads', 'cheap'].slice(0, ['full', 'short', 'plant', 'rnd', 'ads', 'cheap', 'sold'].indexOf(x.id)).some(id => { const f = F[x.i]; return fair({ i: x.i, id, p: f.p, c: f.c, size: f.sizeNext, r: f.r, m: f.m, cu: f.cu }, hist, t) && (id !== 'cheap' || f.q > 0) && (id !== 'short' || hist[t - 1].firms[x.i].lost > .04 * hist[t - 1].firms[x.i].goods); }); }
     if (was) pure += JSON.stringify([hist[t - 1], hist[t]]) !== was; }
 }
-for (let g = 0; g < 300; g++) { const T = [6, 8, 10, 12][g % 4], sc = C.build(C.LIST[g % 6].id, T, g, 2), { S, R: z } = M.start(8), hist = [z]; // случайные решения: крайности встречаются чаще, чем у ботов
+for (let g = 0; g < 300; g++) { const T = [6, 8, 10, 12][g % 4], sc = C.build(C.LIST[g % 6].id, T, g, G.E), { S, R: z } = M.start(8), hist = [z]; // случайные решения: крайности встречаются чаще, чем у ботов
   for (let t = 1; t <= T; t++) hist.push(M.step(S, S.firms.map((f, i) => { const s = Math.floor(f.K / 40), d = { p: 20 + upTo(60), q: R() < .08 ? 0 : upTo(s + 1), m: R() < .3 ? 0 : upTo(15e3), c: R() < .2 ? 1e4 + upTo(15e3) : upTo(6e3), r: R() < .3 ? 0 : upTo(15e3) }; return G.can(f, d, sc.at(t)).ok ? d : B.fit(S, i, d, sc.at(t)); }), sc.real[t])); look(hist, count); }
 for (let g = 0; g < 24; g++) look(play({ scen: C.LIST[g % 6].id, seed: 600 + g * 7, table: g % 4, who: rule(SIMPLE) }).hist, bots);
 const share = c => { const all = Object.values(c).reduce((a, b) => a + b); return Object.entries(c).map(([k, v]) => k + ' ' + Math.round(100 * v / all) + '%').join(', '); };

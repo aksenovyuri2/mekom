@@ -1,5 +1,5 @@
 // Новости посреди партии: правила выпадения, тексты, кто и когда о них знает. Партия дня
-const { C, ok, clone, same, play } = require('./check.js');
+const { C, G, ok, clone, same, play } = require('./check.js');
 const LEN = [6, 8, 10, 12], TAG = { chain: 'спрос −20%', kit: 'спрос +15%', state: 'спрос +25%', fair: 'скоро спрос +50%', holiday: 'спрос −25%', bank: 'кредит +$15\u00a0000', thrift: 'цена важнее', review: 'НИОКР важнее', market: 'маркетинг важнее' }, WHEN = { 6: [[3, 4]], 8: [[3, 4], [5, 7]], 10: [[3, 5], [6, 9]], 12: [[3, 5], [6, 8], [9, 11]] }, TASTE = ['thrift', 'review', 'market'], N = 600;
 // Что новость id, вышедшая в периоде t, делает с условиями периода k. Записано заново по заданию, чтобы сверить с src/scenario.js
 const EFFECT = {
@@ -10,7 +10,7 @@ const close = (a, b) => ['idx', 'demand', 'limit', 'wP', 'wM', 'wR', 'rate', 'ta
 
 let quiet = 0, count = 0, when = 0, twin = 0, taste = 0, sums = 0, range = 0, words = 0, early = 0, late = 0, facts = 0, json = 0; const freq = {}, all = {};
 for (const s of C.LIST) for (const T of LEN) for (let g = 0; g < N; g++) {
-  const seed = g * 7717 + T, sc = C.build(s.id, T, seed, 2), old = C.build(s.id, T, seed), ids = sc.news.map(n => n.id), base = t => old.seen(t);
+  const seed = g * 7717 + T, sc = C.build(s.id, T, seed, G.E), old = C.build(s.id, T, seed), ids = sc.news.map(n => n.id), base = t => old.seen(t);
   if (s.id === 'classic') { quiet += sc.news.length > 0; continue; }
   count += sc.news.length !== WHEN[T].length; when += sc.news.some((n, i) => n.t < WHEN[T][i][0] || n.t > WHEN[T][i][1]); twin += new Set(ids).size !== ids.length;
   taste += ids.length > 1 && ids.filter(x => TASTE.includes(x)).length !== 1; ids.forEach(x => { freq[s.id + x] = (freq[s.id + x] || 0) + 1; all[x] = (all[x] || 0) + 1; });
@@ -27,7 +27,7 @@ ok(!twin, 'две одинаковые за партию не выпадают')
 ok(!words, 'в тексте о вкусах стоят те же веса, что в условиях, короткие метки по заданию'); ok(!early, 'at(t) и seen(t)[t] совпадают'); ok(!late, 'в seen(t) вошли все вышедшие новости и ни одной будущей'); ok(!facts, 'real[t]: все новости, шум спроса прежний'); ok(!json, 'новости и условия переживают JSON');
 ok(Object.keys(all).length === 9 && Math.min(...Object.values(all)) > .04 * Object.values(all).reduce((a, b) => a + b), 'выпадают все девять: ' + Object.entries(all).map(([k, v]) => k + ' ' + (100 * v / Object.values(all).reduce((a, b) => a + b)).toFixed(0) + '%').join(', '));
 ok(!freq.techreview && freq.techmarket > 0, 'на «Гонке технологий» журнал не выходит: НИОКР весил бы 58%');
-{ C.NEWS = false; const sc = C.build('boom', 8, 5, 2), off = !sc.news.length && close(sc.at(8), C.build('boom', 8, 5).at(8)); C.NEWS = true; ok(off && C.build('boom', 8, 5, 2).news.length === 2, 'Scenario.NEWS = false выключает новости'); }
+{ C.NEWS = false; const sc = C.build('boom', 8, 5, G.E), off = !sc.news.length && close(sc.at(8), C.build('boom', 8, 5).at(8)); C.NEWS = true; ok(off && C.build('boom', 8, 5, G.E).news.length === 2, 'Scenario.NEWS = false выключает новости'); }
 
 // Боты: до новости ходят так же, как без неё, с её выходом иначе
 { let before = 0, after = 0, n = 0; for (const [i, scen] of ['brands', 'tight', 'tech', 'fog'].entries()) {
