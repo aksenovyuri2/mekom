@@ -17,8 +17,9 @@ DEC.forEach(d => {
   n.addEventListener('blur', () => { if (G) { fill(); touched(); } });
   n.addEventListener('keydown', e => { const b = d.k === 'p' ? 1 : d.k === 'q' ? 10 : 100, st = e.key === 'ArrowUp' ? b : e.key === 'ArrowDown' ? -b : 0; if (st) { e.preventDefault(); G.draft[d.k] = cl(G.draft[d.k] + st, d.min, d.max); fill(); touched(); } if (e.key === 'Enter') n.blur(); });
 });
-// Ввод: запятая и точка отделяют дробь, «к» и «тыс» умножают на тысячу. Непонятное и пустое не принимаем, остаётся прежнее значение
-function read(s) { const m = s.replace(/[\s$]/g, '').match(/^(\d+(?:[.,]\d*)?|[.,]\d+)(к|k|т|тыс\.?)?$/i); return m ? Math.round(parseFloat(m[1].replace(',', '.')) * (m[2] ? 1000 : 1)) : null; }
+// Ввод: запятая и точка отделяют дробь, а перед ровно тремя цифрами тысячи (12,000), «к» и «тыс» умножают на тысячу.
+// Непонятное и пустое не принимаем, остаётся прежнее значение
+function read(s) { const m = s.replace(/^([\s$]*[1-9]\d?\d?)[.,](\d{3})\s*$/, '$1$2').replace(/[\s$]/g, '').match(/^(\d+(?:[.,]\d*)?|[.,]\d+)(к|k|т|тыс\.?)?$/i); return m ? Math.round(parseFloat(m[1].replace(',', '.')) * (m[2] ? 1000 : 1)) : null; }
 const seek = d => { E('s-' + d.k).value = cl(d.to(Math.max(d.k === 'p' ? 5 : 0, G.draft[d.k])), 0, 1000); say(d); };
 const say = d => { const v = G.draft[d.k]; E('s-' + d.k).setAttribute('aria-valuetext', d.k === 'q' ? `${num(v)} ${plu(v, 'штука', 'штуки', 'штук')}, ${pct(v / sizeNow())} мощности` : usd(v)); };
 function fill() { DEC.forEach(d => { E('n-' + d.k).value = num(G.draft[d.k]); seek(d); }); }

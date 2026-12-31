@@ -37,11 +37,12 @@ const cloud = {
 // Рейтинг = base + сумма delta по списку партий. Так партия, сыгранная или брошенная на двух устройствах, считается один раз.
 // cut: до какого момента старые партии уже убраны из списка в base, gone: сколько их было и сколько побед
 const blank = { v: 2, rating: Game.START, base: Game.START, cut: 0, gone: [0, 0], games: [], cup: 0, medals: [], daily: [], tutor: null }, KEEP = 40;
-function profile(p) {
+function profile(p) { // испорченные и чужие поля заменяем пустыми, чтобы запись не ломала страницу
   if (!p || !Array.isArray(p.games)) return { ...blank };
-  if (p.v >= 2) return { ...blank, ...p };
-  const games = p.games.map(x => ({ id: 'o' + x.d, ...x })); // первая версия: рейтинг остаётся, номера партий по дате
-  return { ...blank, ...p, v: 2, games, base: p.rating - M.sum(games, x => x.delta), cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: 'off' };
+  const fin = Number.isFinite, list = (a, f) => Array.isArray(a) ? a.filter(x => x && f(x)) : [];
+  const games = list(p.games, x => fin(x.d) && fin(x.delta) && fin(x.pl) && TABLES[x.table]).map(x => ({ ...x, id: x.id ?? 'o' + x.d, cup: CUP[x.cup] ? x.cup : null })), rating = fin(p.rating) ? p.rating : blank.rating, base = rating - M.sum(games, x => x.delta);
+  const q = { ...blank, ...p, rating, games, base: fin(p.base) ? p.base : base, cut: fin(p.cut) ? p.cut : 0, gone: Array.isArray(p.gone) && p.gone.length === 2 && p.gone.every(fin) ? p.gone : blank.gone, cup: CUP[p.cup] ? p.cup : 0, medals: list(p.medals, x => [1, 2, 3].includes(x.pl)), daily: list(p.daily, x => fin(x.no) && fin(x.pl) && Array.isArray(x.pos)), tutor: p.tutor === 'on' || p.tutor === 'off' ? p.tutor : null };
+  return p.v >= 2 ? q : { ...q, v: 2, base, cut: games.length < KEEP ? 0 : games[games.length - 1].d - 1, tutor: games.length ? 'off' : null }; // первая версия: рейтинг остаётся, номера партий по дате
 }
 function trim(p) { while (p.games.length > KEEP) { const x = p.games.pop(); p.base += x.delta; p.cut = x.d; p.gone = [p.gone[0] + 1, p.gone[1] + (x.pl === 1)]; } p.rating = p.base + M.sum(p.games, x => x.delta); return p; }
 function join(a, b) { // повторы по id, побеждает ранняя запись
@@ -72,7 +73,7 @@ const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); }
 const ahead = (a, b) => a && b && a.id === b.id && (a.born ?? 0) === (b.born ?? 0) && Array.isArray(a.moves) && Array.isArray(b.moves) && (a.moves.length > b.moves.length || !!a.done && !b.done);
 function unpack(o) {
   if (o && o.v === 1) o = { ...o, v: 2, e: 1, id: o.seed, kind: o.cup != null ? 'cup' : 'free', minds: null, fc: [], till: o.timer ? Date.now() + (o.left ?? o.timer * 60) * 1000 : 0 };
-  if (!o || o.v !== 2 || !Array.isArray(o.moves)) return null;
+  if (!o || o.v !== 2 || ![o.moves, o.names, o.bots].every(Array.isArray) || !TABLES[o.table] || !(o.T >= 2 && o.T <= 12) || o.cup != null && !CUP[o.cup] || !(o.draft && 'p' in o.draft) || o.done && !o.result) return null;
   try {
     const g = { ...o, sc: Scenario.build(o.scen, o.T, o.seed, o.e) }, z = M.start(N);
     g.S = z.S; g.hist = [z.R]; g.snaps = [];
