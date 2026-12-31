@@ -19,7 +19,7 @@ E('form').onsubmit = e => e.preventDefault(); E('firm').onkeydown = e => { if (e
 E('more').onclick = () => { open = !open; home(); homeStage(); if (open) Q('#tables :checked')?.focus({ preventScroll: true }); };
 E('cont').onclick = () => resume('game');
 E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
-E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); }; E('lnote').textContent = `Сезон из пяти партий с одними и теми же соперниками. ${FEW} поднимаются за стол сильнее.`;
+E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); }; E('lnote').textContent = `Сезон из пяти партий с одними и теми же соперниками. ${few()} поднимаются за стол сильнее.`;
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 E('arch0').onclick = () => { all = false; home(); scrollTo(0, 0); E('allB')?.focus({ preventScroll: true }); };
 // Фраза после текста карточки: ждёт сколько нужно или часы, они идут

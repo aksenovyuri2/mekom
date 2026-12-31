@@ -1,5 +1,7 @@
 // --- Лига: сезон из пяти партий с одними и теми же соперниками -------------------------------
-const INTO = ['к «Новичкам»', 'в «Городской турнир»', 'в «Финал чемпионата»', 'к «Гроссмейстерам»'], TOP = 3, FEW = ['', 'Первый', 'Первые двое', 'Первые трое', 'Первые четверо'][League.UP];
+const INTO = ['к «Новичкам»', 'в «Городской турнир»', 'в «Финал чемпионата»', 'к «Гроссмейстерам»'], TOP = 3;
+// Сколько первых идёт за стол сильнее: в сезоне s по его правилу, без него по нынешнему
+const few = s => ['', 'Первый', 'Первые двое', 'Первые трое', 'Первые четверо'][s && s.table !== TOP ? League.high(s) : League.UP];
 const pts = n => `${n} ${plu(n, 'очко', 'очка', 'очков')}`, quoted = a => a.map(x => `«${x}»`).join(', ').replace(/, ([^,]*)$/, ' и $1');
 const spot = (s, g) => s && g ? s.mk.findIndex((_, k) => League.game(s, k).id === g.id) : -1; // которая это партия сезона, -1 если чужая
 function setSeason(s) { PROF.league = s; mem.set('profile', PROF); PROF = mem.get('profile'); }
@@ -14,7 +16,7 @@ function stand(s, after = '') {
 const after = n => 'После ' + ['', 'первой партии', 'двух партий', 'трёх партий', 'четырёх партий', 'пяти партий'][n];
 // Конец сезона: место, куда садитесь и с кем
 function seasonEnd(s) {
-  const me = League.table(s).find(x => !x.i), go = League.move(me.place, s.table), nx = League.next(s, NAMES, 0), old = quoted(nx.names.filter(x => s.names.includes(x))), n = nx.names.filter(x => s.names.includes(x)).length, medal = s.table === TOP && me.place <= 3, miss = League.gap(s).up;
+  const me = League.table(s).find(x => !x.i), go = League.move(me.place, s), nx = League.next(s, NAMES, 0), old = quoted(nx.names.filter(x => s.names.includes(x))), n = nx.names.filter(x => s.names.includes(x)).length, medal = s.table === TOP && me.place <= 3, miss = League.gap(s).up;
   const same = !n ? 'Соперники новые.' : go ? `С вами ${n === 1 ? 'идёт' : 'идут'} ${old}.` : `${old} ${n === 1 ? 'играет' : 'играют'} с вами дальше${n < 7 ? ', остальные новые' : ''}.`;
   return [medal ? ['Вы чемпион лиги', 'Серебро лиги', 'Бронза лиги'][me.place - 1] : `Сезон окончен: ${nth(me.place)} место`,
     medal ? `За столом гроссмейстеров. ${same}` : go > 0 ? `Вы садитесь за стол «${TABLES[nx.table].n}». ${same}` : go < 0 ? `Следующий сезон за столом «${TABLES[nx.table].n}». ${same}` : `Остаётесь за столом «${TABLES[s.table].n}»${miss ? `, до ${s.table === TOP ? 'медали' : 'повышения'} не хватило ${miss} ${plu(miss, 'очка', 'очков', 'очков')}` : ''}. ${same}`];

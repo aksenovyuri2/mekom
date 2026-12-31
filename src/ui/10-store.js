@@ -63,7 +63,7 @@ function season(s) {
   const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || Array.isArray(r.rv) && r.rv.length === 3 && r.rv.every(x => nums(x, 3, 1e6)));
   if (!s || !int(s.no, 1, 1e4) || !int(s.seed, 0, 2 ** 32) || !int(s.table, 0, 3) || !when(s.d) || ![s.names, s.bots, s.mk, s.res].every(Array.isArray)) return null;
   if (s.names.length !== 7 || new Set(s.names).size !== 7 || !s.names.every(x => NAMES.includes(x)) || s.bots.length !== 7 || !s.bots.every(b => Array.isArray(b) && b.length === 2 && int(b[0], 0, 3) && int(b[1], 0, 3)) || s.mk.length !== L.GAMES || new Set(s.mk).size !== L.GAMES || !s.mk.every(known) || s.res.length !== L.GAMES || !s.res.every(res)) return null;
-  return { no: s.no, seed: s.seed, table: s.table, d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
+  return { no: s.no, seed: s.seed, table: s.table, ...(int(s.up, 1, 4) ? { up: s.up } : {}), d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
 }
 function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
