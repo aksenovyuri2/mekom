@@ -1111,7 +1111,8 @@ const Game = (() => {
 
 // ---------------------------------------------------------------------------
 // Лига: сезон из пяти партий с одними соперниками. Чистые функции: всё выводится из зерна и мест прошлого сезона.
-// Сезон s = { no, seed, table, d, names[7], bots[7] = [уровень, стиль], mk[5] рынки, res[5] итоги или null }
+// Сезон s = { no, seed, table, up, d, names[7], bots[7] = [уровень, стиль], mk[5] рынки, res[5] итоги или null }
+// up: сколько мест ведут за стол сильнее. Правило живёт в сезоне: начатый до третьего выпуска поля не имеет и доигрывается по прежнему, с четырьмя
 // Итог партии r = { d, pl: '35128476' места по фирмам, rif[8], c[8] в фабрику за периоды 1-2, p[8] цена к рынку в %, rv? цена трёх частей партии }
 // Фирма 0 везде игрок, соперники 1-7, в names и bots они с нуля.
 // ---------------------------------------------------------------------------
@@ -1119,24 +1120,24 @@ const League = (() => {
   const B = Brain;
   const C = Scenario;
   const G = Game;
-  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 4, DOWN = 2, TOP = 3, MEDALS = 3; // TOP: стол гроссмейстеров, наверх там некуда, вместо этого медали
+  const N = 8, GAMES = 5, T = 8, PTS = [10, 7, 5, 4, 3, 2, 1, 0], UP = 3, WAS = 4, DOWN = 2, TOP = 3, MEDALS = 3; // TOP: стол гроссмейстеров, наверх там некуда, вместо этого медали
   const mix = (a, R) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const first = rating => rating < 950 ? 0 : rating < 1200 ? 1 : 2;
-  const high = table => table === TOP ? MEDALS : UP; // сколько мест в верхней зоне
-  const zone = (pl, table) => pl <= high(table) ? 1 : pl > N - DOWN && table > 0 ? -1 : 0; // у гроссмейстеров 1 значит медаль
-  const move = (pl, table) => { const z = zone(pl, table); return z > 0 && table === TOP ? 0 : z; }; // куда садится
+  const high = s => s.table === TOP ? MEDALS : s.up || WAS; // сколько мест в верхней зоне сезона
+  const zone = (pl, s) => pl <= high(s) ? 1 : pl > N - DOWN && s.table > 0 ? -1 : 0; // у гроссмейстеров 1 значит медаль
+  const move = (pl, s) => { const z = zone(pl, s); return z > 0 && s.table === TOP ? 0 : z; }; // куда садится
 
   // keep: { место за столом: [имя, [уровень, стиль]] }. Остальные места новые: имена не из прошлого сезона, пока хватает
   function build(no, seed, table, d, pool, keep, bots, old = []) {
     const R = B.rng(seed), used = Object.values(keep).map(x => x[0]), free = pool.filter(x => !used.includes(x)), fresh = [...mix(free.filter(x => !old.includes(x)), R), ...mix(free.filter(x => old.includes(x)), R)];
-    return { no, seed, table, d, names: bots.map((_, i) => keep[i] ? keep[i][0] : fresh.shift()), bots: bots.map((b, i) => keep[i] ? keep[i][1] : b), mk: mix(C.LIST.map(x => x.id), R).slice(0, GAMES), res: Array(GAMES).fill(null) };
+    return { no, seed, table, up: UP, d, names: bots.map((_, i) => keep[i] ? keep[i][0] : fresh.shift()), bots: bots.map((b, i) => keep[i] ? keep[i][1] : b), mk: mix(C.LIST.map(x => x.id), R).slice(0, GAMES), res: Array(GAMES).fill(null) };
   }
   const seats = (table, seed) => B.seats(table, seed).slice(1).map(b => [b.lv, b.style]);
   const start = ({ seed, table, pool, d }) => build(1, seed, table, d, pool, {}, seats(table, seed));
   // Зерно следующего сезона зависит от итоговых мест: разные итоги на двух устройствах дают разные сезоны
   function next(s, pool, d) {
-    const O = table(s), me = O.find(x => !x.i), go = move(me.place, s.table), at = s.table + go; let h = s.seed | 0; for (const x of O) h = Math.imul(h ^ (x.i + 1), 0x9E3779B1) ^ (h >>> 15);
-    const seed = Math.floor(B.rng(h)() * 0x7fffffff), same = O.filter(x => x.i && move(x.place, s.table) === go).map(x => x.i - 1), keep = {}; let bots;
+    const O = table(s), me = O.find(x => !x.i), go = move(me.place, s), at = s.table + go; let h = s.seed | 0; for (const x of O) h = Math.imul(h ^ (x.i + 1), 0x9E3779B1) ^ (h >>> 15);
+    const seed = Math.floor(B.rng(h)() * 0x7fffffff), same = O.filter(x => x.i && move(x.place, s) === go).map(x => x.i - 1), keep = {}; let bots;
     if (!go) { // остались: свои места держат те, кто тоже никуда не ушёл. Освободившиеся перемешиваем между новыми
       const gone = s.bots.map((_, i) => i).filter(i => !same.includes(i)), sh = mix(gone, B.rng(seed + 1)); bots = s.bots.slice(); gone.forEach((g, i) => { bots[g] = s.bots[sh[i]]; }); same.forEach(i => { keep[i] = [s.names[i], s.bots[i]]; });
     } else { bots = seats(at, seed); const weak = bots.map((_, i) => i).sort((a, b) => bots[a][0] - bots[b][0] || a - b); same.forEach((i, k) => { keep[weak[k]] = [s.names[i], [bots[weak[k]][0], s.bots[i][1]]]; }); } // перешли вместе: самые слабые места, стиль прежний
@@ -1159,10 +1160,10 @@ const League = (() => {
   // Таблица по местам: очки, потом победы, потом сумма РИФ
   function table(s) {
     const A = Array.from({ length: N }, (_, i) => { const pos = s.res.map(r => r ? +r.pl[i] : 0); return { i, pos, pts: pos.reduce((a, p) => a + (p ? PTS[p - 1] : 0), 0), wins: pos.filter(p => p === 1).length, rif: s.res.reduce((a, r) => a + (r ? r.rif[i] : 0), 0) }; });
-    return A.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.rif - a.rif || a.i - b.i).map((x, k) => ({ ...x, place: k + 1, zone: zone(k + 1, s.table) }));
+    return A.sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.rif - a.rif || a.i - b.i).map((x, k) => ({ ...x, place: k + 1, zone: zone(k + 1, s) }));
   }
   // Сколько очков до повышения (у гроссмейстеров до медали) и до спасения, 0 если уже там. Равенство по очкам решают победы, поэтому не меньше 1
-  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(high(s.table)), safe: s.table ? to(N - DOWN) : 0 }; }
+  function gap(s) { const O = table(s), me = O.find(x => !x.i), to = p => me.place <= p ? 0 : Math.max(1, O[p - 1].pts - me.pts); return { place: me.place, up: to(high(s)), safe: s.table ? to(N - DOWN) : 0 }; }
   // Повадки: средние за сезон. start[0] - игрок
   function habits(s) { const L = s.res.filter(Boolean), av = (k, i) => L.length ? L.reduce((a, r) => a + r[k][i], 0) / L.length : 0, all = k => Array.from({ length: N }, (_, i) => Math.round(av(k, i))); const start = all('c'); return { games: L.length, price: all('p'), start, rest: Math.round(start.slice(1).reduce((a, b) => a + b) / 7) }; }
   // Итог сезона: лучшая партия, ближайший по очкам соперник, самая дорогая часть партии (если готово не меньше трёх разборов)
@@ -1175,9 +1176,9 @@ const League = (() => {
   function join(a, b) {
     if (!a || !b) return a || b || null;
     if (a.seed !== b.seed) { const n = x => x.res.filter(Boolean).length; return [a, b].sort((x, y) => y.no - x.no || n(y) - n(x) || x.d - y.d || x.seed - y.seed)[0]; }
-    return { ...a, d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
+    return { ...a, ...(a.up || b.up ? { up: a.up || b.up } : {}), d: Math.min(a.d, b.d), res: a.res.map((x, k) => { const y = b.res[k]; if (!x || !y) return x || y; const [e, l] = x.d < y.d || x.d === y.d && x.pl <= y.pl ? [x, y] : [y, x]; return e.rv || !l.rv || e.pl !== l.pl ? e : { ...e, rv: l.rv }; }) };
   }
-  return { GAMES, T, PTS, UP, DOWN, MEDALS, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, zone, move };
+  return { GAMES, T, PTS, UP, DOWN, MEDALS, first, start, next, game, cur, brief, costs, put, table, gap, habits, sum, join, high, zone, move };
 })();
 
 // ---------------------------------------------------------------------------
@@ -1919,7 +1920,7 @@ function season(s) {
   const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || Array.isArray(r.rv) && r.rv.length === 3 && r.rv.every(x => nums(x, 3, 1e6)));
   if (!s || !int(s.no, 1, 1e4) || !int(s.seed, 0, 2 ** 32) || !int(s.table, 0, 3) || !when(s.d) || ![s.names, s.bots, s.mk, s.res].every(Array.isArray)) return null;
   if (s.names.length !== 7 || new Set(s.names).size !== 7 || !s.names.every(x => NAMES.includes(x)) || s.bots.length !== 7 || !s.bots.every(b => Array.isArray(b) && b.length === 2 && int(b[0], 0, 3) && int(b[1], 0, 3)) || s.mk.length !== L.GAMES || new Set(s.mk).size !== L.GAMES || !s.mk.every(known) || s.res.length !== L.GAMES || !s.res.every(res)) return null;
-  return { no: s.no, seed: s.seed, table: s.table, d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
+  return { no: s.no, seed: s.seed, table: s.table, ...(int(s.up, 1, 4) ? { up: s.up } : {}), d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
 }
 function profile(p) {
   if (!p || !Array.isArray(p.games)) return { ...blank };
@@ -2502,7 +2503,7 @@ function tRules() {
   <h3>Прогноз</h3><p>Заказы и прибыль посчитаны для вашего хода и средних чисел соперников из опроса. Опрос ошибается, поэтому после периода во вкладке «Итоги» видно, что вышло на деле. Бюджет потом: ${BUDGET[0].toLowerCase() + BUDGET.slice(1)}</p>
   <h3>Как думают боты</h3><p>Соперники не сговариваются: у каждого свой прогноз. Ваш ход они узнают только из отчёта. На городском турнире и в финале чемпионата у них есть проверенный план под этот рынок, по отчётам они его поправляют. Гроссмейстеры каждый период считают остаток партии заново.</p>
   <h3>Рейтинг</h3><p>Новый игрок начинает с ${num(Game.START)}. Рейтинг растёт, если вы обошли больше соперников, чем ждали от вас за этим столом, и падает, если меньше. За столом «${TABLES[G.table].n}» ${Game.CAP[G.table] ? `выше ${num(Game.CAP[G.table])} не подняться` : 'потолка нет'}. Выйти можно в любой момент, партия подождёт. Если играете на часах, время хода идёт и без вас, но потерять можно только один ход. Надоевшую партию фирма закончит без вас, по последним решениям: кнопка есть у партии сезона и в окне, которое откроется, если начать другую партию. Место пойдёт в зачёт. Повтор на рейтинг не влияет.</p>
-  <h3>Лига</h3><p>Сезон это пять партий по 8 периодов на пяти разных рынках, соперники одни и те же. За места с ${nth(1, 'го')} по ${nth(8)} дают ${League.PTS.join(', ')} очков. При равенстве выше тот, у кого больше побед, потом тот, у кого больше сумма РИФ. ${FEW} садятся за стол сильнее, двое последних за стол слабее. За столом гроссмейстеров вместо повышения медали за первые три места. Повтор партии сезона очков не меняет.</p>
+  <h3>Лига</h3><p>Сезон это пять партий по 8 периодов на пяти разных рынках, соперники одни и те же. За места с ${nth(1, 'го')} по ${nth(8)} дают ${League.PTS.join(', ')} очков. При равенстве выше тот, у кого больше побед, потом тот, у кого больше сумма РИФ. ${few(PROF.league && League.cur(PROF.league) < League.GAMES ? PROF.league : null)} садятся за стол сильнее, двое последних за стол слабее. За столом гроссмейстеров вместо повышения медали за первые три места. Повтор партии сезона очков не меняет.</p>
   <h3>Откуда модель</h3><p>Это неофициальный тренажёр по модели МЭКОМ и MESE. Формулы взяты из <a href="https://github.com/hczhcz/mese-tutorial">открытого разбора MESE</a> и сверены с приведённым там отчётом, части РИФ и условия кредита сверены с <a href="https://mecompage.narod.ru/reports.htm">описанием отчётов МЭКОМ</a>. Отличия от оригинала: нет выплат при увольнении, рост продаж считается в штуках.</p></div>`;
 }
 
@@ -2543,7 +2544,7 @@ function headline(pl, me) {
   const turn = !s ? plain : n === League.GAMES ? { b: `Начать сезон ${s.no + 1}`, go: () => { calm(); G = null; newSeason(); show('home'); grid = true; home(); } } : { b: `Играть партию ${n + 1}`, go: playSeason }; // что дальше в лиге
   if (G.kind === 'repeat') return { h, p: `${G.from ? `Вы переиграли партию с периода ${G.from}. ` : ''}В первый раз было ${nth(G.was.pl)} место, РИФ ${num(G.was.rif)}, сейчас ${num(me.rif)}.`, ...(slot(G) === 'league' ? turn : plain) };
   if (G.kind === 'league') {
-    const over = n === League.GAMES && k === n - 1, up = over && League.move(League.gap(s).place, s.table) > 0, [eh, ep] = over ? seasonEnd(s) : [], tail = `РИФ ${num(me.rif)}, рейтинг ${rating}.${res.capped && !up ? ' Выше за этим столом не подняться.' : ''}`;
+    const over = n === League.GAMES && k === n - 1, up = over && League.move(League.gap(s).place, s) > 0, [eh, ep] = over ? seasonEnd(s) : [], tail = `РИФ ${num(me.rif)}, рейтинг ${rating}.${res.capped && !up ? ' Выше за этим столом не подняться.' : ''}`;
     return over ? { h: eh, p: `${ep} В последней партии ${nth(pl)} место, ${tail}`, ...turn, over } : { h: `${nth(pl)} место, ${pts(League.PTS[pl - 1])}`, p: `${k < 0 ? `Сезон ${G.lg[0]}, партия ${G.lg[1]}.` : stand(s, after(n))} ${tail}`, ...turn };
   }
   if (G.kind === 'call') { const { h, p } = duel(pl, res.rif, G.hints, G.call), can = G.e === Game.E; return { h, p: `${p} Рейтинг ${rating}.`, ...(can ? { b: 'Скопировать ответ', go: e => copy(e.target, reply(G, pl, res.rif)) } : plain) }; }
@@ -2772,7 +2773,9 @@ function dayLine() {
 function dayTick() { const d = today(); if (d.no !== dayLine.no) home(); else if (E('dayleft')) E('dayleft').textContent = until(d.left); }
 
 // --- Лига: сезон из пяти партий с одними и теми же соперниками -------------------------------
-const INTO = ['к «Новичкам»', 'в «Городской турнир»', 'в «Финал чемпионата»', 'к «Гроссмейстерам»'], TOP = 3, FEW = ['', 'Первый', 'Первые двое', 'Первые трое', 'Первые четверо'][League.UP];
+const INTO = ['к «Новичкам»', 'в «Городской турнир»', 'в «Финал чемпионата»', 'к «Гроссмейстерам»'], TOP = 3;
+// Сколько первых идёт за стол сильнее: в сезоне s по его правилу, без него по нынешнему
+const few = s => ['', 'Первый', 'Первые двое', 'Первые трое', 'Первые четверо'][s && s.table !== TOP ? League.high(s) : League.UP];
 const pts = n => `${n} ${plu(n, 'очко', 'очка', 'очков')}`, quoted = a => a.map(x => `«${x}»`).join(', ').replace(/, ([^,]*)$/, ' и $1');
 const spot = (s, g) => s && g ? s.mk.findIndex((_, k) => League.game(s, k).id === g.id) : -1; // которая это партия сезона, -1 если чужая
 function setSeason(s) { PROF.league = s; mem.set('profile', PROF); PROF = mem.get('profile'); }
@@ -2787,7 +2790,7 @@ function stand(s, after = '') {
 const after = n => 'После ' + ['', 'первой партии', 'двух партий', 'трёх партий', 'четырёх партий', 'пяти партий'][n];
 // Конец сезона: место, куда садитесь и с кем
 function seasonEnd(s) {
-  const me = League.table(s).find(x => !x.i), go = League.move(me.place, s.table), nx = League.next(s, NAMES, 0), old = quoted(nx.names.filter(x => s.names.includes(x))), n = nx.names.filter(x => s.names.includes(x)).length, medal = s.table === TOP && me.place <= 3, miss = League.gap(s).up;
+  const me = League.table(s).find(x => !x.i), go = League.move(me.place, s), nx = League.next(s, NAMES, 0), old = quoted(nx.names.filter(x => s.names.includes(x))), n = nx.names.filter(x => s.names.includes(x)).length, medal = s.table === TOP && me.place <= 3, miss = League.gap(s).up;
   const same = !n ? 'Соперники новые.' : go ? `С вами ${n === 1 ? 'идёт' : 'идут'} ${old}.` : `${old} ${n === 1 ? 'играет' : 'играют'} с вами дальше${n < 7 ? ', остальные новые' : ''}.`;
   return [medal ? ['Вы чемпион лиги', 'Серебро лиги', 'Бронза лиги'][me.place - 1] : `Сезон окончен: ${nth(me.place)} место`,
     medal ? `За столом гроссмейстеров. ${same}` : go > 0 ? `Вы садитесь за стол «${TABLES[nx.table].n}». ${same}` : go < 0 ? `Следующий сезон за столом «${TABLES[nx.table].n}». ${same}` : `Остаётесь за столом «${TABLES[s.table].n}»${miss ? `, до ${s.table === TOP ? 'медали' : 'повышения'} не хватило ${miss} ${plu(miss, 'очка', 'очков', 'очков')}` : ''}. ${same}`];
@@ -2904,7 +2907,7 @@ E('form').onsubmit = e => e.preventDefault(); E('firm').onkeydown = e => { if (e
 E('more').onclick = () => { open = !open; home(); homeStage(); if (open) Q('#tables :checked')?.focus({ preventScroll: true }); };
 E('cont').onclick = () => resume('game');
 E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
-E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); }; E('lnote').textContent = `Сезон из пяти партий с одними и теми же соперниками. ${FEW} поднимаются за стол сильнее.`;
+E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); }; E('lnote').textContent = `Сезон из пяти партий с одними и теми же соперниками. ${few()} поднимаются за стол сильнее.`;
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 E('arch0').onclick = () => { all = false; home(); scrollTo(0, 0); E('allB')?.focus({ preventScroll: true }); };
 // Фраза после текста карточки: ждёт сколько нужно или часы, они идут
