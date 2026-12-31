@@ -31,7 +31,7 @@ ok([0, 949, 950, 1199, 1200, 2000].map(L.first).join('') === '001122', 'перв
 
 // put: записанное не меняем, разбор дописываем. Вход не меняется
 { const s = L.start({ seed: 5, table: 2, pool: POOL, d: 1 }), a = { ...rnd(1), rv: undefined }, b = rnd(2), rv = [[1, 2, 3], [4, 5, 6], [7, 8, 9]], x = L.put(s, 2, a), y = L.put(x, 2, { ...b, rv }), z = L.put(y, 2, { ...b, rv: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] });
-  ok(y.res[2].pl === a.pl && same(y.res[2].rv, rv) && same(z, y) && !s.res[2], 'записанный итог не меняется, разбор дописывается один раз');
+  ok(y.res[2].pl === a.pl && same(y.res[2].rv, rv) && same(z, y) && !s.res[2], 'записанный итог не меняется, разбор дописывается один раз'); ok(same(L.put(s, 2, { rv }), s) && same(L.put(x, 2, { rv }).res[2], { ...a, rv }), 'разбор без записанного итога в сезон не попадает');
   const full = [0, 1, 2, 3, 4].reduce((q, k) => L.put(q, k, { ...rnd(k), rv }), s), was = JSON.stringify(full), f = freeze(clone(full)); for (const h of ['cur', 'table', 'gap', 'habits', 'sum']) if (!same(L[h](f), L[h](full))) ok(false, h + ' зависит от замороженного входа'); L.next(f, POOL, 1); L.join(f, full); L.game(f, 0); L.put(f, 0, rnd(1)); ok(JSON.stringify(full) === was && JSON.stringify(f) === was, `вход не меняется; сезон в сохранении ${was.length} знаков`); }
 
 // Настоящие партии: сезон простого игрока от начала до итогов
