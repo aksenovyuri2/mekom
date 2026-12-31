@@ -11,7 +11,7 @@ async function copy(b, text, stay) { // stay: подпись, с которой 
   }
 }
 const until = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), h = Math.floor(m / 60); return [h ? h + ' ч' : '', m % 60 ? m % 60 + ' мин' : ''].filter(Boolean).join(' '); };
-function playDay() { const d = today(); fresh('daily', () => begin({ seed: d.seed, id: 'd' + d.no, kind: 'daily', table: d.table, scen: d.scen, T: d.T, timer: 0, hints: true, name: form().name })); }
+function playDay() { const d = today(); fresh('daily', () => begin({ e: d.e, seed: d.seed, id: 'd' + d.no, kind: 'daily', table: d.table, scen: d.scen, T: d.T, timer: 0, hints: true, name: form().name })); }
 // Строка на начальном экране: не начата, идёт, сыграна. Вчерашнюю незаконченную можно доиграть, результат уйдёт в её номер
 function dayLine() {
   const d = today(), box = E('day'), g = held('daily'), t = g ? g.moves.length : 0, live = g && !g.done, on = live && g.kind === 'daily' && (t || dayOf(g) === d.no), old = on && dayOf(g) !== d.no, x = PROF.daily.find(y => y.no === d.no), mine = g && dayOf(g) === d.no;
