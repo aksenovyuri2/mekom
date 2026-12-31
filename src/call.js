@@ -15,6 +15,7 @@ const Call = (() => {
   const split = (x, base) => { const out = base.map(b => { const r = x % b; x = Math.floor(x / b); return r; }); return x ? null : out; };
   const sum = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return put((h >>> 0) % 916132832, 5); };
   const terms = () => [C.LIST.length, B.POWER.length, LONG.length, 2, 8], all = (n, x) => Array(n).fill(x), levels = a => a.map(b => b.lv).sort().join();
+  const WAS = { 1: '0,0,0,1,1,1,1', 2: '1,1,2,2,2,2,2' }; // состав столов во втором выпуске: начатый тогда сезон лиги доигрывают им
 
   // Код партии g: запись после финала (e, id, seed, scen, table, T, hints, names, bots, result). pool - все имена фирм, порядок в нём не менять.
   // null: по коду такую партию не собрать (прежняя версия, партия дня)
@@ -36,9 +37,9 @@ const Call = (() => {
     const x = split(get(a.slice(2, 4)), terms()), seed = get(a.slice(4, 10)), rif = get(a.slice(10, 13)) + LOW; if (!x || seed >= LIM || rif > HIGH) return bad;
     const [i, table, t, hints, pl] = x, game = { id: seed, seed, scen: C.LIST[i].id, table, T: LONG[t] }, was = { pl: pl + 1, rif, hints: !!hints };
     if (a.length === 13) return { game, was };
-    // Рассадка лиги. Уровни соперников должны быть те же, что всегда сидят за этим столом
+    // Рассадка лиги. Уровни соперников должны быть те, что сидят за этим столом: слабых за сильный стол не посадить
     const bots = split(get(a.slice(13, 18)), all(RIVALS, 16)), who = split(get(a.slice(18)), all(RIVALS, pool.length)); if (!bots || !who || new Set(who).size < RIVALS || game.T !== 8) return bad;
-    const seats = bots.map(b => ({ lv: b % 4, style: Math.floor(b / 4) })); if (levels(seats) !== levels(B.seats(table, 1).slice(1))) return bad;
+    const seats = bots.map(b => ({ lv: b % 4, style: Math.floor(b / 4) })); if (![levels(B.seats(table, 1).slice(1)), WAS[table]].includes(levels(seats))) return bad;
     return { game: { ...game, id: 'l' + seed, names: who.map(k => pool[k]), bots: [null, ...seats] }, was };
   }
   return { pack, read };
