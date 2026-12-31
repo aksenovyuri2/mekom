@@ -5,6 +5,7 @@ function pane(live) {
   E('pane').innerHTML = { sum: tSum, firm: tFirm, guess: tGuess, spy: tSpy, ch: tCharts, rules: tRules }[tab]();
   if (tab === 'guess') guessBind(); if (tab === 'sum' && sideQ.matches) requestAnimationFrame(() => { const r = Q('.box .me', E('pane')), b = E('sheet'); if (r) b.scrollTop += Math.max(0, r.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 56); }); if (tab === 'rules') { E('teach').onclick = () => tutor(!teach()); Stage.mark(Object.fromEntries(LOOKS.map(x => [x[0], x[3]]))); } if (tab === 'ch') drawAll(E('pane'), G.hist);
 }
+E('sheet').addEventListener('scroll', () => E('sheet').classList.toggle('up', E('sheet').scrollTop > 6), { passive: true }); // сверху тоже затухает: видно, что текст выше есть
 E('pane').onclick = e => { const b = e.target.closest('[data-who]'); if (b) { who = +b.dataset.who; leaf(); aim(); Q(`[data-side="${b.dataset.side}"]`, E('pane'))?.focus({ preventScroll: true }); } };
 
 // Цена, при которой товар разошёлся бы ровно: считаем уже по известным решениям всех фирм
