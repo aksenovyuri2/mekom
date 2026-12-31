@@ -5,9 +5,8 @@
 const Game = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
-  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null], BONUS = 60; // BONUS: на столько сильнее считаем стол, если играть без прогноза
-  // ВРЕМЕННО, до READY 1 ботов: прежняя сила столов и обычные exp, pow
-  const POWER = B.POWER || [800, 1000, 1220, 1400], exp = B.exp || Math.exp, pow = B.pow || Math.pow;
+  const ME = 0, E = 2, START = 800, CAP = [1000, 1250, 1500, null];
+  const BONUS = B.BONUS ?? 60; // на столько сильнее считаем стол, если играть без прогноза. Число даёт калибровка ботов
   const copy = S => ({ ...S, firms: S.firms.map(f => ({ ...f })) });
 
   // Сводка по соперникам: средняя цена, товар на продажу, маркетинг. D - их решения или отчёты
@@ -21,7 +20,7 @@ const Game = (() => {
   const BLUR = [.035, .045, .055, .065];
   function survey({ S, D, table, seed }) {
     const R = B.rng(seed + S.t * 977 + 13), s = BLUR[table], a = total(S, D);
-    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * exp(s * 3.5 * R.n()) / 500) * 500;
+    const p = Math.round(a.p * (1 + s * R.n())), g = Math.round(a.g * (1 + s * .8 * R.n()) / 50) * 50, m = Math.round(a.m * B.exp(s * 3.5 * R.n()) / 500) * 500;
     return { p: Math.max(1, p), g: Math.max(0, g), m: Math.max(0, m) };
   }
 
@@ -55,27 +54,28 @@ const Game = (() => {
     return { ok: broke ? !(d.q || d.m || d.c || d.r) : need <= hard, need, hard, broke };
   }
 
-  // Почему прогноз не сошёлся. Подставляем в прогноз то, что вышло на деле, по одному и смотрим,
-  // что сильнее всего сдвигает заказы в сторону факта
+  // Почему прогноз не сошёлся. Подставляем в него то, что вышло на деле, по одному числу и смотрим, что сильнее
+  // всего двигает заказы в сторону факта. id: null, если ни одно не объясняет и пятой части расхождения:
+  // средние опрос угадал, но соперники разделили их между собой иначе.
   // was и now: числа для текста, у demand это спрос в долях от исходного
   function why({ S, prev, path, T, as, d, D, real }) {
     as = as || total(S, prev.firms);
-    const P = path[S.t + 1], a = total(S, D), was = { ...as, demand: P.idx }, now = { ...a, demand: real.idx };
-    const firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d), Q).firms[ME];
-    const fc = firm(as, P), fact = M.step(copy(S), [d, ...D.slice(1)], real).firms[ME], gap = fact.orders - fc.orders, near = (x, y) => Math.abs(x - y) < .05 * Math.abs(y);
+    const P = path[S.t + 1], a = total(S, D), firm = (x, Q) => M.step(copy(S), field(S, prev, T, x, d), Q).firms[ME];
+    const fc = firm(as, P), fact = M.step(copy(S), [d, ...D.slice(1)], real).firms[ME], gap = fact.orders - fc.orders, near = (x, y) => x === y || Math.abs(x - y) < .05 * Math.abs(y);
+    // причину, у которой «ждали» и «вышло» на экране совпадут, не называем
     const list = [
-      { id: 'price', k: 'p', same: Math.round(as.p) === Math.round(a.p), x: firm({ ...as, p: a.p }, P) },
-      { id: 'goods', k: 'g', same: Math.abs(a.g / as.g - 1) < .01, x: firm({ ...as, g: a.g }, P) },
-      { id: 'ads', k: 'm', same: Math.abs(a.m - as.m) < 500, x: firm({ ...as, m: a.m }, P) },
-      { id: 'demand', k: 'demand', same: Math.abs(real.idx / P.idx - 1) < .005, x: firm(as, { ...P, idx: real.idx, demand: real.demand }) }
-    ].map(z => ({ ...z, v: (z.x.orders - fc.orders) * (gap < 0 ? -1 : 1) - (z.same ? 1e9 : 0) })).sort((x, y) => y.v - x.v)[0];
-    const same = near(fact.orders, fc.orders) && near(fact.profit, fc.profit);
-    return { ok: same || (fact.orders === fc.orders && fact.profit === fc.profit), id: list.id, was: was[list.k], now: now[list.k] };
+      { id: 'price', was: as.p, now: a.p, on: Math.round(as.p) !== Math.round(a.p), x: firm({ ...as, p: a.p }, P) },
+      { id: 'goods', was: as.g, now: a.g, on: Math.abs(a.g - as.g) >= .01 * as.g, x: firm({ ...as, g: a.g }, P) },
+      { id: 'ads', was: as.m, now: a.m, on: Math.abs(a.m - as.m) >= 500, x: firm({ ...as, m: a.m }, P) },
+      { id: 'demand', was: P.idx, now: real.idx, on: Math.abs(real.idx - P.idx) >= .005 * P.idx, x: firm(as, { ...P, idx: real.idx, demand: real.demand }) }
+    ].map(z => ({ ...z, part: z.on && gap ? (z.x.orders - fc.orders) / gap : 0 })).sort((x, y) => y.part - x.part)[0];
+    const ok = near(fact.orders, fc.orders) && near(fact.profit, fc.profit);
+    return list.part >= .2 ? { ok, id: list.id, was: list.was, now: list.now } : { ok, id: null, was: null, now: null };
   }
 
   // Рейтинг после партии: доля обойдённых соперников против ожидаемой. Победа не поднимает его выше потолка стола
   function rate({ rating, table, hints, pl }) {
-    const power = POWER[table] + (hints ? 0 : BONUS), e = 1 / (1 + pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
+    const power = B.POWER[table] + (hints ? 0 : BONUS), e = 1 / (1 + B.pow(10, (power - rating) / 400)), raw = Math.round(70 * ((8 - pl) / 7 - e));
     const delta = raw > 0 && CAP[table] != null ? Math.min(raw, Math.max(0, CAP[table] - rating)) : raw;
     return { delta: delta || 0, capped: delta < raw };
   }

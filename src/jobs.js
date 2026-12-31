@@ -4,12 +4,7 @@
 const Jobs = (() => {
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const R = typeof Review !== 'undefined' ? Review : require('./review.js').Review;
-  // ВРЕМЕННО, до READY 1 ботов: прежний decide хранит планы в ctx.pub и ctx.own, генератора у него нет
-  function* old(x) {
-    const fa = a => a && a.map(q => q && Float64Array.from(q)), a = a => a.map(q => q && [...q]), c = { ...x, pub: fa(x.minds && x.minds.pub), own: fa(x.minds && x.minds.own) };
-    const D = B.decide(c).D; return { D, minds: { pub: a(c.pub), own: a(c.own) } };
-  }
-  const STEPS = { decide: x => B.steps ? B.steps(x) : old(x), review: x => R.steps(x) };
+  const STEPS = { decide: x => B.steps(x), review: x => R.steps(x) };
 
   // Крутит внутри Worker: { x } доля готового, { out } ответ, { err } ошибка счёта
   function serve({ kind, data }, post) {
@@ -33,11 +28,11 @@ const Jobs = (() => {
     setTimeout(go, 0);
   }
 
-  const pool = {}, live = {}; let page = false; // page: Worker не запустился, дальше считаем на странице
+  const pool = {}, live = {}; let page = false, url = null; // page: Worker не запустился, дальше считаем на странице
   function worker(kind) {
     if (page || typeof Worker === 'undefined' || typeof document === 'undefined') return null;
     if (!pool[kind]) try {
-      const url = URL.createObjectURL(new Blob([document.getElementById('core').textContent + '\n;onmessage = e => Jobs.serve(e.data, x => postMessage(x));'], { type: 'text/javascript' }));
+      url = url || URL.createObjectURL(new Blob([document.getElementById('core').textContent + '\n;onmessage = e => Jobs.serve(e.data, x => postMessage(x));'], { type: 'text/javascript' }));
       pool[kind] = new Worker(url);
     } catch { page = true; return null; }
     return pool[kind];
@@ -53,7 +48,7 @@ const Jobs = (() => {
     if (!w) slice(job, post, () => dead);
     else {
       w.onmessage = e => post(e.data);
-      w.onerror = e => { if (e.preventDefault) e.preventDefault(); page = true; w.terminate(); pool[kind] = null; if (!dead) slice(job, post, () => dead); };
+      w.onerror = e => { if (e.preventDefault) e.preventDefault(); page = true; w.terminate(); if (pool[kind] === w) pool[kind] = null; if (!dead) slice(job, post, () => dead); };
       w.postMessage(job);
     }
     return me;

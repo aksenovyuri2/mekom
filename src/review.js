@@ -1,92 +1,143 @@
 // ---------------------------------------------------------------------------
 // Разбор: до какого РИФ ещё можно было дойти с начала каждого периода.
-// Ходы соперников берём из партии, меняем только ходы игрока. Идём с конца: начинаем с его хода
-// и лучшего продолжения следующего периода, поэтому потолок к концу партии не растёт.
+// Ходы соперников берём из партии, меняем только ходы игрока, в пределах обычного кредита. Идём с конца: начинаем
+// с его хода и лучшего продолжения следующего периода, поэтому потолок к концу партии не растёт.
 // ---------------------------------------------------------------------------
 const Review = (() => {
   const M = typeof Model !== 'undefined' ? Model : require('./model.js').Model;
   const B = typeof Brain !== 'undefined' ? Brain : require('./brain.js').Brain;
   const C = typeof Scenario !== 'undefined' ? Scenario : require('./scenario.js').Scenario;
-  // Перебор ограничен числом прогонов, а не временем: ответ одинаков на любом устройстве
-  const EVALS = 2500, PART = 1200, SEEDS = [11, 5003];
-  // Решения в плане: u загрузка, m маркетинг, c инвестиции, r НИОКР, z множитель к цене, при которой товар разойдётся
-  const KEYS = ['u', 'm', 'c', 'r', 'z'], STEP = { u: .08, m: 3000, c: 5000, r: 4000, z: .06 }, MIN = { u: 0, m: 0, c: 0, r: 0, z: .8 }, MAX = { u: 1, m: 5e4, c: 5e4, r: 5e4, z: 1.3 };
+  // Прогонов на период и на причину. Перебор ограничен числом прогонов, а не временем: ответ одинаков на любом устройстве
+  const RUNS = 3500, PART = 1500, SEEDS = [11, 5003], DRAFTS = 5;
+  // План: по семь чисел на период. Загрузка, маркетинг, инвестиции, НИОКР, множитель к цене, при которой товар разойдётся,
+  // готовая цена (0: найти самим) и 1, если это ход игрока из партии
+  const U = 0, AD = 1, INV = 2, RD = 3, Z = 4, PR = 5, RAW = 6, W = 7;
+  const STEP = [.08, 3000, 5000, 4000, .06], LO = [0, 0, 0, 0, .8], HI = [1, 5e4, 5e4, 5e4, 1.3];
 
-  // Проигрыватель: считает то же, что Model.step, но без отчётов, только итоговый РИФ игрока.
-  // plan[i] - ход периода k + i. p: готовая цена или null. raw: ход из партии, его кредитом режем только по жёсткому пределу
+  // Проигрыватель считает то же, что Model.step, но без отчётов и в несколько раз быстрее: вклад соперников в спрос
+  // свёрнут в суммы заранее, а после правки хода пересчитываются только периоды начиная с него
   function replayer({ snaps, moves, real, T }) {
-    const n = moves[0].length, K = new Float64Array(n), inv = new Float64Array(n), Hm = new Float64Array(n), Hr = new Float64Array(n), g = new Float64Array(n);
-    const col = (D, f) => Float64Array.from(D, f), mv = moves.map(D => ({ p: col(D, d => d.p), q: col(D, d => d.q), m: col(D, d => d.m), c: col(D, d => d.c), r: col(D, d => d.r), a: col(D, d => 1 / (d.p * d.p * d.p)), b: col(D, d => { const y = d.m / d.p; return y * Math.sqrt(y); }) }));
-    return function run(k, plan, out) {
-      const S0 = snaps[k - 1], f0 = S0.firms[0];
-      for (let i = 0; i < n; i++) { const f = S0.firms[i]; K[i] = f.K; inv[i] = f.inv; Hm[i] = f.Hm; Hr[i] = f.Hr; }
-      let invC = f0.invC, net = f0.net, ret = f0.ret, sold = f0.sold, all = S0.soldAll, u = 0, grow = 1, mkt = 1;
-      for (let t = k; t <= T; t++) {
-        const P = real[t], v = mv[t - 1], x = plan[t - k], sz = K[0] / 40, dep = P.dep * K[0], own = net + dep + P.limit + (x.raw ? P.xlimit : 0);
-        let q = Math.min(Math.floor(sz + 1e-9), Math.max(0, Math.round(x.u * sz))), m = Math.round(x.m), c = Math.round(x.c), r = Math.round(x.r), pc = q > 0 ? M.unitCost(q, K[0]) * q : 0, over = pc + m + c + r - own, y;
-        if (over > 1e-6) { // не хватает денег: режем инвестиции, НИОКР, маркетинг, потом выпуск
-          over = Math.ceil(over); y = Math.min(c, over); c -= y; over -= y; y = Math.min(r, over); r -= y; over -= y; y = Math.min(m, over); m -= y; over -= y;
-          while (over > 0 && q > 0) { q = Math.max(0, Math.floor(q * .96) - 1); pc = q > 0 ? M.unitCost(q, K[0]) * q : 0; over = pc - own; }
-        }
-        let sg = 0, spg = 0, sm = m, sH = 0, A = 0, Y = 0, pp = 0;
-        g[0] = inv[0] + q; Hr[0] += r; Hm[0] += m;
-        for (let j = 1; j < n; j++) { g[j] = inv[j] + v.q[j]; sg += g[j]; spg += v.p[j] * g[j]; pp += v.p[j]; sm += v.m[j]; Hr[j] += v.r[j]; Hm[j] += v.m[j]; sH += Hr[j]; A += v.a[j]; Y += v.b[j]; }
-        sg += g[0]; sH += Hr[0];
-        const mR = 1050 * n, cM = P.kM * Math.sqrt((sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm) / mR) * 30, eR = P.kR * (sH / (t + 1) / (393.75 * n)), base = P.demand * n, hs = sH > 0 ? P.wR * Hr[0] / sH : 0, m15 = m * Math.sqrt(m);
-        const mine = p => { const avg = sg > 0 ? (spg + p * g[0]) / sg : (pp + p) / n, a = 1 / (p * p * p), b = m15 / (p * Math.sqrt(p)); let s = P.wP * a / (A + a) + (Y + b > 0 ? P.wM * b / (Y + b) : 0) + hs; if (p > 40) s *= 40 / p; return base * (cM / avg + eR) * s; };
-        let p = x.p;
-        if (p == null) { let lo = P.pMin, hi = P.pMax; for (let i = 0; i < 16; i++) { const h = (lo + hi) / 2; if (mine(h) > g[0]) lo = h; else hi = h; } p = Math.min(P.pMax, Math.max(P.pMin, Math.round(lo * x.z))); }
-        if (out) out.push({ p, q, m, c, r });
-        const avg = sg > 0 ? (spg + p * g[0]) / sg : (pp + p) / n, tot = base * (cM / avg + eR), a0 = 1 / (p * p * p), b0 = m15 / (p * Math.sqrt(p)), i0 = inv[0]; let sa = 0, my = 0;
-        for (let i = 0; i < n; i++) { const pi = i ? v.p[i] : p; let s = P.wP * (i ? v.a[i] : a0) / (A + a0) + (Y + b0 > 0 ? P.wM * (i ? v.b[i] : b0) / (Y + b0) : 0) + (sH > 0 ? P.wR * Hr[i] / sH : 0); if (pi > 40) s *= 40 / pi; const sl = Math.min(Math.round(tot * s), g[i]); sa += sl; inv[i] = g[i] - sl; if (!i) my = sl; }
-        const early = net - (pc + c - dep + m + r), loan = Math.max(0, -early), ic = (P.rate + .01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit) - (early > 0 ? P.rate / 8 * early : 0);
-        const gC = invC + pc, cg = g[0] > 0 ? gC * my / g[0] : 0, st = P.store * Math.min(i0, inv[0]), pbt = p * my - cg - dep - m - r - ic - st, tax = P.tax * pbt;
-        ret += pbt - tax; net = early + p * my - dep - ic - st - tax; invC = gC - cg; grow = sold > 0 ? my / sold : my > 0 ? 9 : P.e === 2 ? 0 : 1; sold = my; mkt = sa / (all || 1); all = sa; u = q / sz; K[0] += c - dep;
-        for (let j = 1; j < n; j++) K[j] += v.c[j] - P.dep * K[j];
+    const n = moves[0].length, F0 = snaps[0].firms, turn = [null], Kj = F0.map(f => f.K), Hj = F0.map(f => f.Hr), mR = 1050 * n; let sK = 0, sH = 0;
+    for (let j = 1; j < n; j++) sH += F0[j].Hm;
+    for (let t = 1; t <= T; t++) {
+      const P = real[t], row = () => new Float64Array(n), g = { P, q: row(), p: row(), a: row(), b: row(), r: row(), A: 0, Y: 0, m: 0, H: 0, sp: 0 };
+      for (let j = 1; j < n; j++) {
+        const d = moves[t - 1][j], f = d.p > 40 ? 40 / d.p : 1, a = 1 / (d.p * d.p * d.p), y = d.m / d.p, b = y * Math.sqrt(y);
+        Hj[j] += d.r; Kj[j] += d.c - P.dep * Kj[j]; sH += d.m; g.q[j] = d.q; g.p[j] = d.p; g.A += a; g.Y += b; g.m += d.m; g.H += Hj[j]; g.sp += d.p;
+        g.a[j] = P.wP * a * f; g.b[j] = P.wM * b * f; g.r[j] = P.wR * Hj[j] * f;
       }
-      let sK = 0, sH = 0; for (let i = 0; i < n; i++) { sK += K[i]; sH += Hm[i] + Hr[i]; }
-      return 50 * ret / (T + 1) / S0.ret0 + Math.min(20, 10 * n * (Hm[0] + Hr[0]) / sH) + Math.min(20, 10 * n * K[0] / sK) + 10 * (1 - Math.abs(u - .8)) + Math.min(20, 10 * n * (all ? sold / all : 0)) + Math.min(20, 10 * grow / (mkt || 1));
-    };
+      turn.push(g);
+    }
+    for (let j = 1; j < n; j++) { sK += Kj[j]; sH += Hj[j]; }
+    // Состояние перед периодом: 8 чисел игрока и склады всех фирм. now - по лучшему плану, next - по пробному
+    const L = 8 + n, now = new Float64Array((T + 2) * L), next = new Float64Array((T + 2) * L), X = new Float64Array((T + 2) * W), inv = new Float64Array(n), made = [];
+    function load(t) { const S = snaps[t - 1], f = S.firms[0]; now.set([f.K, f.invC, f.net, f.ret, f.sold, S.soldAll, f.Hm, f.Hr, ...S.firms.map(x => x.inv)], t * L); }
+    // Доигрываем партию по плану X с периода k. lock: в нём нельзя урезать инвестиции и НИОКР. Возвращает РИФ игрока
+    function run(k, lock) {
+      let o = k * L, K = now[o], invC = now[o + 1], net = now[o + 2], ret = now[o + 3], sold = now[o + 4], all = now[o + 5], Hm = now[o + 6], Hr = now[o + 7], u = 0, grow = 1, mkt = 1;
+      for (let j = 0; j < n; j++) inv[j] = now[o + 8 + j];
+      for (let t = k; t <= T; t++) {
+        const g = turn[t], P = g.P, w = t * W, raw = X[w + RAW], sz = K / 40, dep = P.dep * K, own = net + dep + P.limit + (raw ? P.xlimit : 0), cost = q => q > 0 ? M.unitCost(q, K) * q : 0, by = raw ? 1 : 100;
+        if (t > k) { o = t * L; next[o] = K; next[o + 1] = invC; next[o + 2] = net; next[o + 3] = ret; next[o + 4] = sold; next[o + 5] = all; next[o + 6] = Hm; next[o + 7] = Hr; for (let j = 0; j < n; j++) next[o + 8 + j] = inv[j]; }
+        let q = Math.min(Math.floor(sz + 1e-9), Math.max(0, Math.round(X[w + U] * sz))), m = Math.round(X[w + AD] / by) * by, c = Math.round(X[w + INV] / by) * by, r = Math.round(X[w + RD] / by) * by, pc = cost(q), over = pc + m + c + r - own;
+        if (over > 1e-6) { // не хватает денег: режем инвестиции, НИОКР, маркетинг, потом выпуск
+          let y; over = Math.ceil(over / by) * by;
+          if (!lock || t > k) { y = Math.min(c, over); c -= y; over -= y; y = Math.min(r, over); r -= y; over -= y; }
+          y = Math.min(m, over); m -= y; over -= y;
+          while (over > 0 && q > 0) { q = Math.max(0, Math.floor(q * .96) - 1); pc = cost(q); over = pc + c + r - own; }
+        }
+        const i0 = inv[0], g0 = i0 + q; Hr += r; Hm += m;
+        let sg = g0, spg = 0; for (let j = 1; j < n; j++) { inv[j] += g.q[j]; sg += inv[j]; spg += g.p[j] * inv[j]; }
+        const sm = g.m + m, H = g.H + Hr, eM = P.kM * Math.sqrt((sm > 2 * mR ? (sm - 2 * mR) / 4 + 2 * mR : sm) / mR) * 30, eR = P.kR * H / (t + 1) / (393.75 * n), m15 = m * Math.sqrt(m), { A, Y } = g; let p = X[w + PR];
+        if (!p) p = g0 > 0 ? Math.min(P.pMax, Math.max(P.pMin, Math.round(X[w + Z] * clearing(g, g0, spg, eM * sg, eR, m15, H > 0 ? P.wR * Hr / H : 0)))) : P.pMax;
+        made[t] = p; made[t + 50] = q; made[t + 100] = m; made[t + 150] = c; made[t + 200] = r;
+        const avg = sg > 0 ? (spg + p * g0) / sg : (g.sp + p) / n, tot = P.demand * n * (eM / avg + eR), a0 = 1 / (p * p * p), b0 = m15 / (p * Math.sqrt(p)), kA = tot / (A + a0), kY = Y + b0 > 0 ? tot / (Y + b0) : 0, kH = H > 0 ? tot / H : 0;
+        let mine = P.wP * a0 * kA + P.wM * b0 * kY + P.wR * Hr * kH, sum = 0; if (p > 40) mine *= 40 / p;
+        for (let j = 1; j < n; j++) { const x = Math.min(Math.round(g.a[j] * kA + g.b[j] * kY + g.r[j] * kH), inv[j]); inv[j] -= x; sum += x; }
+        const x = Math.min(Math.round(mine), g0), early = net - (pc + c - dep + m + r), loan = Math.max(0, -early); inv[0] = g0 - x; sum += x;
+        const fee = (P.rate + .01) / 4 * Math.min(loan, P.limit) + P.xrate / 4 * Math.max(0, loan - P.limit) - (early > 0 ? P.rate / 8 * early : 0) + P.store * Math.min(i0, inv[0]), gC = invC + pc, cg = g0 > 0 ? gC * x / g0 : 0, pbt = p * x - cg - dep - m - r - fee, tax = P.tax * pbt;
+        ret += pbt - tax; net = early + p * x - dep - fee - tax; invC = gC - cg; grow = sold > 0 ? x / sold : x > 0 ? 9 : P.e === 2 ? 0 : 1; sold = x; mkt = sum / (all || 1); all = sum; u = q / sz; K += c - dep;
+      }
+      return 50 * ret / (T + 1) / snaps[0].ret0 + Math.min(20, 10 * n * (Hm + Hr) / (sH + Hm + Hr)) + Math.min(20, 10 * n * K / (sK + K)) + 10 * (1 - Math.abs(u - .8)) + (all ? Math.min(20, 10 * n * sold / all) : 0) + Math.min(20, 10 * grow / (mkt || 1));
+    }
+    // Цена, при которой заказов ровно столько, сколько товара. Метод Ньютона по x = 1 / √цены: так формула спроса обходится без корней
+    function clearing({ P, A, Y, sp }, goods, spg, eM, eR, m15, own) {
+      let lo = .07, hi = 1, x = 1 / Math.sqrt(sp / (n - 1)); const want = goods / (P.demand * n);
+      for (let i = 0; i < 9; i++) {
+        const x2 = x * x, x3 = x2 * x, x6 = x3 * x3, dn = spg * x2 + goods, em = eM * x2 / dn, da = A + x6, db = Y + m15 * x3;
+        let s = P.wP * x6 / da + (db > 0 ? P.wM * m15 * x3 / db : 0) + own, ds = 6 * P.wP * x2 * x3 * A / (da * da) + (db > 0 ? 3 * P.wM * m15 * x2 * Y / (db * db) : 0);
+        if (x2 < .025) { ds = 40 * x2 * ds + 80 * x * s; s *= 40 * x2; }
+        const f = (em + eR) * s - want; if (f > 0) hi = x; else lo = x; if (Math.abs(f) < 1e-3 * want) break;
+        const y = x - f / (2 * em * goods / (x * dn) * s + (em + eR) * ds); x = y > lo && y < hi ? y : (lo + hi) / 2;
+      }
+      return 1 / (x * x);
+    }
+    return { X, T, n, moves, snaps, load, run,
+      keep(k) { now.set(next.subarray((k + 1) * L, (T + 1) * L), (k + 1) * L); }, // пробный план принят
+      mine(t) { const d = moves[t - 1][0]; X.set([d.q / (snaps[t - 1].firms[0].K / 40), d.m, d.c, d.r, 1, d.p, 1], t * W); },
+      made: t => ({ p: made[t], q: made[t + 50], m: made[t + 100], c: made[t + 150], r: made[t + 200] }) }; // ход, каким он вышел в последнем прогоне
   }
 
-  // Сдвигаем одно решение. От вложений цена не меняется, от остального ищем её заново
-  const nudge = (x, key, R, sc) => { const y = { ...x, raw: false }; y[key] = Math.min(MAX[key], Math.max(MIN[key], y[key] + R.n() * STEP[key] * sc)); if (key !== 'c' && key !== 'r') y.p = null; return y; };
-  // Улучшаем план с периода k на месте. first: какие решения можно менять в первом ходе, остальные как у игрока
-  function* search(run, k, plan, evals, R, first = KEYS) {
-    let best = run(k, plan); const h = plan.length, one = i => i ? KEYS : first, pick = a => a[Math.floor(R() * a.length)];
-    for (let e = 1; e <= evals; e++) {
-      const w = R(), sc = w < .3 ? 1.4 : w < .65 ? .5 : .15, i = R() < .25 ? 0 : Math.floor(R() * h), a = plan[i]; let j = -1, b;
-      plan[i] = nudge(a, pick(one(i)), R, sc); if (R() < .45) plan[i] = nudge(plan[i], pick(one(i)), R, sc);
-      if (h > 1 && R() < .3) { j = Math.floor(R() * h); if (j === i) j = -1; else { b = plan[j]; plan[j] = nudge(b, pick(one(j)), R, sc); } }
-      const v = run(k, plan); if (v > best) best = v; else { plan[i] = a; if (j >= 0) plan[j] = b; }
-      if (e % 100 === 0) yield 100 * h;
+  // Улучшаем план с периода k: случайная правка, прогон до конца, стало хуже - возвращаем как было.
+  // only: какие решения можно менять в самом периоде k. Возвращает РИФ, yield - сколько прогонов сделано
+  function* search(E, k, runs, R, only) {
+    const { X, T, n, moves, snaps } = E, h = T - k + 1, old = new Float64Array(X.length), lock = !!only && !only.includes(INV), upTo = x => Math.floor(R() * x), pick = a => a[upTo(a.length)];
+    E.load(k); let best = E.run(k, lock); E.keep(k);
+    const set = (t, y, v) => { const w = t * W; X[w + y] = Math.min(HI[y], Math.max(LO[y], v)); X[w + RAW] = 0; if (y !== INV && y !== RD) X[w + PR] = 0; }; // от вложений цена не меняется
+    const key = t => t === k && only ? pick(only) : upTo(5), shift = (t, sc) => { const y = key(t); set(t, y, X[t * W + y] + R.n() * STEP[y] * sc); };
+    for (let e = 1; e <= runs; e++) {
+      const t = R() < .25 ? k : k + upTo(h), w = t * W, z = R(), sc = z < .3 ? 1.4 : z < .65 ? .5 : .15; let way = upTo(9), from = t, till = t;
+      if (t === k && only && way > 5) way = 0;
+      if (way < 4) { const s = R() < .45 ? k + upTo(h) : t; from = Math.min(s, t); till = Math.max(s, t); } else if (way === 5 || way === 6) till = T;
+      old.set(X.subarray(from * W, (till + 1) * W));
+      if (way < 4) { shift(t, sc); if (R() < .6) shift(t, sc); if (from < till) shift(from + till - t, sc); } // немного сдвигаем одно-три решения
+      else if (way === 4) { const y = key(t), v = R(); set(t, y, y === U ? .3 + .7 * v : y === Z ? .8 + .5 * v : 5e4 * v * v); if (R() < .5) shift(t, 1); } // бросаем одно решение куда угодно
+      else if (way === 5) { const y = key(t), d = R.n() * STEP[y] * sc; for (let s = t; s <= T; s++) if (s > k || !only || only.includes(y)) set(s, y, X[s * W + y] + d); } // сдвигаем его до конца партии
+      else if (way === 6) { const j = 1 + upTo(n - 1), end = R() < .5 ? t : T; for (let s = t; s <= end; s++) { const d = moves[s - 1][j]; X.set([Math.min(1, d.q / (snaps[s - 1].firms[j].K / 40)), d.m, d.c, d.r, 1, 0, 0], s * W); } } // ходим, как один из соперников
+      else if (way === 7) { const a = 1 + upTo(3), b = 1 + (a + upTo(2)) % 3, d = R() < .3 ? X[w + a] * R() : Math.min(X[w + a], Math.abs(R.n()) * 5000 * sc); set(t, a, X[w + a] - d); set(t, b, X[w + b] + d); } // переносим деньги между статьями
+      else { const s = t + (R() < .5 ? 1 : -1); if (s < k || s > T) shift(t, sc); else for (let y = 0; y < 5; y++) set(t, y, X[s * W + y]); } // повторяем соседний период
+      const v = E.run(from, lock && from === k); if (v > best) { best = v; E.keep(from); } else X.set(old.subarray(0, (till - from + 1) * W), from * W);
+      if (e % 200 === 0) yield 200 * h;
     }
     return best;
   }
+  // Заготовка плана: s периодов все деньги в НИОКР, потом все в фабрику. Лишнее срежет предел кредита.
+  // Мелкими правками из одной стратегии в другую не перейти, поэтому пробуем с нескольких начал
+  function draft(E, k, s) { for (let t = k; t <= E.T; t++) { const left = E.T - t, lab = t - k < s && left > 0; E.X.set([left ? .88 : .82, left > 1 ? lab ? 0 : 4000 : left ? 1e4 : 2e4, lab ? 0 : left ? 5e4 : 2e4, lab ? 5e4 : 0, 1, 0, 0], t * W); } return E.X.slice(); }
+  // Отбор: всем началам поровну прогонов, худшую половину отбрасываем, пока не останется одно
+  function* climb(E, k, pool, runs, R, only) {
+    pool = pool.map(x => ({ x, v: 0 })); let e = Math.round(runs / 4 / pool.length);
+    while (pool.length > 1) {
+      for (const c of pool) { E.X.set(c.x); c.v = yield* search(E, k, e, R, only); c.x = E.X.slice(); runs -= e; }
+      pool = pool.sort((a, b) => b.v - a.v).slice(0, Math.ceil(pool.length / 2)); e *= 2;
+    }
+    E.X.set(pool[0].x); const v = yield* search(E, k, Math.max(200, runs), R, only); return { v, x: E.X.slice() };
+  }
 
-  // Генератор: yield доля готового, в конце { V, best, gain, worst }
+  // Генератор: yield доля готового, в конце { V, best, gain, worst, start, next }.
+  // start: цена первых двух периодов вместе, next: самый дорогой период начиная с третьего
   function* steps({ scen, T, seed, e, moves }, seeds = SEEDS) {
     const sc = C.build(scen, T, seed, e), S = M.start(moves[0].length).S, snaps = []; let rep;
     for (let t = 1; t <= T; t++) { snaps.push({ ...S, firms: S.firms.map(f => ({ ...f })) }); rep = M.step(S, moves[t - 1], sc.real[t]); }
-    const run = replayer({ snaps, moves, real: sc.real, T }), fact = rep.firms[0].rif, V = new Array(T + 1).fill(-Infinity), sols = new Array(T + 2), len = (n, h) => Math.round(n * (h + 1) / 2);
-    const mine = t => { const d = moves[t - 1][0]; return { u: d.q / (snaps[t - 1].firms[0].K / 40), m: d.m, c: d.c, r: d.r, p: d.p, z: 1, raw: true }; };
-    let all = 0, done = 0; for (let h = 1; h <= T; h++) all += h * (seeds.length * len(EVALS, h) + 2 * len(PART, h));
-    const seek = function* (...a) { const g = search(...a); let s; while (!(s = g.next()).done) yield (done += s.value) / all; return s.value; };
-    V[T] = fact; sols[T + 1] = [];
-    for (const s of seeds) {
-      let plan = [], top = fact;
-      for (let k = T; k >= 1; k--) { plan = [mine(k), ...plan]; top = Math.max(top, yield* seek(run, k, plan, len(EVALS, T - k + 1), B.rng(s + k * 101))); if (top > V[k - 1]) { V[k - 1] = top; sols[k] = plan.slice(); } }
+    const E = replayer({ snaps, moves, real: sc.real, T }), V = new Array(T + 1), best = [], gain = [], len = (n, h) => n * (h + 1) / 2; let all = 0, done = 0, plan = null;
+    for (let h = 1; h <= T; h++) all += h * (seeds.length * len(RUNS, h) + 2 * len(PART, h));
+    const go = function* (...a) { const g = climb(...a); let s; while (!(s = g.next()).done) yield Math.min(1, (done += s.value) / all); return s.value; };
+    V[T] = rep.firms[0].rif; const own = seeds.map(() => null);
+    for (let k = T; k >= 1; k--) {
+      const h = T - k + 1, after = x => { if (x) E.X.set(x); E.mine(k); return E.X.slice(); }, played = after(plan); let top = null;
+      for (const [i, s] of seeds.entries()) { const pool = [after(own[i]), ...Array.from({ length: Math.min(h, DRAFTS) }, (_, s) => draft(E, k, s))], y = yield* go(E, k, pool, len(RUNS, h), B.rng(s + k * 101)); own[i] = y.x; if (!top || y.v > top.v) top = y; }
+      // причина: меняем в этом периоде только вложения или только цену, выпуск и маркетинг. Второе начало: лучший план, где остальное как у игрока
+      const row = [];
+      for (const only of [[INV, RD], [U, AD, Z]]) {
+        E.X.set(top.x); const w = k * W, me = played.subarray(w, w + W); for (let y = 0; y < W; y++) if (y === RAW) E.X[w + y] = 0; else if (!only.includes(y) && (y !== PR || only[0] === INV)) E.X[w + y] = me[y];
+        const y = yield* go(E, k, [played, E.X.slice()], len(PART, h), B.rng(77 + k), only); row.push(y.v); if (y.v > top.v) top = y;
+      }
+      V[k - 1] = Math.max(V[k], top.v); gain[k - 1] = row.map(v => Math.max(0, v - V[k])); plan = top.x; E.X.set(plan); E.load(k); E.run(k); best[k - 1] = E.made(k);
     }
-    const best = [], gain = [];
-    for (let k = 1; k <= T; k++) {
-      const out = [], row = []; run(k, sols[k], out); best.push(out[0]);
-      for (const keys of [['c', 'r'], ['u', 'm', 'z']]) row.push(Math.max(0, (yield* seek(run, k, [mine(k), ...sols[k + 1]], len(PART, T - k + 1), B.rng(77 + k), keys)) - V[k]));
-      gain.push(row);
-    }
-    let worst = 1; for (let k = 2; k <= T; k++) if (V[k - 1] - V[k] > V[worst - 1] - V[worst]) worst = k;
-    return { V, best, gain, worst };
+    const top = from => { let w = from; for (let k = from; k <= T; k++) if (V[k - 1] - V[k] > V[w - 1] - V[w]) w = k; return w; };
+    return { V, best, gain, worst: top(1), start: V[0] - V[2], next: top(3) };
   }
   const run = (x, seeds) => { const g = steps(x, seeds); let r; while (!(r = g.next()).done); return r.value; };
-  return { steps, run, replayer };
+  return { steps, run, replayer, W };
 })();
 if (typeof module !== 'undefined') module.exports = { Review };
