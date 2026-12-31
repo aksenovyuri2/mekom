@@ -28,11 +28,11 @@ const Jobs = (() => {
     setTimeout(go, 0);
   }
 
-  const pool = {}, live = {}; let page = false; // page: Worker не запустился, дальше считаем на странице
+  const pool = {}, live = {}; let page = false, url = null; // page: Worker не запустился, дальше считаем на странице
   function worker(kind) {
     if (page || typeof Worker === 'undefined' || typeof document === 'undefined') return null;
     if (!pool[kind]) try {
-      const url = URL.createObjectURL(new Blob([document.getElementById('core').textContent + '\n;onmessage = e => Jobs.serve(e.data, x => postMessage(x));'], { type: 'text/javascript' }));
+      url = url || URL.createObjectURL(new Blob([document.getElementById('core').textContent + '\n;onmessage = e => Jobs.serve(e.data, x => postMessage(x));'], { type: 'text/javascript' }));
       pool[kind] = new Worker(url);
     } catch { page = true; return null; }
     return pool[kind];
@@ -48,7 +48,7 @@ const Jobs = (() => {
     if (!w) slice(job, post, () => dead);
     else {
       w.onmessage = e => post(e.data);
-      w.onerror = e => { if (e.preventDefault) e.preventDefault(); page = true; w.terminate(); pool[kind] = null; if (!dead) slice(job, post, () => dead); };
+      w.onerror = e => { if (e.preventDefault) e.preventDefault(); page = true; w.terminate(); if (pool[kind] === w) pool[kind] = null; if (!dead) slice(job, post, () => dead); };
       w.postMessage(job);
     }
     return me;

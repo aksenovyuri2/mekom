@@ -1,6 +1,6 @@
 // Новости посреди партии: правила выпадения, тексты, кто и когда о них знает. Партия дня
 const { C, ok, clone, same, play } = require('./check.js');
-const LEN = [6, 8, 10, 12], WHEN = { 6: [[3, 4]], 8: [[3, 4], [5, 7]], 10: [[3, 5], [6, 9]], 12: [[3, 5], [6, 8], [9, 11]] }, TASTE = ['thrift', 'review', 'market'], N = 600;
+const LEN = [6, 8, 10, 12], TAG = { chain: 'спрос −20%', kit: 'спрос +15%', state: 'спрос +25%', fair: 'скоро спрос +50%', holiday: 'спрос −25%', bank: 'кредит +$15\u00a0000', thrift: 'цена важнее', review: 'НИОКР важнее', market: 'маркетинг важнее' }, WHEN = { 6: [[3, 4]], 8: [[3, 4], [5, 7]], 10: [[3, 5], [6, 9]], 12: [[3, 5], [6, 8], [9, 11]] }, TASTE = ['thrift', 'review', 'market'], N = 600;
 // Что новость id, вышедшая в периоде t, делает с условиями периода k. Записано заново по заданию, чтобы сверить с src/scenario.js
 const EFFECT = {
   chain: (k, t) => k >= t && { d: .8 }, kit: (k, t) => k >= t && { d: 1.15 }, state: (k, t) => (k === t || k === t + 1) && { d: 1.25 }, fair: (k, t) => k === t + 1 && { d: 1.5 }, holiday: (k, t) => k === t && { d: .75 },
@@ -19,12 +19,12 @@ for (const s of C.LIST) for (const T of LEN) for (let g = 0; g < N; g++) {
     late += seen.some((x, k) => k && !close(x, wants(base(t)[k], k, old.w, known))); facts += !close(sc.real[t], wants(old.real[t], t, old.w, sc.news));
     for (const x of [P, sc.real[t]]) { sums += Math.abs(x.wP + x.wM + x.wR - 1) > 1e-12; range += known.some(n => TASTE.includes(n.id)) && (x.wP < .25 - 1e-9 || x.wP > .85 + 1e-9 || x.wR > .5 + 1e-9); }
   }
-  for (const n of sc.news) { const P = sc.at(n.t), z = x => String(Math.round(x * 1000) / 10).replace('.', ','); words += !(n.title && n.text && n.tag) || TASTE.includes(n.id) !== n.text.includes(`цена ${z(P.wP)}%, маркетинг ${z(P.wM)}%, НИОКР ${z(P.wR)}%`) || /undefined|NaN/.test(n.text); }
+  for (const n of sc.news) { const P = sc.at(n.t), z = x => String(Math.round(x * 1000) / 10).replace('.', ','); words += !(n.title && n.text) || n.tag !== TAG[n.id] || TASTE.includes(n.id) !== n.text.includes(`цена ${z(P.wP)}%, маркетинг ${z(P.wM)}%, НИОКР ${z(P.wR)}%`) || /undefined|NaN/.test(n.text); }
   json += !same(clone(sc.news), sc.news) || Object.keys(sc.news[0]).join() !== 't,id,title,text,tag' || !same(clone(sc.seen(3)), sc.seen(3));
 }
 ok(!quiet, `на «Классике» новостей нет: ${N * LEN.length} партий`); ok(!count, 'число новостей: 1, 2, 2, 3 при 6, 8, 10, 12 периодах'); ok(!when, 'каждая выходит в свой отрезок партии');
 ok(!twin, 'две одинаковые за партию не выпадают'); ok(!taste, 'если новостей больше одной, вкусы меняет ровно одна'); ok(!sums, 'три веса дают 100'); ok(!range, 'после новости цена весит 25-85%, НИОКР не больше 50%');
-ok(!words, 'в тексте о вкусах стоят те же веса, что в условиях'); ok(!early, 'at(t) и seen(t)[t] совпадают'); ok(!late, 'в seen(t) вошли все вышедшие новости и ни одной будущей'); ok(!facts, 'real[t]: все новости, шум спроса прежний'); ok(!json, 'новости и условия переживают JSON');
+ok(!words, 'в тексте о вкусах стоят те же веса, что в условиях, короткие метки по заданию'); ok(!early, 'at(t) и seen(t)[t] совпадают'); ok(!late, 'в seen(t) вошли все вышедшие новости и ни одной будущей'); ok(!facts, 'real[t]: все новости, шум спроса прежний'); ok(!json, 'новости и условия переживают JSON');
 ok(Object.keys(all).length === 9 && Math.min(...Object.values(all)) > .04 * Object.values(all).reduce((a, b) => a + b), 'выпадают все девять: ' + Object.entries(all).map(([k, v]) => k + ' ' + (100 * v / Object.values(all).reduce((a, b) => a + b)).toFixed(0) + '%').join(', '));
 ok(!freq.techreview && freq.techmarket > 0, 'на «Гонке технологий» журнал не выходит: НИОКР весил бы 58%');
 { C.NEWS = false; const sc = C.build('boom', 8, 5, 2), off = !sc.news.length && close(sc.at(8), C.build('boom', 8, 5).at(8)); C.NEWS = true; ok(off && C.build('boom', 8, 5, 2).news.length === 2, 'Scenario.NEWS = false выключает новости'); }

@@ -1,5 +1,5 @@
 // Правила вокруг рынка: денежный тупик, прогноз, опрос, причина ошибки прогноза, рейтинг
-const { M, B, C, G, ok, clone, same, finite, play } = require('./check.js');
+const { M, B, C, G, V, ok, clone, same, finite, play } = require('./check.js');
 
 // Денежный тупик: шаги из задания. «Дорогие деньги», весь кредит истрачен, а товар не продан
 { const first = { p: 200, q: 525, m: 0, c: 18000, r: 0 }, seen = [];
@@ -49,6 +49,11 @@ const { M, B, C, G, ok, clone, same, finite, play } = require('./check.js');
   ok(!bad, 'рейтинг: целые числа, место хуже не выгоднее, выше потолка стола не поднимает, 8-е место не прибавляет');
   ok(same(r(990, 0, 1), { delta: 10, capped: true }) && same(r(1300, 1, 1), { delta: 0, capped: true }) && r(1300, 1, 8).delta < 0 && !r(1300, 3, 1).capped, 'у потолка победа не прибавляет, поражение отнимает, за гроссмейстерами потолка нет');
   ok(r(1000, 1, 1, false).delta >= r(1000, 1, 1).delta && r(1000, 1, 8, false).delta >= r(1000, 1, 8).delta, 'без прогноза за то же место дают не меньше'); ok(G.START === 800 && G.E === 2, `старт 800; брошенная партия при рейтинге 1 025 за вторым столом: ${r(1025, 1, 8).delta}`); }
+
+// Замороженный вход: функции ничего в нём не меняют и не зависят от того, пришёл он прямо из партии или из JSON
+{ const freeze = x => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze); } return x; }, g = play({ scen: 'fog', seed: 51, table: 2 }), t = 5, x = { S: g.snaps[t - 1], prev: g.hist[t - 1], path: g.sc.seen(t), T: 8 }, D = g.moves[t - 1], d = D[0], P = g.sc.at(t), as = g.as[t - 1];
+  const calls = { 'Game.survey': [G.survey, [{ S: x.S, D, table: 2, seed: 51 }]], 'Game.guess': [G.guess, [{ ...x, as, d }]], 'Game.can': [G.can, [x.S.firms[0], d, P]], 'Game.why': [G.why, [{ ...x, as, d, D, real: g.sc.real[t] }]], 'Game.rate': [G.rate, [{ rating: 900, table: 1, hints: true, pl: 2 }]], 'Brain.decide': [B.decide, [{ ...x, bots: g.bots, seed: 51, minds: null }]], 'Review.run': [V.run, [{ scen: 'fog', T: 8, seed: 51, e: 2, moves: g.moves }]] };
+  const bad = Object.entries(calls).filter(([, [f, args]]) => { const was = JSON.stringify(args), a = f(...args), kept = JSON.stringify(args) === was; return !kept || !same(a, f(...freeze(clone(args)))) || !same(clone(a), a); }).map(x => x[0]); ok(!bad.length, bad.length ? 'меняют вход или ответ: ' + bad.join(', ') : 'вход не меняется, ответ переживает JSON: ' + Object.keys(calls).join(', ')); }
 
 // Рост продаж: два периода подряд без продаж
 { const run = e => { const sc = C.build('brands', 8, 5, e), S = M.start(8).S; let R; for (let t = 1; t <= 2; t++) R = M.step(S, S.firms.map((f, i) => ({ p: 30, q: i ? 400 : 0, m: 1000, c: 1000, r: 400 })), sc.real[t]); return R.firms[0].parts[5]; };
