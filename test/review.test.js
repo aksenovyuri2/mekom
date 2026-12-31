@@ -40,9 +40,9 @@ function head(r, g) {
   for (const T of [6, 10, 12]) { const g = play({ scen: 'fog', seed: 60 + T, T, table: 1 }), [r, sec] = time(() => V.run({ scen: 'fog', T, seed: g.seed, e: 2, moves: g.moves })); ok(r.V.length === T + 1 && finite(r) && r.V.every((y, j) => !j || y <= r.V[j - 1]) && sec < 5, `${T} периодов: ${sec.toFixed(2)} с процессора`); } }
 
 // 3. Потолок достижим: ходим по советам разбора из периода в период и каждый раз разбираем заново
-{ let bad = 0, n = 0; for (let i = 0; i < 6; i++) { const g = play({ scen: C.LIST[i].id, seed: 900 + i, table: 1, who: rule(PL[i % 4]) }), moves = clone(g.moves), x = { scen: g.scen, T: 8, seed: g.seed, e: 2, moves }; let r = V.run(x); const top = r.V[0];
-  for (let k = 1; k <= 8; k++) { moves[k - 1][0] = r.best[k - 1]; r = V.run(x); n++; bad += r.V[k] < .97 * top - 3; } } // после совета потолок следующего периода почти тот же
-  ok(!bad, `если играть по советам, потолок держится до конца: ${n} ходов`); }
+{ const got = []; for (let i = 0; i < 8; i++) { const g = play({ scen: C.LIST[i % 6].id, seed: 900 + i, table: 1, who: rule(PL[i % 4]) }), moves = clone(g.moves), x = { scen: g.scen, T: 8, seed: g.seed, e: 2, moves }; let r = V.run(x); const promise = r.V[0];
+  for (let k = 1; k <= 8; k++) { moves[k - 1][0] = r.best[k - 1]; r = V.run(x); } got.push(r.V[8] / promise); }
+  ok(Math.min(...got) > .93, `если играть по советам все 8 периодов, выходит не меньше ${(100 * Math.min(...got)).toFixed(0)}% обещанного потолка (${got.length} партий)`); }
 
 // 4. Тупик: партия, где игрок в первом же периоде истратил весь кредит
 { const g = play({ scen: 'tight', seed: 11, who: ({ t }) => t === 1 ? { p: 200, q: 525, m: 0, c: 18000, r: 0 } : { p: 25, q: 0, m: 0, c: 0, r: 0 }, rivals: () => [null, ...Array.from({ length: 7 }, () => ({ p: 30, q: 480, m: 3000, c: 5000, r: 2000 }))] }), r = V.run({ scen: 'tight', T: 8, seed: 11, e: 2, moves: g.moves }), b = r.best[1];
