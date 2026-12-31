@@ -2254,7 +2254,8 @@ function marketView() {
 // Где играем: партия дня, лига, кубок или стол, рынок и режим
 function placeView() {
   const what = G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n;
-  return what + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'call' ? ', вызов' : G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга');
+  const rest = '«' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза'); // в узкой шапке хвост прячется, поэтому у повтора главное впереди
+  return G.kind === 'repeat' ? `${G.from ? 'С периода ' + G.from : 'Повтор'}, без рейтинга, ${what}, ${rest}` : `${what}, ${rest}${G.kind === 'call' ? ', вызов' : ''}`;
 }
 // Восемь фирм после периода v, по местам
 function firmsView(v = G.hist.length - 1) {
