@@ -3,8 +3,8 @@ const INTO = ['к «Новичкам»', 'в «Городской турнир»
 const pts = n => `${n} ${plu(n, 'очко', 'очка', 'очков')}`, quoted = a => a.map(x => `«${x}»`).join(', ').replace(/, ([^,]*)$/, ' и $1');
 const spot = (s, g) => s && g ? s.mk.findIndex((_, k) => League.game(s, k).id === g.id) : -1; // которая это партия сезона, -1 если чужая
 function setSeason(s) { PROF.league = s; mem.set('profile', PROF); PROF = mem.get('profile'); }
-function newSeason() { const s = PROF.league, d = Date.now(); setSeason(s ? League.next(s, NAMES, d) : League.start({ seed: Math.floor(Math.random() * 2 ** 31), table: League.first(PROF.rating), pool: NAMES, d })); }
-function playSeason() { const s = PROF.league, k = League.cur(s), f = form(); if (k < League.GAMES) fresh('league', () => begin({ ...League.game(s, k), kind: 'league', name: f.name, timer: f.timer, hints: f.hints })); }
+function newSeason() { const s = PROF.league, d = Date.now(); if (s && League.cur(s) < League.GAMES) return; setSeason(s ? League.next(s, NAMES, d) : League.start({ seed: Math.floor(Math.random() * 2 ** 31), table: League.first(PROF.rating), pool: NAMES, d })); }
+function playSeason() { const s = PROF.league, k = League.cur(s), f = form(), g = held('league'); if (g && !g.done && g.kind === 'league') resume('league'); else if (k < League.GAMES) fresh('league', () => begin({ ...League.game(s, k), kind: 'league', name: f.name, timer: f.timer, hints: f.hints })); }
 // «Вы 4-й, до повышения 2 очка.»
 function stand(s, after = '') {
   if (!s.res.some(Boolean)) return 'Все начинают с нуля.';

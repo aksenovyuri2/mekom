@@ -32,10 +32,12 @@ E('cCopy').onclick = async () => {
 // Партии и рейтинг складываем сразу. Сезон в профиле один, и если в коде он ушёл дальше начатого здесь, решает игрок
 E('cAdd').onclick = async () => {
   const p = await decode(E('cIn').value), say = E('cGot'); if (typeof p === 'string') { say.textContent = CODE[p]; return; }
-  const had = new Set(PROF.games.map(x => x.id)), a = PROF.league, b = profile(p).league, g = held('league'), on = g && !g.done && g.kind === 'league' && g.moves.length > 0, k = a ? League.cur(a) : 0;
+  const q = clean(p); if (!q) { say.textContent = CODE.bad; return; }
+  const had = new Set(PROF.games.map(x => x.id)), a = PROF.league, b = q.league, g = held('league'), on = g && !g.done && g.kind === 'league' && g.moves.length > 0, k = a ? League.cur(a) : 0, mine = q.cut > PROF.cut;
+  const [x, y] = mine ? [PROF, q] : [q, PROF], ids = new Set(y.games.map(z => z.id)), lost = x.games.filter(z => z.d <= y.cut && !ids.has(z.id)).length; // старше чужого списка из 40 партий: join их не берёт
   const theirs = a && b && a.seed !== b.seed && League.join(a, b).seed === b.seed, choose = theirs && k < League.GAMES && (k > 0 || on);
   blend(choose ? { ...p, league: null } : p); mem.set('profile', PROF); PROF = mem.get('profile'); const n = PROF.games.filter(x => !had.has(x.id)).length;
-  const sum = n ? `${plu(n, 'Добавлена', 'Добавлено', 'Добавлено')} ${n} ${plu(n, 'партия', 'партии', 'партий')}. Рейтинг теперь ${num(PROF.rating)}.` : theirs ? 'Новых партий в коде нет.' : 'Новых партий в коде нет, всё уже здесь.', taken = ' Сезон взят из кода.', kept = ' Сезон остался здешний';
+  const sum = (n ? `${plu(n, 'Добавлена', 'Добавлено', 'Добавлено')} ${n} ${plu(n, 'партия', 'партии', 'партий')}. Рейтинг теперь ${num(PROF.rating)}.` : theirs || lost ? 'Новых партий в коде нет.' : 'Новых партий в коде нет, всё уже здесь.') + (lost ? ` Не вошли ${mine ? 'здешние партии старше списка из кода' : 'партии из кода старше здешнего списка'}: ${lost}.` : ''), taken = ' Сезон взят из кода.', kept = ' Сезон остался здешний';
   say.textContent = sum + (choose ? kept + '.' : theirs ? taken : a && b && a.seed !== b.seed ? kept + ', он сыгран дальше.' : ''); E('cIn').value = ''; home();
   const about = (s, on) => { const n = League.cur(s); return `сезон ${s.no}, ${n ? `${plu(n, 'сыграна', 'сыграно', 'сыграно')} ${n} ${plu(n, 'партия', 'партии', 'партий')}${on ? ', ещё одна начата' : ''}` : on ? 'первая партия начата' : 'партий пока нет'}`; };
   if (choose) ask('Какой сезон оставить?', `В коде ${about(b)}. Здесь ${about(a, on)}. Рейтинг и список партий уже сложились.`, 'Взять из кода', () => { setSeason(b); say.textContent = sum + taken; home(); }, 'Оставить здешний', () => {});

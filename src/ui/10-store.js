@@ -58,7 +58,7 @@ function played(x) { // строка списка партий
   return { id, d: x.d, e: int(x.e, 1, 99) ? x.e : 1, seed: int(x.seed, -(2 ** 31), 2 ** 32) ? x.seed : 0, table: x.table, scen: x.scen, T: x.T, hints: x.hints !== false, cup: int(x.cup, 0, 2) ? x.cup : null, ...lgOf(x.lg), pl: x.pl, rif: Number.isFinite(x.rif) && Math.abs(x.rif) < 1e6 ? Math.round(x.rif) : null, delta: x.delta, ...(x.left ? { left: true } : {}) };
 }
 function season(s) {
-  const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || nums(r.rv.flat?.(), 9, 1e6) && r.rv.length === 3);
+  const L = League, res = r => r === null || r && when(r.d) && /^[1-8]{8}$/.test(r.pl) && new Set(r.pl).size === N && nums(r.rif, N, 1e6) && nums(r.c, N, 1e6) && nums(r.p, N, 1e4) && (r.rv == null || Array.isArray(r.rv) && r.rv.length === 3 && r.rv.every(x => nums(x, 3, 1e6)));
   if (!s || !int(s.no, 1, 1e4) || !int(s.seed, 0, 2 ** 32) || !int(s.table, 0, 3) || !when(s.d) || ![s.names, s.bots, s.mk, s.res].every(Array.isArray)) return null;
   if (s.names.length !== 7 || new Set(s.names).size !== 7 || !s.names.every(x => NAMES.includes(x)) || s.bots.length !== 7 || !s.bots.every(b => Array.isArray(b) && b.length === 2 && int(b[0], 0, 3) && int(b[1], 0, 3)) || s.mk.length !== L.GAMES || new Set(s.mk).size !== L.GAMES || !s.mk.every(known) || s.res.length !== L.GAMES || !s.res.every(res)) return null;
   return { no: s.no, seed: s.seed, table: s.table, d: s.d, names: [...s.names], bots: s.bots.map(b => [...b]), mk: [...s.mk], res: s.res.map(r => r && { d: r.d, pl: r.pl, rif: [...r.rif], c: [...r.c], p: [...r.p], ...(r.rv ? { rv: r.rv.map(x => [...x]) } : {}) }) };
@@ -78,11 +78,12 @@ function join(a, b) { // повторы по id, побеждает ранняя
   const uniq = (L, id) => L.sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => y[id] === x[id]) === i).reverse();
   return trim({ ...n, base: m.base, cut: m.cut, gone: m.gone, games: uniq([...a.games, ...b.games].filter(x => x.d > m.cut), 'id'), medals: [...a.medals, ...b.medals].sort((x, y) => x.d - y.d).filter((x, i, z) => z.findIndex(y => (y.id ?? y.d) === (x.id ?? x.d)) === i), daily: uniq([...a.daily, ...b.daily], 'no'), tutor: a.tutor || b.tutor, league: League.join(a.league, b.league) });
 }
-let PROF = profile(mem.get('profile')); { const p = mem.get('profile'); if (p?.v > 2) mem.put('profile.v' + p.v, p); } // запись более новой игры не теряем
+const clean = p => { try { return profile(p); } catch { return null; } };
+let PROF; { const p = mem.get('profile'); PROF = clean(p); if (!PROF || p?.v > 2) mem.put('profile.' + (PROF ? 'v' + p.v : 'bad'), p); PROF = PROF || { ...blank }; } // запись более новой игры и негодную не теряем
 const same = (a, b) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.d === b[i].d);
 function blend(p) { // сводим с записью из аккаунта или другой вкладки. true: у нас есть то, чего там нет
   if (!p || !Array.isArray(p.games)) return PROF.games.length > 0;
-  const q = profile(p); PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games) || JSON.stringify(PROF.league) !== JSON.stringify(q.league);
+  const q = clean(p); if (!q) return true; PROF = join(PROF, q); mem.put('profile', PROF); return !same(PROF.games, q.games) || JSON.stringify(PROF.league) !== JSON.stringify(q.league);
 }
 const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
