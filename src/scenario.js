@@ -82,8 +82,8 @@ const Scenario = (() => {
   }
   function late(s, w, T, seed) {
     const R = B.rng(seed ^ 0x6E657773), win = WHEN[T] || [], any = i => Math.floor(R() * i), rest = EVENTS.filter(n => !n.w), spots = s.turn ? [] : LATE[T] || [], taste = spots.length ? spots[any(spots.length)] : null;
-    return win.map(([a, b]) => {
-      const own = taste && taste[0] === a, top = w.indexOf(Math.max(...w)), from = own ? EVENTS.filter(n => n.w && n.to !== top) : rest, n = from[any(from.length)], t = a + any(b - a + 1), on = t + (n.lag || 0), cut = Math.min(SHIFT, w[top] - LEAST);
+    return win.map(z => {
+      const own = taste && taste[0] === z[0], [a, b] = own ? taste : z, top = w.indexOf(Math.max(...w)), from = own ? EVENTS.filter(n => n.w && n.to !== top) : rest, n = from[any(from.length)], t = a + any(b - a + 1), on = t + (n.lag || 0), cut = Math.min(SHIFT, w[top] - LEAST);
       if (!own) rest.splice(rest.indexOf(n), 1);
       const v = own && w.map((x, k) => x + (k === n.to ? cut : k === top ? -cut : 0));
       return { ...n, t, on, off: n.len ? on + n.len : Infinity, v: v || null, text: n.text + (v ? tell(v) : '') };

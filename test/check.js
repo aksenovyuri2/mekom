@@ -21,4 +21,8 @@ function play({ scen, T = 8, seed, e = G.E, table = 1, bots = B.seats(table, see
   }
   return g;
 }
-module.exports = { M, B, C, G, V, ok, clone, same, finite, rule, SIMPLE, play };
+// Процессорное время f, приведённое к свободному серверу: занятый считает всё в полтора раза дольше. Рядом меряем эталонный счёт, на свободном он занимает 0,068 с
+const cpu = f => { const t = process.cpuUsage(); f(); const u = process.cpuUsage(t); return (u.user + u.system) / 1e6; }, pad = new Float64Array(64);
+const ref = () => cpu(() => { pad.fill(1.1); for (let k = 0; k < 4e5; k++) for (let i = 0; i < 64; i++) pad[i] = Math.sqrt(pad[i] * 1.0001 + .5 / (1 + i)); });
+const pace = f => { ref(); return Math.min(...[1, 2, 3].map(() => { const a = ref(), s = cpu(f), b = ref(); return s * .136 / (a + b); })); };
+module.exports = { M, B, C, G, V, ok, clone, same, finite, rule, SIMPLE, play, pace };

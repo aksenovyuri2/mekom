@@ -1,5 +1,5 @@
 // «Переиграть с периода k»: партия на начало любого периода та же, что была, и дальше идёт так же, пока игрок не изменит ход
-const { M, B, C, G, ok, clone, same, rule, SIMPLE, play } = require('./check.js'), { Jobs: J } = require('../src/jobs.js');
+const { M, B, C, G, ok, clone, same, rule, SIMPLE, play, pace } = require('./check.js'), { Jobs: J } = require('../src/jobs.js');
 const run = x => { const g = G.backSteps(x); let r, was = 0; while (!(r = g.next()).done) { if (!(r.value >= was && r.value <= 1)) ok(false, 'доля готового не растёт: ' + r.value); was = r.value; } return r.value; };
 const rec = (g, k) => clone({ scen: g.scen, T: g.T, seed: g.seed, e: g.e, table: g.table, bots: g.bots, moves: g.moves, k });
 // Играем дальше так, как это делает страница: ход соперников уже сдан, потом они думают сами. mine - решение игрока на период t
@@ -22,7 +22,7 @@ function go(g, r, mine) {
   ok(!moved && !table, `не трогая шкал, получаем ту же партию: ${n} возвратов, 6-12 периодов, все столы`); ok(!start && !ask, 'закрытые периоды, прежний ход игрока и опрос на месте'); ok(!input, 'запись не меняется');
   ok(!early && changed > tries * .8, `другой ход: отчёты до него прежние, соперники дальше отвечают иначе в ${changed} случаях из ${tries}`);
   const g = play({ scen: 'fog', seed: 13, table: 3, T: 12, who: rule(SIMPLE) }), x = rec(g, 12), a = run(x); // самый долгий случай: последний из 12 периодов за столом гроссмейстеров
-  const sec = Math.min(...[1, 2, 3].map(() => { const t = process.cpuUsage(); run(x); const u = process.cpuUsage(t); return (u.user + u.system) / 1e6; })); ok(sec < 3, `сборка на 12-й период за столом гроссмейстеров: ${sec.toFixed(2)} с процессора`);
+  const sec = pace(() => run(x)); ok(sec < 3, `сборка на 12-й период за столом гроссмейстеров: ${sec.toFixed(2)} с процессора`);
   // Как внутри Worker: сразу, без ожидания, иначе пересечёмся с проверкой потоков
   const serve = data => { const got = []; J.serve({ kind: 'back', data }, m => got.push(m)); return got; }, got = serve(clone(x)), no = serve({ ...x, k: 13 });
   ok(same(got[got.length - 1].out, a) && got.length > 5, "Jobs, вид счёта 'back': ответ тот же, доля готового приходит"); ok(no.length === 1 && no[0].err, 'такого периода нет: приходит отказ');

@@ -1,5 +1,5 @@
 // «Доиграть без меня»: ответ тот же, что закрывать период за периодом, не трогая шкал
-const { M, B, C, G, ok, clone, same, finite, rule, SIMPLE, play } = require('./check.js'), { Jobs: J } = require('../src/jobs.js');
+const { M, B, C, G, ok, clone, same, finite, rule, SIMPLE, play, pace } = require('./check.js'), { Jobs: J } = require('../src/jobs.js');
 const run = x => { const g = G.autoSteps(x); let r, was = 0; while (!(r = g.next()).done) { if (!(r.value >= was && r.value <= 1)) ok(false, 'доля готового не растёт: ' + r.value); was = r.value; } return r.value; };
 const scale = (q, K0, K1) => Math.floor(q * K1 / K0 + 1e-7), cl = (x, a, b) => Math.min(b, Math.max(a, x)), place = F => F.filter(f => f.rif > F[0].rif).length + 1;
 // Закрываем периоды по одному, как это делает страница: решения приводим к целым и к пределам, лишние траты режем, выпуск меняем вместе с фабрикой
@@ -32,7 +32,6 @@ ok(same(G.carry({ p: 50, q: 394, m: 1, c: 2, r: 3 }, 21000, 21000), { p: 50, q: 
 let over = false; process.on('exit', () => { if (!over) ok(false, 'проверка доигрывания не дошла до конца'); });
 (async () => {
   const g = play({ scen: 'fog', seed: 13, table: 3, T: 12, who: rule(SIMPLE) }), x = cut(g, 1), a = run(x);
-  // Берём лучший из трёх замеров: соседние процессы на сервере завышают процессорное время раза в полтора
-  const sec = Math.min(...[1, 2, 3].map(() => { const t = process.cpuUsage(); run(x); const u = process.cpuUsage(t); return (u.user + u.system) / 1e6; })); ok(sec < 2, `12 периодов за столом гроссмейстеров, без игрока со второго: ${sec.toFixed(2)} с процессора`);
+  const sec = pace(() => run(x)); ok(sec < 2, `12 периодов за столом гроссмейстеров, без игрока со второго: ${sec.toFixed(2)} с процессора`);
   const part = []; ok(same(await J.run('auto', x, v => part.push(v)).promise, a) && part.length > 5, "Jobs.run('auto') отвечает то же"); over = true;
 })();
