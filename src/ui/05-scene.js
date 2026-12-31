@@ -264,12 +264,13 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
   const ease = { io: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, soft: t => t * t * t * (t * (6 * t - 15) + 10), turn: t => t * t * (3 - 2 * t) };
   function rect() { const e = el0 && el0.isConnected && el0.offsetWidth ? el0 : null, b = box0.getBoundingClientRect(); if (!e) return { x: 0, y: 0, w: W, h: H }; const r = e.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; }
   function frame() { // положение камеры для нынешнего кадра
-    const S = SHOT[shotK], r = rect(), az = AZ + S.da + front * 45, e = S.el * R, se = Math.sin(e), ce = Math.cos(e), named = S.names && names, small = r.w < 470, wd = i => named && !small ? names[i].w : named ? 16 : 0, gap = small ? 4 : 11; let s = Math.min(r.w / 28.7, r.h / 17), cx = 0, top = 0, bot = 0, sign = 1, L = 0, Rt = 0;
+    const S = SHOT[shotK], r = rect(), az = AZ + S.da + front * 45, e = S.el * R, se = Math.sin(e), ce = Math.cos(e), named = S.names && names, small = r.w < 470, wd = i => named && !small ? names[i].w : named ? 16 : 0, gap = small ? 4 : 11; let s = Math.min(r.w / 28.7, r.h / 17), cx = 0, top = 0, bot = 0, sign = 1, L = 0, Rt = 0, more = 0;
     const pad = named ? small ? 20 : 25 : 2;
     for (let n = 0; n < 3; n++) {
       sign = Math.max(1, (shotK === 'home' ? 14 : 18) / (.9 * s)); top = bot = L = Rt = 0;
       for (let k = 0; k < 8; k++) { const a = (22.5 + 45 * k - az) * R, x = 14.1 * Math.sin(a), y = 14.1 * Math.cos(a) * se; top = Math.max(top, -y); bot = Math.max(bot, y + .95 * ce); L = Math.max(L, -x); Rt = Math.max(Rt, x);
-        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? 20 / s : 0), -(9.5 * q + 3.18 * Math.sin((k * 45 - az) * R)) * se + (.5 + Math.max(f.lab.to, f.labNext.to) / FLOOR * st.floor.to) * ce + 6 / s); }
+        const f = st.firms[k], q = Math.cos((k * 45 - az) * R), hs = f.h.to > .02 ? f.h.to + 2 * half(sign, st.card.to)[1] + .6 : 0; top = Math.max(top, -SIGN * q * se + hs * ce + (named && q < -.2 ? (20 + more) / s : 0), -(9.5 * q + 3.18 * Math.sin((k * 45 - az) * R)) * se + (.5 + Math.max(f.lab.to, f.labNext.to) / FLOOR * st.floor.to) * ce + 6 / s); }
+      if (named && !small) { const B = names.map((e, i) => ({ x: Math.sin((i * 45 - az) * R) * SIGN * s, w: e.w, q: Math.cos((i * 45 - az) * R) })).filter(e => e.q < -.25).sort((p, q) => p.x - q.x); more = B.some((e, i) => i && e.x - B[i - 1].x < (e.w + B[i - 1].w) / 2 + 8) ? 19 : 0; }
       const free = r.h - (named ? pad : 4); s = Math.min(free / (top + bot), r.w / (L + Rt));
       if (named) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const a = -Math.sin((i * 45 - az) * R), b = Math.sin((j * 45 - az) * R); if (a > .5 && b > .5) s = Math.min(s, (r.w - 2 * gap - wd(i) - wd(j)) / (OUT * (a + b))); }
     }
@@ -278,22 +279,25 @@ vec3 c=texture(t,u).rgb*.2;float s=.2;for(int i=1;i<7;i++){float w=.2*exp(-float
     if (S.zoom) { const a = (front * 45 - az) * R, up = Math.min(76, r.h * .2); s *= S.zoom; cx = r.x + r.w / 2 - Math.sin(a) * 9 * s * .8; cy = r.y + up + (r.h - up) * .56 - Math.cos(a) * 9 * se * s * .9; st.box = { x: r.x + 6, y: r.y + up, w: r.w - 12, h: r.h - up - 16 }; }
     st.sign = sign; st.rod = Math.max(.017, .5 / s); return { az, el: S.el, s, cx, cy, lens: S.lens, foc: S.foc };
   }
-  const turning = () => tweens.some(w => w.turn);
+  const turning = () => tweens.some(w => w.turn); let av = null;
+  // Заголовок с классом avoid лежит поверх блока макета, имена его обходят
+  function shy() { const e = [...document.querySelectorAll('.avoid')].find(x => x.offsetParent), b = e && box0.getBoundingClientRect(), r = e && e.getBoundingClientRect(); av = r && r.width ? { x: r.right - b.left + 10, y0: r.top - b.top, y1: r.bottom - b.top } : null; }
   // spin: полный оборот стола за столько секунд. Пока он идёт, другие вызовы меняют всё, кроме угла
   function shot(k, el, d, spin) {
-    if (k) shotK = k; if (el !== undefined) el0 = el; if (!box0) return; st.spin = 0; const c = frame(), a = st.cam.az, t = calm.matches ? 0 : d ?? .9; c.az = a + ((c.az - a) % 360 + 540) % 360 - 180;
+    if (k) shotK = k; if (el !== undefined) el0 = el; if (!box0) return; shy(); st.spin = 0; const c = frame(), a = st.cam.az, t = calm.matches ? 0 : d ?? .9; c.az = a + ((c.az - a) % 360 + 540) % 360 - 180;
     if (t && spin) { tween(st.cam, { az: c.az + 360 }, spin, 'turn'); tweens[tweens.length - 1].turn = true; delete c.az; } else if (t && turning()) delete c.az; tween(st.cam, c, t, 'soft'); tween(st, { win: SHOT[shotK].zoom ? 1 : 0 }, t); label8();
   }
   // Размер экрана или блока изменился: ставим сразу, без пролёта
   function fit() { if (!box0) return; const w = box0.clientWidth, h = box0.clientHeight, d = devicePixelRatio; if (!w || !h) return; if (w !== W || h !== H || d !== fit.d) { fit.d = d; size(w, h); } st.edge = h < innerHeight - 8 ? 46 / h : 0; // холст ниже окна: его нижний край растворяется в странице
-     tweens = tweens.filter(t => t.o !== st.cam); const c = frame(), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
+     shy(); tweens = tweens.filter(t => t.o !== st.cam); const c = frame(), a = st.cam.az; if (st.spin) c.az = a; Object.assign(st.cam, c); label8(); wake(); }
 
   // --- Подписи вокруг острова и пометки у вашего завода --------------------------------------
   const at = (e, x, y, ax, ay) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${ax.toFixed(1)}%,${ay}%)`; };
   function label8() {
     if (marks) mark8();
     const N8 = box0 && box0.querySelector('.names'); if (!N8) return; const S = SHOT[shotK], on = S.names && names; N8.classList.toggle('off', !on || turning()); const small = rect().w < 470; N8.classList.toggle('tiny', small); const c = st.cam;
-    if (on) names.forEach((e, i) => { const r = (i * 45 - c.az) * R, s = Math.sin(r), q = Math.cos(r), a = place(i, 0, TABLE, OUT); let x = a[0] + s * (small ? 4 : 11), y = a[1] + (small ? 3 : 6), ax = -50 + 50 * clamp(s * 1.5, -1, 1), ay = 0; if (q < -.25) { const t = place(i, 0, Y0 + .5 + st.firms[i].h.v + 2 * half(st.sign, st.card.v)[1], SIGN), b = place(i, 0, 0, OUT); y = Math.min(t[1] - 3, b[1] - 3); x = t[0]; ax = -50; ay = -100; } else if (q < .3) ay = -50 + 50 * Math.max(0, q / .3); at(e.el, x, y, ax, ay); });
+    const back = []; if (on) names.forEach((e, i) => { const r = (i * 45 - c.az) * R, s = Math.sin(r), q = Math.cos(r), a = place(i, 0, TABLE, OUT); let x = a[0] + s * (small ? 4 : 11), y = a[1] + (small ? 3 : 6), ax = -50 + 50 * clamp(s * 1.5, -1, 1), ay = 0; if (q < -.25) { const t = place(i, 0, Y0 + .5 + st.firms[i].h.v + 2 * half(st.sign, st.card.v)[1], SIGN), b = place(i, 0, 0, OUT); y = Math.min(t[1] - 3, b[1] - 3); x = t[0]; ax = -50; ay = -100; if (!small) { back.push({ el: e.el, x, y, w: e.w }); return; } } else if (q < .3) ay = -50 + 50 * Math.max(0, q / .3); at(e.el, x, y, ax, ay); });
+    back.sort((p, q) => q.y - p.y).forEach((p, i) => { for (const q of back.slice(0, i)) if (Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 6 && Math.abs(p.y - q.y) < 21) p.y = q.y - 21; if (av && p.x - p.w / 2 < av.x && p.y > av.y0 && p.y - 22 < av.y1) p.x = av.x + p.w / 2; at(p.el, p.x, p.y, -50, -100); });
     const T = box0.querySelector('.tags'); const tight = rect().w < 640; T.classList.toggle('off', tight || front !== 0 || turning()); if (tight) return; const f = st.firms[0], cols = Math.max(4, Math.floor(4 / st.bay.v + .02)), rows = Math.ceil(Math.max(f.cap.v, f.next.v, st.best?.cap || 0) / BAY / cols - .01);
     const pos = { wire: () => [...place(0, -.6, Y0, V0 + rows * .86 * st.bay.v + .3), -50, 12], yard: () => { const n = Math.min(YARD.length, Math.ceil(f.yard.to / CRATE)); let l = 0; for (let k = 0; k < n; k++) l = Math.max(l, YARD[k].l); return [...place(0, 3.3, Y0 + (l + 1) * CR + .12, 10.7), -38, -108]; }, lab: () => [...place(0, -3.18, .45 + Math.max(f.lab.v, f.labNext.v, st.best?.lab || 0) / FLOOR * st.floor.v, 9.5), -50, -115] };
     const on3 = []; for (const k in pos) { const e = tags[k]; if (!e || e.classList.contains('off')) continue; const [x, y, ax, ay] = pos[k](), w = e.w || (e.w = e.offsetWidth), h = 22; on3.push({ e, x: x + w * ax / 100, y: y + h * ay / 100, w, h }); }

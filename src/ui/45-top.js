@@ -10,8 +10,14 @@ function steps() {
   E('wt').innerHTML = `Период ${k0 || t} <small>из ${G.T}</small>`;
   E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => { const k = i + 1, past = k < t; return `<li class="${past ? 'ok' : k === t ? 'on' : ''}" ${k === t ? 'aria-current="step"' : ''}><button type="button" data-v="${k}" ${k > t ? 'disabled' : ''} ${past ? `aria-pressed="${sheet && DATED.includes(tab) && curV() === k}"` : ''} aria-label="Период ${k}${past ? ', итоги' : k === t ? ', решения' : ''}" title="Период ${k}">${k}</button></li>`; }).join('');
   E('steps').style.setProperty('--n', G.T); const w = placeView().split(/, (?=«)/); E('mode').innerHTML = parts([w[0], ...(w[1] ? w[1].split(', ') : []).map(x => ', ' + x)]); // запятая уходит вместе со своей частью
-  E('mode').title = placeView(); clock();
+  E('mode').title = placeView(); clock(); fitTop();
 }
+// «Городской турнир, «Перегрев»» занимает место, которое осталось в шапке от вкладок или от периода с часами. Не влезла и первая часть: строки нет
+function fitTop() {
+  const m = E('mode'); if (E('game').hidden || phoneQ.matches) return; m.style.marginLeft = Math.ceil((wideQ.matches ? E('tabs') : E('when')).getBoundingClientRect().right - m.parentNode.getBoundingClientRect().left + 22) + 'px';
+  m.style.visibility = m.firstChild && m.firstChild.offsetWidth > m.clientWidth ? 'hidden' : '';
+}
+addEventListener('resize', fitTop); document.fonts?.ready.then(() => { if (G) fitTop(); });
 E('steps').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = +b.dataset.v; if (v > G.S.t) { if (phase) nextTurn(); shutSheet(); } else { view = v === G.hist.length - 1 ? null : v; openSheet(sheet && DATED.includes(tab) ? tab : 'sum', true); Q(`[data-v="${v}"]`, E('steps'))?.focus(); } };
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 61); } }
@@ -23,7 +29,7 @@ function news() {
   E('news').innerHTML = end ? 'Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.' : `${v.demand.replace('Спрос на рынке:', 'Спрос')}. ${v.bank.replace(', предел кредита ', ', кредит до ').replace(/, налог .*$/, '')}.<span class="tall"> Налог${v.bank.split('налог')[1]}. ${v.taste}.</span>`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
-function tabs() { E('tabs').innerHTML = TABS().map(([k, n], i) => `<button type="button" role="tab" id="t-${k}" aria-controls="pane" aria-selected="${sheet && k === tab}" tabindex="${(sheet ? k === tab : !i) ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
+function tabs() { E('tabs').innerHTML = TABS().map(([k, n], i) => `<button type="button" role="tab" id="t-${k}" aria-controls="pane" aria-selected="${sheet && k === tab}" tabindex="${(sheet ? k === tab : !i) ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; fitTop(); }
 E('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); if (sheet && k === tab && view == null) shutSheet(); else openSheet(k, sheet && k !== tab && DATED.includes(k)); E('t-' + k).focus({ preventScroll: true }); };
 E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = Math.max(0, L.indexOf(document.activeElement.id?.slice(2))), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { openSheet(L[(i + d + L.length) % L.length]); E('t-' + tab).focus(); } };
 const curV = () => view ?? G.hist.length - 1;
@@ -53,7 +59,7 @@ function aim(d, spin) { if (E('game').hidden) return; const v = Q('.view', E('ga
 // --- Таблица восьми фирм: на широком экране в строку, на среднем в два столбца по четыре, на телефоне списком -----
 const rowsOf = Array.from({ length: N }, (_, i) => { const e = document.createElement('li'); e.innerHTML = '<span><b></b><em></em></span><span></span><span></span><span></span>'; e.tabIndex = 0; e.setAttribute('role', 'button'); e.className = i ? '' : 'me'; e.onclick = () => Stage.onpick(i); e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); Stage.onpick(i); } }; E('cols').append(e); return e; });
 function board() {
-  if (!G || E('game').hidden) return; const R = G.hist[curV()], { p } = ranks(R), way = !Stage.ok && sideQ.matches ? 'list' : wideQ.matches ? 'across' : pairQ.matches ? 'pair' : 'list'; E('board').className = way; rowsOf.forEach((e, i) => { const f = R.firms[i], s = e.children, n = nameOf(i); s[0].children[0].textContent = R.t ? p[i] : ''; s[0].children[1].textContent = n; s[0].children[1].className = n.length > 10 ? 'long' : ''; s[1].textContent = num(f.rif); s[2].textContent = '$' + f.p; s[3].textContent = share(f.share); { const k = p[i] - 1; e.style.transform = way === 'across' ? `translateX(${k * 100}%)` : way === 'pair' ? `translate(${k > 3 ? 100 : 0}%,${k % 4 * 100}%)` : `translateY(${k * 100}%)`; } e.classList.toggle('sel', sheet && tab === 'spy' && who === i); e.setAttribute('aria-label', `${R.t ? p[i] + '-е место, ' : ''}${n}, РИФ ${num(f.rif)}, цена $${f.p}, доля ${share(f.share)}. Открыть разведку`); });
+  if (!G || E('game').hidden) return; const R = G.hist[curV()], { p } = ranks(R), way = !Stage.ok && sideQ.matches ? 'list' : wideQ.matches ? 'across' : pairQ.matches ? 'pair' : 'list'; E('board').className = way; rowsOf.forEach((e, i) => { const f = R.firms[i], s = e.children, n = nameOf(i); s[0].children[0].textContent = R.t ? p[i] : ''; s[0].children[1].textContent = n; s[0].children[1].className = n.length > 12 ? 'long most' : n.length > 10 ? 'long' : ''; s[1].textContent = num(f.rif); s[2].textContent = '$' + f.p; s[3].textContent = share(f.share); { const k = p[i] - 1; e.style.transform = way === 'across' ? `translateX(${k * 100}%)` : way === 'pair' ? `translate(${k > 3 ? 100 : 0}%,${k % 4 * 100}%)` : `translateY(${k * 100}%)`; } e.classList.toggle('sel', sheet && tab === 'spy' && who === i); e.setAttribute('aria-label', `${R.t ? p[i] + '-е место, ' : ''}${n}, РИФ ${num(f.rif)}, цена $${f.p}, доля ${share(f.share)}. Открыть разведку`); });
 }
 for (const q of [wideQ, pairQ, sideQ]) q.addEventListener('change', () => { board(); aim(0); });
 
