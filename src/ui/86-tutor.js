@@ -16,6 +16,7 @@ function hint(x) {
   if (t === G.T / 2 + 1) return G.sc.at(t).wR >= .4 ? 'Половина партии позади. В НИОКР здесь стоит вложить ещё раз сейчас, дальше он почти не окупится.' : 'Половина партии позади. НИОКР дальше почти не окупается, а маркетинг действует в том же периоде.';
   return '';
 }
-function lesson(x = G.hints && G.sealed && guess()) { const s = teach() ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; E('left').classList.toggle('taught', !!s); }
+// Подсказка и новость стоят на одном месте. Вышла новость: показываем её, иначе новичок её не увидит
+function lesson(x = G.hints && G.sealed && guess()) { const s = teach() && E('event').hidden ? hint(x) : ''; E('tutor').hidden = !s; E('tutext').textContent = s; E('left').classList.toggle('taught', !!s); }
 E('untutor').onclick = () => tutor(false);
 
