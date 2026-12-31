@@ -6,6 +6,7 @@ const mem = {
   put(k, v) { kept[k] = v; try { localStorage.setItem('mekometr.' + k, JSON.stringify(v)); } catch { /* остаётся kept */ } },
   set(k, v) { v = { ...v, at: Date.now() }; this.put(k, v); if (k !== 'form') cloud.push(k); }
 };
+const SLOTS = ['game', 'daily', 'league'], slot = g => ({ d: 'daily', l: 'league' })[String(g.id)[0]] || 'game'; // партия дня, партия лиги и их повторы лежат отдельно от обычной
 const cloud = {
   ref: null, busy: {}, dirty: {}, timer: {}, wait: null, // wait: аккаунт прочитан или его нет
   push(k) { this.dirty[k] = true; clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), k === 'profile' ? 0 : 1200); },
@@ -27,9 +28,9 @@ const cloud = {
     } catch { /* без аккаунта играем с памятью браузера */ }
   },
   async pull() { // забираем то, что новее нашего: на другом устройстве могли доиграть, бросить или начать
-    const [p, ...got] = await Promise.all(['profile', 'game', 'daily'].map(k => this.read(k)));
+    const [p, ...got] = await Promise.all(['profile', ...SLOTS].map(k => this.read(k)));
     if (blend(p)) this.dirty.profile = true;
-    ['game', 'daily'].forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b && !ahead(mine, g) || ahead(g, mine)) { mem.put(k, g); sync(k, g); } else if (mine && (b > a || ahead(mine, g))) this.dirty[k] = true; });
+    SLOTS.forEach((k, i) => { const g = got[i], mine = mem.get(k), a = g?.at || 0, b = mine?.at || 0; if (a > b && !ahead(mine, g) || ahead(g, mine)) { mem.put(k, g); sync(k, g); } else if (mine && (b > a || ahead(mine, g))) this.dirty[k] = true; });
     this.flushAll(); if (!E('home').hidden) home();
   },
   flushAll() { for (const k in this.dirty) this.flush(k); }
@@ -79,14 +80,13 @@ const counted = g => g.kind !== 'repeat' && PROF.games.some(x => x.id === g.id);
 // Партия g в список и в рейтинг, f правит остальной профиль. Второй раз та же партия не считается
 function note(g, x, f) {
   blend(mem.get('profile')); if (counted(g)) return false;
-  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...x }, ...PROF.games]; f?.(); PROF.tutor = 'off'; trim(PROF);
+  PROF.games = [{ id: g.id, d: Date.now(), e: g.e, seed: g.seed, table: g.table, scen: g.scen, T: g.T, hints: g.hints, cup: g.cup, ...(g.lg ? { lg: g.lg } : {}), ...x }, ...PROF.games]; f?.(); PROF.tutor = 'off'; trim(PROF);
   mem.set('profile', PROF); PROF = mem.get('profile'); return true;
 }
 
 let G = null, tab = 'sum', view = null, wait = false, shut = 0, late = '', saveT = 0; // shut: когда закрыли период, late: что отправили часы, saveT: черновик ещё не записан
-const KEYS = ['e', 'id', 'born', 'kind', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
+const KEYS = ['e', 'id', 'born', 'kind', 'lg', 'auto', 'seed', 'table', 'scen', 'T', 'timer', 'till', 'hints', 'cup', 'name', 'names', 'bots', 'moves', 'sealed', 'minds', 'survey', 'as', 'draft', 'fc', 'script', 'was', 'done', 'result', 'review'];
 const pack = () => { const o = { v: 2 }; for (const k of KEYS) o[k] = G[k] ?? null; return o; };
-const slot = g => String(g.id)[0] === 'd' ? 'daily' : 'game'; // партия дня и её повтор лежат отдельно
 const save = () => { clearTimeout(saveT); saveT = 0; mem.set(slot(G), pack()); };
 // Та же попытка той же партии (born: когда её начали), но сыгранная дальше
 const ahead = (a, b) => a && b && a.id === b.id && (a.born ?? 0) === (b.born ?? 0) && Array.isArray(a.moves) && Array.isArray(b.moves) && (a.moves.length > b.moves.length || !!a.done && !b.done);
@@ -110,7 +110,7 @@ function sync(k, o) {
 }
 addEventListener('storage', e => {
   const k = (e.key || '').replace('mekometr.', '');
-  if (k === 'profile') blend(mem.get(k)); else if (k === 'game' || k === 'daily') sync(k, mem.get(k)); else return;
+  if (k === 'profile') blend(mem.get(k)); else if (SLOTS.includes(k)) sync(k, mem.get(k)); else return;
   if (!E('home').hidden) home();
 });
 addEventListener('visibilitychange', () => { if (!cloud.ref) return; if (document.hidden) cloud.flushAll(); else cloud.pull().catch(() => {}); });

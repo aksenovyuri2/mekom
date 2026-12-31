@@ -63,14 +63,14 @@ E('close').onkeydown = e => { if (e.repeat) e.preventDefault(); };
 function close(force) {
   const t = G.S.t + 1, P = G.sc.at(t); let d = { ...G.draft }; DEC.forEach(x => { d[x.k] = cl(Math.round(d[x.k]), x.min, x.max); });
   const over = !Game.can(G.S.firms[ME], d, P).ok; if (over) { if (!force) return; d = Brain.fit(G.S, ME, d, P); }
-  const D = [d, ...G.sealed.slice(1)], sz = sizeNow(), x = G.hints && guess(d);
+  const D = [d, ...G.sealed.slice(1)], K0 = G.S.firms[ME].K, x = G.hints && guess(d);
   G.fc[t - 1] = x ? { o: x.orders, pr: x.profit, ...G.as } : null; // что обещал прогноз, для сверки в «Итогах»
   G.moves.push(D); G.snaps.push(clone(G.S)); G.hist.push(M.step(G.S, D, G.sc.real[t]));
   G.sealed = null; G.survey = null; G.as = null; G.till = document.hidden ? 0 : Date.now() + G.timer * 6e4; shut = Date.now();
   late = force ? `Время вышло, отправлено: цена ${usd(d.p)}, выпуск ${pcs(d.q)}, маркетинг ${usd(d.m)}, инвестиции ${usd(d.c)}, НИОКР ${usd(d.r)}.${over ? ' На всё денег не хватало, часть расходов урезана.' : ''}` : ''; 
   view = null; tab = 'sum';
   if (G.S.t === G.T) { finish(); return; }
-  G.draft = G.script ? replay() : { ...d, q: Math.floor(d.q / sz * sizeNow()) };
+  G.draft = G.script ? replay() : Game.carry(d, K0, G.S.firms[ME].K);
   save(); think(); news(); steps(); dial(); desk(true); tabs(); pane();
   if (innerWidth < 941) E('sheet').scrollIntoView({ block: 'start' }); else scrollTo({ top: 0 });
 }

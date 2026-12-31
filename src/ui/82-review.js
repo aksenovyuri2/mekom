@@ -7,7 +7,9 @@ function review() {
   if (g.review) { verdict(); return; }
   R.innerHTML = '<h2>Разбор</h2><p class="lead" role="status">Ищем, где ушла партия. Несколько секунд.</p><div class="wait"><i></i></div>';
   scan = Jobs.run('review', { scen: g.scen, T: g.T, seed: g.seed, e: g.e, moves: g.moves }, x => { const b = Q('.wait i', R); if (b) b.style.width = pct(x); });
-  scan.promise.then(r => { if (G !== g) return; g.review = r; save(); verdict(); }, e => {
+  scan.promise.then(r => { if (G !== g) return; g.review = r; save(); verdict();
+    const k = g.kind === 'league' ? spot(PROF.league, g) : -1; if (k >= 0) { setSeason(League.put(PROF.league, k, { rv: League.costs(r) })); outcome(); } // цена частей партии нужна итогу сезона
+  }, e => {
     console.error(e); if (G !== g) return;
     R.innerHTML = '<h2>Разбор не получился.</h2><button class="alt" type="button" style="margin-top:12px">Посчитать ещё раз</button>'; Q('button', R).onclick = review;
   });
@@ -60,7 +62,7 @@ function stairs(svg, V, sel, worst, name, ref, choose) {
 // --- Повтор: тот же рынок и соперники, на шкалах прошлые решения. В рейтинг не идёт -------
 function again() {
   const g = G; calm();
-  begin({ seed: g.seed, id: g.id, kind: 'repeat', name: g.name, table: g.table, scen: g.scen, T: g.T, timer: 0, hints: g.hints, script: g.moves.map(D => D[ME]), was: { pl: ranks(last()).p[ME], rif: Math.round(last().firms[ME].rif) } });
+  begin({ seed: g.seed, id: g.id, kind: 'repeat', lg: g.lg, names: g.names, bots: g.bots, name: g.name, table: g.table, scen: g.scen, T: g.T, timer: 0, hints: g.hints, script: g.moves.map(D => D[ME]), was: { pl: ranks(last()).p[ME], rif: Math.round(last().firms[ME].rif) } });
 }
 // Пока игрок ничего не менял, на шкалах прежние числа. После первой правки фабрика другая, и они уже не подходят:
 // держим прежнюю загрузку, а цену ставим по прогнозу. Замер на 40 партиях с одним исправленным периодом: с прежними числами итог падал в 29, так растёт во всех

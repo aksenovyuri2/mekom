@@ -19,31 +19,34 @@ E('form').onsubmit = e => e.preventDefault(); E('firm').onkeydown = e => { if (e
 E('more').onclick = () => { open = !open; home(); };
 E('cont').onclick = () => resume('game');
 E('cup').onclick = () => { const g = held('game'); if (g && !g.done && g.kind === 'cup') resume('game'); else fresh('game', () => cupGame(PROF.cup)); };
+E('lnew').onclick = () => { newSeason(); grid = true; home(); scrollTo(0, 0); }; E('lnote').textContent = `Сезон из пяти партий с одними и теми же соперниками. ${FEW} поднимаются за стол сильнее.`;
 E('quit').onclick = () => { save(); hush(); G = null; wait = false; show('home'); };
 const left = g => { const s = Math.ceil((g.till - Date.now()) / 1000); return s > 0 ? `Время хода идёт, осталось ${mmss(s)}.` : 'Время хода вышло, период закроется с вашими последними решениями.'; };
 function home() {
-  const g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
+  const side = seasonCard(), g = held('game'), on = g && !g.done, f = form(), n = PROF.games.length + PROF.gone[0], w = PROF.games.filter(x => x.pl === 1).length + PROF.gone[1], t = g && g.S.t, pl = g && ranks(g.hist[t]).p[ME];
   E('score').hidden = !n; E('score').textContent = `Рейтинг ${num(PROF.rating)} · ${n} ${plu(n, 'партия', 'партии', 'партий')}, ${w} ${plu(w, 'победа', 'победы', 'побед')}`;
   for (const k of ['table', 'scen', 'T', 'timer']) { const r = Q(`[name=${k}][value="${f[k]}"]`, E('form')); if (r) r.checked = true; }
   E('hints').checked = f.hints; if (document.activeElement !== E('firm')) E('firm').value = f.name;
   const what = `${TABLES[f.table].n}, «${market(f.scen)}», ${pers1(f.T)}${f.timer ? `, ${f.timer} мин на ход` : ''}${f.hints ? '' : ', без прогноза'}`, plain = !mem.get('form');
-  E('ct').textContent = on ? 'Партия не закончена' : rookie() ? 'Первая партия' : 'Быстрая партия';
+  E('ct').textContent = on ? 'Партия не закончена' : rookie() && !side ? 'Первая партия' : 'Быстрая партия';
   E('cp').innerHTML = on ? `Период ${t + 1} из ${g.T}${t ? `, вы на ${pl}-м месте` : ''}. ${g.kind === 'repeat' ? 'Повтор без рейтинга: ' : ''}${g.cup != null ? CUP[g.cup].n + ' кубка' : TABLES[g.table].n}, «${g.sc.s.name}». <span id="cl">${g.timer ? left(g) : `Подождёт сколько нужно${g.kind === 'repeat' ? '' : ', рейтинг не изменится'}.`}</span>`
-    : rookie() ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') + (teach() ? ' По ходу будут подсказки.' : '') : what;
+    : rookie() && !side ? (plain ? 'Стол новичков, рынок «Классика», 6 периодов.' : what + '.') + (teach() ? ' По ходу будут подсказки.' : '') : what;
   home.tick = on && g.timer ? () => { E('cl').textContent = left(g); } : null;
-  E('go').textContent = on && !open ? 'Продолжить' : rookie() && !on ? 'Начать первую партию' : 'Начать партию';
-  E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
-  E('opts').hidden = !open; E('form').className = open ? 'open' : ''; E('cont').hidden = !(on && open);
-  E('lastgame').hidden = !g || on; if (g && !on) { E('lastgame').innerHTML = `Последняя партия: ${pl}-е место${g.kind === 'repeat' ? ' в повторе' : ''}. <button class="link in" type="button">${pl === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume('game'); }
+  E('go').textContent = on && !open ? 'Продолжить' : side ? 'Начать' : rookie() && !on ? 'Начать первую партию' : 'Начать партию'; E('go').className = side ? 'alt' : 'go';
+  E('more').textContent = open ? 'Свернуть' : on ? 'Начать другую' : rookie() && !side ? 'Выбрать стол и рынок' : 'Изменить'; E('more').setAttribute('aria-expanded', open);
+  E('opts').hidden = !open; E('form').className = [side && 'side', open && 'open'].filter(Boolean).join(' '); E('cont').hidden = !(on && open);
+  // последняя законченная из обычной партии и партии лиги, или незаконченный повтор партии сезона
+  const lg = held('league'), again1 = lg && !lg.done && lg.kind === 'repeat', [ls, lx] = again1 ? ['league', lg] : [['game', g], ['league', lg]].filter(x => x[1]?.done).sort((a, b) => (mem.get(b[0]).at || 0) - (mem.get(a[0]).at || 0))[0] || [], lp = lx && ranks(lx.hist[lx.S.t]).p[ME];
+  E('lastgame').hidden = !lx; if (lx) { E('lastgame').innerHTML = `${again1 ? `Повтор партии сезона, период ${lx.S.t + 1} из ${lx.T}.` : `Последняя партия: ${lp}-е место${lx.kind === 'repeat' ? ' в повторе' : ''}.`} <button class="link in" type="button">${again1 ? 'Продолжить' : lp === 1 ? 'Открыть разбор' : 'Посмотреть, где она ушла'}</button>`; Q('button', E('lastgame')).onclick = () => resume(ls); }
   dayLine();
   const c = CUP[PROF.cup], play = on && g.kind === 'cup';
   E('cupn').textContent = PROF.cup ? 'Кубок: ' + c.n.toLowerCase() : 'Кубок';
   E('cupnote').textContent = PROF.cup === 2 ? 'Медали за первые три места.' : PROF.cup ? `Нужно место не ниже ${c.pass}-го.` : 'Три партии, столы всё сильнее. Не прошли тур, начинаете с отборочного.';
   E('cup').textContent = play ? 'Доиграть' : PROF.cup ? 'Играть ' + c.n.toLowerCase() : 'Играть кубок';
-  const L = PROF.games, m = PROF.medals.map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
+  const L = PROF.games, md = lig => PROF.medals.filter(x => !!x.id === lig).map(x => ['золото', 'серебро', 'бронза'][x.pl - 1]), m = [['кубка', md(false)], ['лиги', md(true)]].filter(x => x[1].length), row = x => { const day = String(x.id)[0] === 'd', name = day ? 'Партия дня №' + x.id.slice(1) : x.lg ? `Лига, сезон ${x.lg[0]}, партия ${x.lg[1]}` : x.cup != null ? 'Кубок, ' + CUP[x.cup].n.toLowerCase() : TABLES[x.table].n; return `<tr><td>${name}<br><small>${day || x.lg || x.cup != null ? TABLES[x.table].n + ', ' : ''}«${market(x.scen)}», ${pers1(x.T)}${x.hints ? '' : ', без прогноза'}${x.left ? ', не доиграна' : ''}</small></td><td>${x.pl}</td><td>${x.rif == null ? '—' : num(x.rif)}</td><td>${sgn(x.delta)}</td></tr>`; };
   E('where').textContent = cloud.ref ? 'Партии лежат в вашем аккаунте Claude.' : holds ? 'Партии лежат только в этом браузере. В другом браузере и на телефоне список свой.' : 'Браузер не хранит данные: закроете страницу, и партии пропадут.';
   E('cCopy').hidden = !n && !PROF.league; ready();
-  E('past').innerHTML = `${m.length ? `<p>Медали кубка: ${m.join(', ')}</p>` : ''}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
+  E('past').innerHTML = `${m.map(([n, a]) => `<p>Медали ${n}: ${a.join(', ')}</p>`).join('')}${L.length ? `<table><thead><tr><th>Партия</th><th>Место</th><th>РИФ</th><th>Рейтинг</th></tr></thead><tbody>${(all ? L : L.slice(0, 5)).map(row).join('')}</tbody></table>${L.length > 5 && !all ? '<button class="link" type="button">Показать все</button>' : ''}` : '<p class="mut">Здесь появятся ваши партии и рейтинг.</p>'}`;
   const b = Q('button', E('past')); if (b) b.onclick = () => { all = true; home(); };
 }
 // Прибор на обложке
@@ -57,6 +60,6 @@ function home() {
   <circle cx="180" cy="650" r="30" fill="#1a1a1a"/><circle cx="180" cy="650" r="15" fill="#d9230f"/><path d="M180 650c-10 70-60 60-90 130" fill="none" stroke="#d9230f" stroke-width="15" stroke-linecap="round"/><circle cx="340" cy="650" r="30" fill="#1a1a1a"/><circle cx="340" cy="650" r="15" fill="#5b5852"/><path d="M340 650c10 70 60 60 90 130" fill="none" stroke="#0e0e0d" stroke-width="15" stroke-linecap="round"/>`;
 }
 const hot = window.claude?.hot; hot?.snapshot(() => ({ game: G && pack() }));
-const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show('game'); think(); return; } } G = null; show('home'); };
+const boot = d => { const s = d && d.game; if (s && !s.done) { G = unpack(s); if (G) { show('game'); think(); return; } } G = null; for (const k of SLOTS) { const g = held(k); if (g && g.auto && !g.done) { G = g; show('final'); return; } } show('home'); }; // доигрывание, начатое до закрытия вкладки, продолжаем сразу
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); cloud.wait = cloud.open();
 addEventListener('pagehide', () => { if (G && !G.done && saveT) save(); });

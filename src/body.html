@@ -6,6 +6,12 @@
   </div>
   <div class="setup">
     <p id="score" hidden></p>
+    <section id="season" hidden>
+      <h2 id="lt"></h2>
+      <p id="lp"></p>
+      <div class="start"><button class="go" id="lgo" type="button"></button><button class="link" id="lauto" type="button">Доиграть без меня</button><button class="link" id="ltab" type="button" aria-controls="ltable"></button></div>
+      <div id="ltable" hidden></div>
+    </section>
     <form id="form">
       <h2 id="ct"></h2>
       <p id="cp"></p>
@@ -23,6 +29,7 @@
       <div class="start"><button class="go" id="go" type="button"></button><button class="link" id="more" type="button" aria-controls="opts"></button></div>
     </form>
     <p id="lastgame" hidden></p>
+    <div class="line" id="leagueline"><div><b>Лига</b><p id="lnote"></p></div><button class="alt" type="button" id="lnew">Начать сезон</button></div>
     <div class="line" id="day" hidden></div>
     <div class="line" id="cupline"><div><b id="cupn"></b><p id="cupnote"></p></div><button class="alt" type="button" id="cup"></button></div>
     <h2 id="mine">Ваши партии</h2>
