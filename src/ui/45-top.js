@@ -37,11 +37,14 @@ E('tabs').onkeydown = e => { const L = TABS().map(x => x[0]), i = Math.max(0, L.
 const curV = () => view ?? G.hist.length - 1;
 
 // Раздел k в правой колонке. keep: оставить выбранный период
-function openSheet(k, keep) { tab = k; if (!keep) view = null; if (k !== 'spy') who = 0; else if (!who) who = ranks(last()).o.find(i => i !== ME); sheet = true; E('sheet').hidden = false; E('desk').hidden = E('done').hidden = true; E('game').classList.add('open'); tabs(); leaf(); E('sheet').scrollTop = 0; aim(); if (!sideQ.matches) scrollTo(0, 0); }
+// Фокус: откуда открыли раздел, туда и вернётся. Кнопки перерисовываются, поэтому ищем их заново. С итога периода всегда на «К периоду»
+let from = null, put = ''; // put: вкладка, на которую фокус поставили мы, потому что место нажатия скрылось
+const trace = e => !e || e === document.body || E('sheet').contains(e) ? null : e.id ? () => E(e.id) : e.dataset.v ? () => Q(`[data-v="${e.dataset.v}"]`, E('steps')) : () => e, seen1 = e => e && e.offsetParent ? e : null;
+function openSheet(k, keep) { const a = trace(document.activeElement); if (!sheet) { from = a; put = ''; } tab = k; if (!keep) view = null; if (k !== 'spy') who = 0; else if (!who) who = ranks(last()).o.find(i => i !== ME); sheet = true; E('sheet').hidden = false; E('desk').hidden = E('done').hidden = true; E('game').classList.add('open'); tabs(); leaf(); E('sheet').scrollTop = 0; aim(); if (!sideQ.matches) scrollTo(0, 0); if (a && !seen1(document.activeElement)) { const b = seen1(a()); if (!b) put = 't-' + k; (b || E('t-' + k)).focus({ preventScroll: true }); } }
 // Раздел тот же, а период или фирма другие
 function leaf() { steps(); pane(); board(); stage(); }
-function shutSheet() { if (!sheet) return; sheet = false; view = null; who = 0; E('sheet').hidden = true; E('done').hidden = !phase; E('desk').hidden = !!phase; E('game').classList.remove('open'); steps(); tabs(); board(); stage(); aim(); if (!sideQ.matches) scrollTo(0, 0); }
-E('back').onclick = () => { const k = tab; shutSheet(); (phase ? E('nextB') : E('t-' + k))?.focus({ preventScroll: true }); };
+function shutSheet() { if (!sheet) return; const k = tab, a = document.activeElement, to = a === document.body ? null : a.id && a.id === put ? from : trace(a) || from; sheet = false; view = null; who = 0; E('sheet').hidden = true; E('done').hidden = !phase; E('desk').hidden = !!phase; E('game').classList.remove('open'); steps(); tabs(); board(); stage(); aim(); if (!sideQ.matches) scrollTo(0, 0); if (phase || to) (phase ? E('nextB') : seen1(to()) || E('t-' + k))?.focus({ preventScroll: true }); }
+E('back').onclick = shutSheet;
 addEventListener('keydown', e => { if (e.key === 'Escape' && !E('game').hidden && !E('dlg').open) { if (sheet) shutSheet(); else Stage.skip(); } });
 Stage.onpick = i => { if (E('game').hidden || !G) return; if (Stage.busy) { Stage.skip(); return; } if (i < 0) shutSheet(); else if (i && G.hist.length > 1) { who = i; openSheet('spy', true); } else openSheet('firm', true); };
 
