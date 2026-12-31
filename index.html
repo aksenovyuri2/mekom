@@ -1537,6 +1537,52 @@ function dial() {
   requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `rotate(${ang(v[ME])}deg)`; }));
 }
 
+// --- Что показать на экране партии: только слова и числа, рисуют другие модули -----------------
+// Решение и его последствия при нынешних шкалах
+function deskView() {
+  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K), end = t === G.T, sealed = !!G.sealed;
+  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P), cash = f.net + dep, make = cu * d.q, spend = make + d.m + d.c + d.r;
+  const x = G.hints && sealed && guess(), short = need - hard, cut = ok && !broke && G.less && ['c', 'r', 'm', 'q'].every(k => d[k] === G.less[k]) && G.less.say, owe = need > 0;
+  return { t, end, ok, broke, need, hard, limit: P.limit, sealed, more,
+    // подписи у шкал. Пояснение к инвестициям в двух частях: на узком экране первое слово прячут
+    note: { p: tuned && tuned === d.p ? 'по прогнозу, вы меняли план' : d.p > 40 ? 'выше порога $40' : '', q: pct(d.q / sz) + ' мощности', m: 'на один период',
+      c: end ? ['', 'в РИФ зачтётся только мощность'] : more > 0 ? ['потом ', `+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}`] : ['', more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится'],
+      r: `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, y => y.Hr) / N)}` },
+    facts: [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]],
+    // расходы и до какой отметки хватает обычного кредита
+    spend: { sum: spend, full: Math.max(cash + hard, spend, 1), usual: Math.max(0, cash + P.limit), parts: [['Выпуск', make], ['Маркетинг', d.m], ['Инвестиции', d.c], ['НИОКР', d.r]] },
+    cash: { bad: broke || need > P.limit, long: broke, text: broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : !owe ? `Своих денег хватает, останется ${usd(cash - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит ${usd(need)}, из них ${usd(need - P.limit)} под 99% годовых` : `Нужно ${usd(need)}, банк даёт до ${usd(hard)}` },
+    // прогноз: null, пока соперники думают
+    guess: x ? { orders: x.orders, goods: x.goods, few: x.orders < x.goods * .85, profit: x.profit, budget: end ? null : x.budget, rivals: G.as.p, stock: x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся', raw: x } : null,
+    // главное одной строкой, для телефона. Второе число: сколько в долг
+    brief: !ok ? [`Не хватает ${usd(short)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, owe ? { loan: `Кредит ${usd(need)}` } : 'без кредита']
+      : G.hints ? ['Соперники думают', owe ? { loan: `Кредит ${usd(need)}` } : 'без кредита'] : [owe ? { loan: `Кредит ${usd(need)}`, of: ` из ${usd(P.limit)}` } : `Останется ${usd(cash - spend)}`, sealed ? 'соперники готовы' : 'соперники думают'],
+    say: !ok ? { kind: 'no', text: `Не хватает ${usd(short)}. Уменьшите расходы.` } : { kind: cut ? 'cut' : '', text: broke ? '' : cut || (!sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Соперники сдали решения. Ваше они не увидят.' : '') },
+    close: { off: !ok || wait, text: wait ? 'Ждём соперников…' : end ? 'Закрыть последний период' : 'Закрыть период ' + t } };
+}
+// Условия периода: спрос, банк, вкусы и новость
+function marketView() {
+  const t = G.S.t + 1, P = G.sc.at(t), W = last().P, was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%', ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
+  // на телефоне карточка новости ниже шкал, поэтому сверху метка. Она стоит, пока новость действует
+  const live = G.sc.news.filter(x => { const e = Scenario.EVENTS.find(y => y.id === x.id) || {}; return x.t <= t && t < x.t + (e.lag || 0) + (e.len || 99); }).reverse().map(x => x.t < t ? x.tag.replace('скоро ', '') : x.tag);
+  return { t, T: G.T, news: G.sc.news.find(x => x.t === t) || null, flash: live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '',
+    demand: n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, low: a, high: b,
+    bank: `Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}`, taste: `Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}`, weights: { p: P.wP, m: P.wM, r: P.wR } };
+}
+// Где играем: партия дня, лига, кубок или стол, рынок и режим
+function placeView() {
+  const what = G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n;
+  return what + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'call' ? ', вызов' : G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга');
+}
+// Восемь фирм после периода v, по местам
+function firmsView(v = G.hist.length - 1) {
+  const R = G.hist[v], pr = v ? G.hist[v - 1] : null;
+  return ranks(R).o.map((i, k) => { const x = R.firms[i]; return { i, me: i === ME, place: v ? k + 1 : null, name: nameOf(i), p: x.p, sold: x.sold, share: x.share, profit: x.profit, ret: x.ret, rif: Math.round(x.rif), up: pr ? Math.round(x.rif) - Math.round(pr.firms[i].rif) : null }; });
+}
+// Доли всех восьми фирм при ходе d, если соперники поступят как в предположениях
+function sharesView(d = G.draft) {
+  const t = G.S.t + 1, path = G.sc.seen(t), all = M.step(clone(G.S), Game.field(G.S, last(), G.T, G.as, { ...d }, path[t]), path[t]).firms; return all.map((f, i) => ({ i, share: f.share, sold: f.sold }));
+}
 // --- Пять решений ---------------------------------------------------------------
 const cap = 5e4, money = { to: v => 1000 * Math.pow(v / cap, 1 / 1.75), from: x => Math.round(cap * Math.pow(x / 1000, 1.75) / 100) * 100, ticks: [[0, '0'], [2e3, '2'], [5e3, '5'], [1e4, '10'], [2e4, '20'], [3e4, '30'], [5e4, '50 тыс.']], minor: [1e3, 3e3, 4e3, 7500, 15e3, 25e3, 4e4] };
 const sizeNow = () => M.size(G.S.firms[ME].K);
@@ -1568,33 +1614,26 @@ function touched() { desk(); if (tab === 'guess') pane(true); clearTimeout(saveT
 const guess = d => Game.guess({ S: G.S, prev: last(), path: G.sc.seen(G.S.t + 1), T: G.T, as: G.as, d: d || G.draft });
 
 const BUDGET = 'Сколько сможете потратить в следующем периоде вместе с обычным кредитом.';
+const TINT = ['#1a1a1a', '#57534a', '#8a8475', '#c9c2b0'];
 function desk(full) {
-  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K), end = t === G.T;
-  if (!P) return;
+  if (!G.sc.at(G.S.t + 1)) return;
   if (full) { // денежный тупик: остаётся только цена
-    const lock = Game.can(f, d, P).broke; if (lock) d.q = d.m = d.c = d.r = 0;
+    const d = G.draft, lock = Game.can(G.S.firms[ME], d, G.sc.at(G.S.t + 1)).broke; if (lock) d.q = d.m = d.c = d.r = 0;
     DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
   }
-  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
-  E('h-p').textContent = tuned && tuned === d.p ? 'по прогнозу, вы меняли план' : d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
-  E('h-c').innerHTML = end ? 'в РИФ зачтётся только мощность' : more > 0 ? `<i>потом </i>+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}` : more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится';
-  E('h-r').textContent = `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, x => x.Hr) / N)}`;
-  E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
-  const pc = cu * d.q, cash = f.net + dep, all = [['Выпуск', pc, '#1a1a1a'], ['Маркетинг', d.m, '#57534a'], ['Инвестиции', d.c, '#8a8475'], ['НИОКР', d.r, '#c9c2b0']], spend = pc + d.m + d.c + d.r, full100 = Math.max(cash + hard, spend, 1), lim = Math.max(0, cash + P.limit);
-  E('spend').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)" title="Предел обычного кредита"></u></div>`;
-  E('cash').className = broke ? 'no two' : need > P.limit ? 'no' : ''; E('cash').textContent = broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : need <= 0 ? `Своих денег хватает, останется ${usd(cash - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит ${usd(need)}, из них ${usd(need - P.limit)} под 99% годовых` : `Нужно ${usd(need)}, банк даёт до ${usd(hard)}`;
-  const g = E('guess'), x = G.hints && G.sealed && guess(), cell = (n, v, no, tip) => `<div${tip ? ` title="${tip}"` : ''}><dt>${n}</dt><dd class="${no ? 'bad' : ''}">${v}</dd></div>`; g.hidden = !G.hints;
+  const v = deskView(), x = v.guess, s = v.spend, w = a => (100 * a / s.full).toFixed(2);
+  for (const k of ['p', 'q', 'm', 'r']) E('h-' + k).textContent = v.note[k]; E('h-c').innerHTML = (v.note.c[0] ? `<i>${v.note.c[0]}</i>` : '') + v.note.c[1];
+  E('facts').innerHTML = v.facts.map(y => `<div><dt>${y[0]}</dt><dd>${y[1]}</dd></div>`).join('');
+  E('spend').innerHTML = `<b>Расходы ${usd(s.sum)}</b><div class="bar" role="img" aria-label="${s.parts.map(y => y[0] + ' ' + usd(y[1])).join(', ')}">${s.parts.map((y, k) => y[1] > 0 ? `<b style="width:${w(y[1])}%;background:${TINT[k]}" title="${y[0]}: ${usd(y[1])}"></b>` : '').join('')}<u style="left:calc(${w(s.usual)}% - 1px)" title="Предел обычного кредита"></u></div>`;
+  E('cash').className = !v.cash.bad ? '' : v.cash.long ? 'no two' : 'no'; E('cash').textContent = v.cash.text;
+  const g = E('guess'), cell = (n, y, no, tip) => `<div${tip ? ` title="${tip}"` : ''}><dt>${n}</dt><dd class="${no ? 'bad' : ''}">${y}</dd></div>`; g.hidden = !G.hints;
   if (x) {
-    g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.orders < x.goods * .85)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small class="rest"><span>${x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся'} при цене соперников $${G.as.p},</span> <button class="link in" id="tog" type="button">поменять</button></small>${end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
+    g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.few)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${v.end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small class="rest"><span>${x.stock} при цене соперников $${x.rivals},</span> <button class="link in" id="tog" type="button">поменять</button></small>${v.end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
     Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   } else if (G.hints) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
-  lesson(x);
-  // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
-  const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
-  E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
-  const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : end ? 'Закрыть последний период' : 'Закрыть период ' + t;
-  const cut = ok && !broke && G.less && ['c', 'r', 'm', 'q'].every(k => d[k] === G.less[k]) && G.less.say;
-  E('say').className = !ok ? 'no' : cut ? 'cut' : ''; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}. Уменьшите расходы.` : broke ? '' : cut ? cut : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Соперники сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+  lesson(x && x.raw);
+  E('brief').innerHTML = v.brief.map(y => `<span>${y.loan ? `<b class="${v.need > v.limit ? 'no' : ''}">${y.loan}</b>${y.of || ''}` : y}</span>`).join(' · '); E('brief').className = !v.ok || v.broke ? 'no' : ''; // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
+  E('close').disabled = v.close.off; E('close').textContent = v.close.text; E('say').className = v.say.kind; E('say').textContent = v.say.text; E('game').dataset.ready = v.sealed ? 1 : 0;
 }
 
 // Прошлые решения не по карману: урезаем сразу, по тому же правилу, что часы и «Доиграть без меня»
@@ -1633,19 +1672,15 @@ low.addEventListener('change', seat); slim.addEventListener('change', seat); sea
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'call' ? ', вызов' : G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга'); clock();
+  E('mode').textContent = placeView(); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
 setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
-  const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
-  const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
-  // на телефоне карточка ниже шкал, поэтому сверху метка. Она стоит, пока новость действует
-  const live = G.sc.news.filter(x => { const e = Scenario.EVENTS.find(y => y.id === x.id) || {}; return x.t <= t && t < x.t + (e.lag || 0) + (e.len || 99); }).reverse().map(x => x.t < t ? x.tag.replace('скоро ', '') : x.tag);
-  E('flash').hidden = !live.length; E('flash').textContent = live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '';
-  E('event').hidden = !N1; if (N1) E('event').innerHTML = `<small>Новость периода ${t}</small><h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p>`;
-  E('news').innerHTML = `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.`;
+  const v = marketView(), n = v.news; E('flash').hidden = !v.flash; E('flash').textContent = v.flash;
+  E('event').hidden = !n; if (n) E('event').innerHTML = `<small>Новость периода ${v.t}</small><h3>${n.title}</h3><p>${n.text} Знают все восемь фирм.</p>`;
+  E('news').innerHTML = `<b>Период ${v.t} из ${v.T}.</b> ${v.demand}. ${v.bank}. ${v.taste}.`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
@@ -1685,10 +1720,10 @@ function facts(v) {
   return `<div class="box fact"><table class="kv"><thead><tr><th>Прогноз и факт</th><th>Прогноз</th><th>Вышло</th></tr></thead><tbody>${row('Заказы', num(x.o), num(f.orders))}${row('Прибыль', usd(x.pr), usd(f.profit), f.profit < 0)}${row('Средняя цена соперников', usd(x.p), usd(Game.total(S, D).p))}</tbody></table><p>${why}</p></div>`;
 }
 function tSum() {
-  const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, { o } = ranks(R), s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
+  const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
   const T = [['Заказы', num(s(x => x.orders)) + ' ' + ch(x => x.orders)], ['Продано', num(s(x => x.sold)) + ' ' + ch(x => x.sold)], ['Произведено', num(s(x => x.q)) + ' ' + ch(x => x.q)], ['Мощность отрасли', num(s(x => x.size)) + ' ' + ch(x => x.size)], ['Склад отрасли', num(s(x => x.inv))], ['Средняя цена', cents(R.avgPrice)], ['Средняя себестоимость', cents(s(x => x.pc) / Math.max(1, s(x => x.q)))], ['Выручка отрасли', usd(s(x => x.revenue)) + ' ' + ch(x => x.revenue)], ['Загрузка', pct(s(x => x.q) / s(x => x.size))]];
   return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${said(v)}${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
-  <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${o.map((i, k) => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td>${v ? k + 1 + '. ' : ''}<b>${esc(nameOf(i))}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${Math.round(x.rif)}</td><td class="wide mut">${pr ? sgn(Math.round(x.rif) - Math.round(pr.firms[i].rif)) : ''}</td></tr>`; }).join('')}</tbody></table></div>
+  <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${firmsView(v).map(x => `<tr class="${x.me ? 'me' : ''}"><td>${x.place ? x.place + '. ' : ''}<b>${esc(x.name)}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${x.rif}</td><td class="wide mut">${x.up == null ? '' : sgn(x.up)}</td></tr>`).join('')}</tbody></table></div>
   <div class="box"><h3>Отрасль</h3><dl class="tiles">${T.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></div>`;
 }
 function tFirm() {

@@ -29,33 +29,26 @@ function touched() { desk(); if (tab === 'guess') pane(true); clearTimeout(saveT
 const guess = d => Game.guess({ S: G.S, prev: last(), path: G.sc.seen(G.S.t + 1), T: G.T, as: G.as, d: d || G.draft });
 
 const BUDGET = 'Сколько сможете потратить в следующем периоде вместе с обычным кредитом.';
+const TINT = ['#1a1a1a', '#57534a', '#8a8475', '#c9c2b0'];
 function desk(full) {
-  const f = G.S.firms[ME], t = G.S.t + 1, P = G.sc.at(t), d = G.draft, sz = M.size(f.K), end = t === G.T;
-  if (!P) return;
+  if (!G.sc.at(G.S.t + 1)) return;
   if (full) { // денежный тупик: остаётся только цена
-    const lock = Game.can(f, d, P).broke; if (lock) d.q = d.m = d.c = d.r = 0;
+    const d = G.draft, lock = Game.can(G.S.firms[ME], d, G.sc.at(G.S.t + 1)).broke; if (lock) d.q = d.m = d.c = d.r = 0;
     DEC.forEach(x => { E('n-' + x.k).disabled = E('s-' + x.k).disabled = lock && x.k !== 'p'; }); fill();
   }
-  const dep = P.dep * f.K, K2 = f.K + d.c - dep, more = Math.floor(M.size(K2)) - Math.floor(sz), cu = d.q > 0 ? M.unitCost(d.q, f.K) : 0, { ok, need, hard, broke } = Game.can(f, d, P);
-  E('h-p').textContent = tuned && tuned === d.p ? 'по прогнозу, вы меняли план' : d.p > 40 ? 'выше порога $40' : ''; E('h-q').textContent = pct(d.q / sz) + ' мощности'; E('h-m').textContent = 'на один период';
-  E('h-c').innerHTML = end ? 'в РИФ зачтётся только мощность' : more > 0 ? `<i>потом </i>+${pcs(more)}, штука дешевле на ${cents(15 * M.REF.K * (1 / f.K - 1 / K2))}` : more < 0 ? `фабрика уменьшится на ${pcs(-more)}` : 'фабрика не изменится';
-  E('h-r').textContent = `всего ${usd(f.Hr + d.r)}, в среднем у всех ${usd(M.sum(last().firms, x => x.Hr) / N)}`;
-  E('facts').innerHTML = [['Себестоимость', d.q ? cents(cu) : '—'], ['Ещё штука', d.q ? cents(Math.max(0, M.marginalCost(d.q, f.K))) : '—'], ['К продаже', num(f.inv + d.q)], ['Мощность потом', num(M.size(K2))]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
-  const pc = cu * d.q, cash = f.net + dep, all = [['Выпуск', pc, '#1a1a1a'], ['Маркетинг', d.m, '#57534a'], ['Инвестиции', d.c, '#8a8475'], ['НИОКР', d.r, '#c9c2b0']], spend = pc + d.m + d.c + d.r, full100 = Math.max(cash + hard, spend, 1), lim = Math.max(0, cash + P.limit);
-  E('spend').innerHTML = `<b>Расходы ${usd(spend)}</b><div class="bar" role="img" aria-label="${all.map(x => x[0] + ' ' + usd(x[1])).join(', ')}">${all.map(x => x[1] > 0 ? `<b style="width:${(100 * x[1] / full100).toFixed(2)}%;background:${x[2]}" title="${x[0]}: ${usd(x[1])}"></b>` : '').join('')}<u style="left:calc(${(100 * lim / full100).toFixed(2)}% - 1px)" title="Предел обычного кредита"></u></div>`;
-  E('cash').className = broke ? 'no two' : need > P.limit ? 'no' : ''; E('cash').textContent = broke ? 'Долг выше предела. Потратить ничего нельзя, но период можно закрыть: распродайте склад.' : need <= 0 ? `Своих денег хватает, останется ${usd(cash - spend)}` : need <= P.limit ? `Кредит ${usd(need)} из ${usd(P.limit)} под ${pct(P.rate + .01)} годовых` : need <= hard ? `Кредит ${usd(need)}, из них ${usd(need - P.limit)} под 99% годовых` : `Нужно ${usd(need)}, банк даёт до ${usd(hard)}`;
-  const g = E('guess'), x = G.hints && G.sealed && guess(), cell = (n, v, no, tip) => `<div${tip ? ` title="${tip}"` : ''}><dt>${n}</dt><dd class="${no ? 'bad' : ''}">${v}</dd></div>`; g.hidden = !G.hints;
+  const v = deskView(), x = v.guess, s = v.spend, w = a => (100 * a / s.full).toFixed(2);
+  for (const k of ['p', 'q', 'm', 'r']) E('h-' + k).textContent = v.note[k]; E('h-c').innerHTML = (v.note.c[0] ? `<i>${v.note.c[0]}</i>` : '') + v.note.c[1];
+  E('facts').innerHTML = v.facts.map(y => `<div><dt>${y[0]}</dt><dd>${y[1]}</dd></div>`).join('');
+  E('spend').innerHTML = `<b>Расходы ${usd(s.sum)}</b><div class="bar" role="img" aria-label="${s.parts.map(y => y[0] + ' ' + usd(y[1])).join(', ')}">${s.parts.map((y, k) => y[1] > 0 ? `<b style="width:${w(y[1])}%;background:${TINT[k]}" title="${y[0]}: ${usd(y[1])}"></b>` : '').join('')}<u style="left:calc(${w(s.usual)}% - 1px)" title="Предел обычного кредита"></u></div>`;
+  E('cash').className = !v.cash.bad ? '' : v.cash.long ? 'no two' : 'no'; E('cash').textContent = v.cash.text;
+  const g = E('guess'), cell = (n, y, no, tip) => `<div${tip ? ` title="${tip}"` : ''}><dt>${n}</dt><dd class="${no ? 'bad' : ''}">${y}</dd></div>`; g.hidden = !G.hints;
   if (x) {
-    g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.orders < x.goods * .85)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small class="rest"><span>${x.orders > x.goods ? `Не хватит ${pcs(x.orders - x.goods)}` : x.inv > 0 ? `Останется ${pcs(x.inv)}` : 'Всё распродастся'} при цене соперников $${G.as.p},</span> <button class="link in" id="tog" type="button">поменять</button></small>${end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
+    g.innerHTML = `<dl class="facts">${cell('Заказы', num(x.orders), x.few)}${cell('Прибыль', usd(x.profit), x.profit < 0)}${v.end ? '' : cell('Бюджет потом', usd(x.budget), false, BUDGET)}</dl><small class="rest"><span>${x.stock} при цене соперников $${x.rivals},</span> <button class="link in" id="tog" type="button">поменять</button></small>${v.end ? '<small>Последний период: в РИФ войдут прибыль, загрузка, доля рынка и рост продаж.</small>' : ''}`;
     Q('#tog').onclick = () => { tab = 'guess'; tabs(); pane(); E('tabs').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   } else if (G.hints) g.innerHTML = '<b>Соперники думают…</b><small>Прогноз появится, когда все семь фирм сдадут решения.</small>';
-  lesson(x);
-  // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
-  const loan = need > 0 ? `<b class="${need > P.limit ? 'no' : ''}">Кредит ${usd(need)}</b>` : 'без кредита';
-  E('brief').innerHTML = (!ok ? [`Не хватает ${usd(need - hard)}`, 'уменьшите расходы'] : broke ? ['Долг выше предела', 'распродайте склад'] : x ? [`Заказы ${num(x.orders)}`, `Прибыль ${usd(x.profit)}`, loan] : G.hints ? ['Соперники думают', loan] : [need > 0 ? `${loan} из ${usd(P.limit)}` : `Останется ${usd(cash - spend)}`, G.sealed ? 'соперники готовы' : 'соперники думают']).map(s => `<span>${s}</span>`).join(' · '); E('brief').className = !ok || broke ? 'no' : '';
-  const b = E('close'); b.disabled = !ok || wait; b.textContent = wait ? 'Ждём соперников…' : end ? 'Закрыть последний период' : 'Закрыть период ' + t;
-  const cut = ok && !broke && G.less && ['c', 'r', 'm', 'q'].every(k => d[k] === G.less[k]) && G.less.say;
-  E('say').className = !ok ? 'no' : cut ? 'cut' : ''; E('say').textContent = !ok ? `Не хватает ${usd(need - hard)}. Уменьшите расходы.` : broke ? '' : cut ? cut : !G.sealed ? 'Соперники ещё считают.' : t < 3 || !G.hints ? 'Соперники сдали решения. Ваше они не увидят.' : ''; E('game').dataset.ready = G.sealed ? 1 : 0;
+  lesson(x && x.raw);
+  E('brief').innerHTML = v.brief.map(y => `<span>${y.loan ? `<b class="${v.need > v.limit ? 'no' : ''}">${y.loan}</b>${y.of || ''}` : y}</span>`).join(' · '); E('brief').className = !v.ok || v.broke ? 'no' : ''; // одна строка над кнопкой на телефоне: весь прогноз стоит под шкалами
+  E('close').disabled = v.close.off; E('close').textContent = v.close.text; E('say').className = v.say.kind; E('say').textContent = v.say.text; E('game').dataset.ready = v.sealed ? 1 : 0;
 }
 
 // Прошлые решения не по карману: урезаем сразу, по тому же правилу, что часы и «Доиграть без меня»

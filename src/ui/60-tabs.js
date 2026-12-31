@@ -1,19 +1,15 @@
 // --- Верхняя строка, новости, вкладки ---------------------------------------------
 function steps() {
   const t = G.S.t + 1; E('steps').innerHTML = Array.from({ length: G.T }, (_, i) => `<li class="${i + 1 < t ? 'ok' : i + 1 === t ? 'on' : ''}" ${i + 1 === t ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('');
-  E('mode').textContent = (G.lg ? `Лига, сезон ${G.lg[0]}, партия ${G.lg[1]}` : slot(G) === 'daily' ? 'Партия дня №' + dayOf(G) : G.cup != null ? CUP[G.cup].n + ' кубка' + (G.cup === 2 ? ', медали за три места' : `, нужно место не ниже ${nth(CUP[G.cup].pass, 'го')}`) : TABLES[G.table].n) + ', «' + G.sc.s.name + '»' + (G.hints ? '' : ', без прогноза') + (G.kind === 'call' ? ', вызов' : G.kind !== 'repeat' ? '' : G.from ? `, с периода ${G.from}, без рейтинга` : ', повтор, без рейтинга'); clock();
+  E('mode').textContent = placeView(); clock();
 }
 // Хранится момент конца хода, а не остаток: перезагрузка и скрытая вкладка время не возвращают. Часы нового периода ждут, пока вкладку откроют
 function clock() { const c = E('clock'); c.hidden = !G || !G.timer; if (!c.hidden) { const s = G.till ? Math.max(0, Math.ceil((G.till - Date.now()) / 1000)) : G.timer * 60; c.textContent = mmss(s); c.classList.toggle('hot', s < 31); } }
 setInterval(() => { if (!E('home').hidden) { home.tick?.(); seasonCard.tick?.(); dayTick(); } if (!G || G.done || !G.timer || E('game').hidden || document.hidden) return; if (!G.till) { G.till = Date.now() + G.timer * 6e4; save(); } clock(); if (Date.now() >= G.till && G.sealed) close(true); }, 1000);
 function news() {
-  const t = G.S.t + 1, P = G.sc.at(t), W = last().P, N1 = G.sc.news.find(x => x.t === t), was = t > 1 ? G.sc.real[t - 1].idx : 1, n = G.sc.s.noise, a = P.idx * (1 - n) / was - 1, b = P.idx * (1 + n) / was - 1, r = x => (Math.round(x * 100) > 0 ? '+' : '') + String(Math.round(x * 100)).replace('-', '−') + '%';
-  const dem = n === 0 && Math.abs(a) < .005 ? 'Спрос прежний' : `Спрос на рынке: от ${r(a)} до ${r(b)} к ${t === 1 ? 'исходному' : 'прошлому периоду'}`, ch = (k, f) => t > 1 && W[k] !== P[k] ? ` (было ${f(W[k])})` : '';
-  // на телефоне карточка ниже шкал, поэтому сверху метка. Она стоит, пока новость действует
-  const live = G.sc.news.filter(x => { const e = Scenario.EVENTS.find(y => y.id === x.id) || {}; return x.t <= t && t < x.t + (e.lag || 0) + (e.len || 99); }).reverse().map(x => x.t < t ? x.tag.replace('скоро ', '') : x.tag);
-  E('flash').hidden = !live.length; E('flash').textContent = live.length ? `${live.length > 1 ? 'Новости' : 'Новость'}: ${live.join(', ')}` : '';
-  E('event').hidden = !N1; if (N1) E('event').innerHTML = `<small>Новость периода ${t}</small><h3>${N1.title}</h3><p>${N1.text} Знают все восемь фирм.</p>`;
-  E('news').innerHTML = `<b>Период ${t} из ${G.T}.</b> ${dem}. Ставка ${pct(P.rate)}${ch('rate', pct)}, предел кредита ${usd(P.limit)}${ch('limit', usd)}, налог ${pct(P.tax)}. Выбор покупателя: цена ${share(P.wP)}, маркетинг ${share(P.wM)}, НИОКР ${share(P.wR)}.`;
+  const v = marketView(), n = v.news; E('flash').hidden = !v.flash; E('flash').textContent = v.flash;
+  E('event').hidden = !n; if (n) E('event').innerHTML = `<small>Новость периода ${v.t}</small><h3>${n.title}</h3><p>${n.text} Знают все восемь фирм.</p>`;
+  E('news').innerHTML = `<b>Период ${v.t} из ${v.T}.</b> ${v.demand}. ${v.bank}. ${v.taste}.`;
 }
 const TABS = () => [['sum', 'Итоги'], ['firm', 'Моя фирма'], ...(G.hints ? [['guess', 'Прогноз']] : []), ['spy', 'Разведка'], ['ch', 'Графики'], ['rules', 'Правила']];
 function tabs() { E('tabs').innerHTML = TABS().map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join(''); const a = Q('[aria-selected=true]', E('tabs')); if (a) E('tabs').scrollLeft = a.offsetLeft - 30; }
@@ -53,10 +49,10 @@ function facts(v) {
   return `<div class="box fact"><table class="kv"><thead><tr><th>Прогноз и факт</th><th>Прогноз</th><th>Вышло</th></tr></thead><tbody>${row('Заказы', num(x.o), num(f.orders))}${row('Прибыль', usd(x.pr), usd(f.profit), f.profit < 0)}${row('Средняя цена соперников', usd(x.p), usd(Game.total(S, D).p))}</tbody></table><p>${why}</p></div>`;
 }
 function tSum() {
-  const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, { o } = ranks(R), s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
+  const v = curV(), R = G.hist[v], pr = v ? G.hist[v - 1] : null, s = k => M.sum(R.firms, k), ps = k => pr ? M.sum(pr.firms, k) : 0, ch = (k) => pr && ps(k) ? `<small>${sgn(100 * (s(k) / ps(k) - 1))}%</small>` : '', f = R.firms[ME];
   const T = [['Заказы', num(s(x => x.orders)) + ' ' + ch(x => x.orders)], ['Продано', num(s(x => x.sold)) + ' ' + ch(x => x.sold)], ['Произведено', num(s(x => x.q)) + ' ' + ch(x => x.q)], ['Мощность отрасли', num(s(x => x.size)) + ' ' + ch(x => x.size)], ['Склад отрасли', num(s(x => x.inv))], ['Средняя цена', cents(R.avgPrice)], ['Средняя себестоимость', cents(s(x => x.pc) / Math.max(1, s(x => x.q)))], ['Выручка отрасли', usd(s(x => x.revenue)) + ' ' + ch(x => x.revenue)], ['Загрузка', pct(s(x => x.q) / s(x => x.size))]];
   return `${late && v === G.hist.length - 1 ? `<p class="lead"><b>${late}</b></p>` : ''}${pers(0)}<h3>${v ? `Период ${v}: прибыль <span class="${f.profit < 0 ? 'neg' : ''}">${usd(f.profit)}</span>` : 'Старт'}</h3><p class="lead">${story(v)}</p>${said(v)}${G.sc.news.filter(n => n.t === v).map(n => `<p class="was"><b>Новость периода: ${n.title}.</b> ${n.text}</p>`).join('')}${facts(v)}
-  <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${o.map((i, k) => { const x = R.firms[i]; return `<tr class="${i === ME ? 'me' : ''}"><td>${v ? k + 1 + '. ' : ''}<b>${esc(nameOf(i))}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${Math.round(x.rif)}</td><td class="wide mut">${pr ? sgn(Math.round(x.rif) - Math.round(pr.firms[i].rif)) : ''}</td></tr>`; }).join('')}</tbody></table></div>
+  <div class="box"><table><thead><tr><th>Фирма</th><th>Цена</th><th class="wide">Продано</th><th class="wide">Доля</th><th>Прибыль</th><th class="wide">Накоплено</th><th>РИФ</th><th class="wide">за период</th></tr></thead><tbody>${firmsView(v).map(x => `<tr class="${x.me ? 'me' : ''}"><td>${x.place ? x.place + '. ' : ''}<b>${esc(x.name)}</b><small class="only">доля ${pct(x.share)}, накоплено ${usd(x.ret)}</small></td><td>$${x.p}</td><td class="wide">${num(x.sold)}</td><td class="wide">${pct(x.share)}</td><td class="${x.profit < 0 ? 'neg' : ''}">${usd(x.profit)}</td><td class="wide">${usd(x.ret)}</td><td class="rif">${x.rif}</td><td class="wide mut">${x.up == null ? '' : sgn(x.up)}</td></tr>`).join('')}</tbody></table></div>
   <div class="box"><h3>Отрасль</h3><dl class="tiles">${T.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl></div>`;
 }
 function tFirm() {
