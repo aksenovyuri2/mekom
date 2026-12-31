@@ -19,7 +19,7 @@ function words(V, pl, top) {
   const T = V.length - 1, cost = k => V[k - 1] - V[k], L = V.map((_, k) => k).slice(1).sort((a, b) => cost(b) - cost(a)), [w, w2] = L, n = num, start = V[0] - V[2], nx = L.find(k => k > 2), solo = cost(nx) < start / 5, early = w < 3;
   if (V[0] - V[T] < .05 * Math.abs(V[0])) return ['Почти без потерь', `Лучшая игра дала бы РИФ ${n(V[0])}, у вас ${n(V[T])}.`];
   if (pl === 1) return ['Запас оставался ' + (early ? 'на старте' + (solo ? '' : ` и в периоде ${nx}`) : 'в периоде ' + w), `Лучшие ходы там дали бы ещё ${n(early ? start + (solo ? 0 : cost(nx)) : cost(w))} РИФ.`];
-  if (early && solo) return ['Партия ушла на старте', `Решения первых двух периодов действуют до конца партии и стоили ${n(start)} РИФ из ${n(V[0] - V[T])} потерянных. Дальше вы играли ровно.`];
+  if (early && solo) return ['Партия ушла на старте', `Решения первых двух периодов действуют до конца партии и стоили ${n(start)} РИФ из ${n(V[0] - V[T])} потерянных. Остальные периоды вместе стоили ${n(V[2] - V[T])}.`];
   if (early) return [`Партия ушла на старте и в периоде ${nx}`, `Решения первых двух периодов действуют до конца партии и стоили ${n(start)} РИФ. Потом дороже всего обошёлся период ${nx}, ещё ${n(cost(nx))}. Победитель набрал ${n(top)}, у вас ${n(V[T])}.`, nx];
   if (cost(w2) >= .8 * cost(w)) { const [a, b] = [w, w2].sort((x, y) => x - y); return ['Партия уходила понемногу', `Дороже других обошлись периоды ${a} и ${b}: минус ${n(cost(a))} и минус ${n(cost(b))} РИФ.`]; }
   return ['Партия ушла в периоде ' + w, `До него вы ещё могли закончить с РИФ ${n(V[w - 1])}, после него уже не выше ${n(V[w])}. Победитель набрал ${n(top)}.`];
@@ -32,9 +32,14 @@ function advice(k, when = 'В следующий раз') {
   const act = a > b ? (far('c') >= far('r') ? put('c', 'в фабрику', 'фабрику') : put('r', 'в НИОКР', 'НИОКР')) : far('p') < 2 && far('q') < .03 * me.q && far('m') > 500 ? put('m', 'на маркетинг', 'маркетинг') : `поставьте около $${x.p} и ${x.q < 10 ? 'ничего не выпускайте, распродайте склад' : `выпустите около ${pcs(Math.round(x.q / 10) * 10)}`}`;
   return [why, `${when} ${act}`.replace(/\.?$/, '.')];
 }
+// Прогноз выключен, и цена то и дело мимо спроса. Переключатель один на быструю партию, кубок и лигу
+function blind() {
+  const { nl, ov } = missed(G.hist.slice(1)), g = slot(G) === 'game' ? null : held('game'); if (G.hints || nl + ov < G.T / 2) return '';
+  return ` Цена не сошлась со спросом в ${nl + ov} периодах из ${G.T}. Прогноз показывает заказы до хода, включается на главной в «${g && !g.done ? 'Начать другую' : 'Изменить'}»${G.lg ? ' у быстрой партии, для лиги тоже' : G.cup != null ? ' у быстрой партии, для кубка тоже' : ''}.`;
+}
 function verdict() {
   const { V } = G.review, F = last().firms, { o, p } = ranks(last()), rival = o.find(i => i !== ME), [h, s, two] = words(V, p[ME], F[o[0]].rif), worst = V.map((_, k) => k).slice(1).reduce((a, k) => V[k - 1] - V[k] > V[a - 1] - V[a] ? k : a), R = E('rev');
-  R.innerHTML = `<h2>${h}</h2><p class="lead">${s}</p><div class="rev"><div class="box ch"><h3>До какого РИФ ещё можно было дойти</h3><svg id="stairs" role="group"></svg><p class="mut">Ступень показывает, сколько РИФ стоил период. Нажмите на неё, чтобы сравнить ходы. Пунктир: ${p[ME] === 1 ? 'второе место' : 'победитель'}.</p></div><div class="box" id="move"></div></div><p class="mut">Посчитано после партии, когда ходы соперников уже известны. Вы их не знали, поэтому сыграть совсем без потерь нельзя.</p>`;
+  R.innerHTML = `<h2>${h}</h2><p class="lead">${s}${p[ME] > 1 ? blind() : ''}</p><div class="rev"><div class="box ch"><h3>До какого РИФ ещё можно было дойти</h3><svg id="stairs" role="group"></svg><p class="mut">Ступень показывает, сколько РИФ стоил период. Нажмите на неё, чтобы сравнить ходы. Пунктир: ${p[ME] === 1 ? 'второе место' : 'победитель'}.</p></div><div class="box" id="move"></div></div><p class="mut">Посчитано после партии, когда ходы соперников уже известны. Вы их не знали, поэтому сыграть совсем без потерь нельзя.</p>`;
   const svg = E('stairs'), draw = () => stairs(svg, V, pick || worst, worst, nameOf(rival), F[rival].rif, k => { pick = k; draw(); move(); });
   const move = () => {
     const k = pick || worst, me = G.moves[k - 1][ME], x = G.review.best[k - 1], [why, act] = advice(k, !pick && two ? `В периоде ${k}` : undefined), row = (n, f, key) => `<tr><td>${n}</td><td>${f(me[key])}</td><td>${Math.abs(x[key] - me[key]) > (key === 'p' ? 1 : .1 * Math.max(me[key], x[key], 500)) ? `<b>${f(x[key])}</b>` : f(x[key])}</td></tr>`;

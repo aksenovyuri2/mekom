@@ -43,11 +43,13 @@ function headline(pl, me) {
   return { h, p: `${cupT}РИФ ${num(me.rif)}, прибыль за партию ${usd(me.ret - G.hist[0].firms[ME].ret)}. Рейтинг ${rating}. ${res.capped ? `Выше за этим столом не подняться, пробуйте «${TABLES[G.table + 1].n}». ` : ''}${G.kind === 'daily' ? `Партия дня №${dayOf(G)}, стол` : 'Стол'} «${TABLES[G.table].n}», рынок «${G.sc.s.name}».`,
     ...(day ? { b: 'Скопировать результат', go: e => copy(e.target, day) } : c ? { b: pass ? 'Играть ' + CUP[G.cup + 1].n.toLowerCase() : 'Кубок заново', go: () => fresh('game', () => cupGame(pass ? G.cup + 1 : 0, o1)) } : plain) };
 }
+// В скольких периодах не хватило товара (nl) и сколько раз осталось лишнее (ov)
+const missed = H => ({ nl: H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov: H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length });
 const outcome = () => { const x = E('outcome'); if (x && !x.hidden) x.innerHTML = `<h2>Итог сезона</h2><ul class="why">${seasonSum(PROF.league).map(t => `<li>${t}</li>`).join('')}</ul>`; };
 function final() {
   if (!G.done) { autoplay(); return; }
   const R = last(), { o, p } = ranks(R), pl = p[ME], w = o[0], me = R.firms[ME], H = G.hist.slice(1), sumM = (i, k) => G.moves.reduce((s, D) => s + D[i][k], 0), cmp = (a, b) => a > b * 1.25 || b > a * 1.25;
-  const lost = M.sum(H, h => h.firms[ME].lost * h.firms[ME].p), nl = H.filter(h => h.firms[ME].lost > h.firms[ME].goods * .04).length, ov = H.filter(h => h.firms[ME].inv > h.firms[ME].goods * .15).length, times = n => `${n} ${plu(n, 'раз', 'раза', 'раз')}`, W = [];
+  const lost = M.sum(H, h => h.firms[ME].lost * h.firms[ME].p), { nl, ov } = missed(H), times = n => `${n} ${plu(n, 'раз', 'раза', 'раз')}`, W = [];
   if (w !== ME) { const x = [['НИОКР', 'r'], ['маркетинг', 'm'], ['инвестиции', 'c']].filter(([, k]) => cmp(sumM(ME, k), sumM(w, k))).map(([n, k]) => `${n} ${usd(sumM(w, k))} против ваших ${usd(sumM(ME, k))}`); if (x.length) W.push(`Победитель, «${esc(nameOf(w))}», вкладывал иначе: ${x.join(', ')}.`); }
   if (nl) W.push(`${times(nl)} не хватило товара, мимо прошло заказов на ${usd(lost)}. Цена была низкой или выпуск маленьким.`);
   if (ov) W.push(`${times(ov)} на складе оставалось больше 15% товара. Цена была выше, чем готов был платить рынок.`);
