@@ -114,7 +114,7 @@ const last = () => G.hist[G.hist.length - 1];
 function sync(k, o) {
   if (!G || slot(G) !== k || o && o.id === G.id && o.kind === G.kind && o.moves?.length === G.moves.length && !o.done === !G.done) return;
   hush(); wait = false; G = o && o.id === G.id ? unpack(o) : null;
-  if (G) { show(G.done ? 'final' : 'game'); think(); } else show('home');
+  if (!G) show('home'); else if (G.done || G.auto) show('final'); else { show('game'); think(); }
 }
 addEventListener('storage', e => {
   const k = (e.key || '').replace('mekometr.', '');

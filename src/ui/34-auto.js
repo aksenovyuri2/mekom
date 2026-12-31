@@ -3,7 +3,7 @@
 let solo = null;
 function alone(k) { G = held(k); if (!G || G.done) { resume(k); return; } hush(); G.auto = true; wait = false; save(); show('final'); }
 function askAlone(k, title, text) {
-  const g = held(k), n = g.T - g.S.t; if (!g || g.done) { resume(k); return; }
+  const g = held(k); if (!g || g.done) { resume(k); return; } const n = g.T - g.S.t;
   ask(title || 'Доиграть без вас?', text || `Фирма пройдёт ${n === 1 ? 'последний период' : `оставшиеся ${pers1(n)}`} по вашим последним решениям. ${g.kind === 'league' ? 'Место и очки пойдут' : 'Место пойдёт'} в зачёт, потом откроется разбор.`, 'Играть дальше', () => resume(k), 'Доиграть без меня', () => alone(k));
 }
 function autoplay() {
